@@ -36,9 +36,43 @@ function meterUV(g, perFace) {
   }
   return g;
 }
+// 手持ちの画像も素材として使える。種類の名前の代わりに 'img|写真の番号|1枚の幅(m)|つなぎ目を反転するか' と書く
+const imgOf = m => { const q = typeof m === 'string' && /^img\|((?:l:)?[\w-]{1,80})\|(\d{1,2}(?:\.\d{1,3})?)\|([01])$/.exec(m); return q && +q[2] >= 0.05 && +q[2] <= 8 ? { id: q[1], size: +q[2], flip: q[3] === '1' } : null; };
+const imgKind = (id, size, flip) => ['img', id, +size.toFixed(3), flip ? 1 : 0].join('|');
+const imgBase = {};
+// 画像の模様。まだ読み込めていなければ null。大きさだけ違う物は、同じ画像を使い回す
+function imgMap(m, y = 0.5) {
+  const q = imgOf(m), img = getPhoto(q.id).img; if (!img) return null;
+  const base = cached(imgBase, q.id, () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }), t = base.clone(), w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  t.wrapS = t.wrapT = q.flip ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(1 / q.size, w / h / q.size); t.offset.set(0.5, y); t.needsUpdate = true; return t;
+}
+function imgPaint({ m, c, e }, glow) {
+  if (!getPhoto(imgOf(m).id).img) return glow ? glowPaint(hexOf(c)) : paint(REAL ? { m: 'matte', c } : c);
+  return cached(matCache, ['img', m, e, glow, REAL].join(), () => {
+    const map = imgMap(m), mat = glow ? new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map, roughness: 0.85 });
+    if (e) { mat.emissive.set('#ffd9a0'); mat.emissiveIntensity = e; mat.side = THREE.DoubleSide; dress(mat, '', e); }
+    mat.userData = { env: 1, img: true }; if (REAL && !glow) { mat.envMapIntensity = envPower; realMats.push(mat); } return mat;
+  });
+}
+// 画像がどの面でも正しい向きに見えるように、面の向きごとに貼りなおす
+function imgUV(g) {
+  const list = [], box = new THREE.Box3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), made = []; g.updateMatrixWorld(true);
+  g.traverse(o => { if (o.isMesh && o.material.userData?.img) list.push(o); }); if (!list.length) return made;
+  for (const o of list) box.expandByObject(o); const mid = box.getCenter(new THREE.Vector3());
+  for (const o of list) {
+    const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), p = q.attributes.position, uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i += 3) {
+      const v = [a, b, c]; v.forEach((s, k) => s.fromBufferAttribute(p, i + k).applyMatrix4(o.matrixWorld).sub(mid)); n.copy(b).sub(a).cross(new THREE.Vector3().copy(c).sub(a));
+      const x = Math.abs(n.x), y = Math.abs(n.y), z = Math.abs(n.z);
+      v.forEach((s, k) => { const [s0, s1] = y > x && y > z ? [s.x, n.y > 0 ? -s.z : s.z] : x > z ? [n.x > 0 ? -s.z : s.z, s.y] : [n.z > 0 ? s.x : -s.x, s.y]; uv[(i + k) * 2] = s0; uv[(i + k) * 2 + 1] = s1; });
+    }
+    q.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); o.geometry = q; made.push(q);
+  }
+  return made;
+}
 const hexOf = col => col.c || col;
-const paint = col => REAL ? realPaint(realOf(col)) : cached(matCache, hexOf(col), () => new THREE.MeshStandardMaterial({ color: hexOf(col), roughness: 0.85 }));
-const glowPaint = (col, power = 1) => cached(matCache, 'glow' + hexOf(col) + power, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(hexOf(col)).multiplyScalar(power), side: THREE.DoubleSide }));
+const paint = col => imgOf(col.m) ? imgPaint(col) : REAL ? realPaint(realOf(col)) : cached(matCache, hexOf(col), () => new THREE.MeshStandardMaterial({ color: hexOf(col), roughness: 0.85 }));
+const glowPaint = (col, power = 1) => imgOf(col.m) ? imgPaint(col, true) : cached(matCache, 'glow' + hexOf(col) + power, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(hexOf(col)).multiplyScalar(power), side: THREE.DoubleSide }));
 const shade = (col, l) => { if (REAL) col = realOf(col); const c = '#' + new THREE.Color(hexOf(col)).offsetHSL(0, 0, REAL ? l * 0.5 : l).getHexString(); return col.m ? { m: col.m, c } : c; };
 // 本の並びなどを毎回同じにするための疑似乱数
 const rnd = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };

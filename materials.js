@@ -165,6 +165,7 @@ function dress(mat, kind, lit) {
 }
 // e を付けると、内側から明かりが透けて見える
 function realPaint({ m, c, e }) {
+  if (imgOf(m)) return imgPaint({ m, c, e });
   return cached(matCache, 'real' + m + c + (e || ''), () => {
     const K = KINDS[m] || { r: 1 }, leaf = m === 'leaf', T = leaf ? {} : pattern(K.tex || m), rich = K.sheen || K.coat;
     const o = { color: c, roughness: leaf ? 0.55 : Math.min(1, K.r / 0.75), metalness: K.metal || 0, map: T.map || null, normalMap: T.normalMap || null, roughnessMap: T.roughnessMap || null };
@@ -193,7 +194,11 @@ const REAL_WALLS = [['concrete', 'コンクリート', '#bcbbb7'], ['plaster', '
 const REAL_WALL_COLORS = ['#bcbbb7', '#e8e4dc', '#6d6c6b', '#b8806a', '#9a6a45', '#7d8878', '#71808f', '#c9b39c'];
 const REAL_FLOORS = [['concrete', 'モルタル', '#b2b2b0'], ['plank', 'フローリング', '#b98a5e'], ['herring', 'ヘリンボーン', '#8a5d3e'], ['slab', '大理石タイル', '#efece6'], ['tatami', 'たたみ', '#c3bd86'], ['carpet', 'カーペット', '#b7afa4']];
 const REAL_FLOOR_COLORS = ['#b2b2b0', '#d9d5cd', '#565554', '#b98a5e', '#8a5d3e', '#4c342a', '#dbbd95', '#efece6'];
-function surface(m, c, side) {
+function surface(m, c, side, y = 0) {
+  if (imgOf(m)) { // 手持ちの画像
+    const map = imgMap(m, y); if (map) { const q = new THREE.MeshStandardMaterial({ map, roughness: 0.9 }); q.userData.env = 1; q.envMapIntensity = REAL ? envPower : 1; q.shadowSide = THREE.DoubleSide; return q; }
+    if (!REAL) return new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 0.95 }); m = 'matte'; c = '#dcd8d0';
+  }
   const T = pattern(m), K = { marble: 0.25, slab: 0.22, plank: 0.75, herring: 0.65, matte: 0.95 }[m] || 1.2;
   const mat = new THREE.MeshStandardMaterial({ color: c, map: T.map, normalMap: T.normalMap, roughnessMap: T.roughnessMap, roughness: K, side: side || THREE.FrontSide });
   dress(mat, m); mat.userData.env = 1; mat.envMapIntensity = envPower; mat.shadowSide = THREE.DoubleSide; return mat;

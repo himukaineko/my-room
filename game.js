@@ -79,16 +79,17 @@ function clean(raw, lk) {
   if (!raw || !Array.isArray(raw.items)) return null;
   const num = (v, a, b, def) => Number.isFinite(v) ? clamp(v, a, b) : def, hex = (c, def) => /^#[0-9a-f]{6}$/i.test(c) ? c : def;
   const pick = (v, list, def) => list.some(e => e[0] === v) ? v : def;
+  const kind = m => Object.hasOwn(KINDS, m) || !!imgOf(m), base = (v, list) => imgOf(v) ? v : pick(v, list, list[0][0]);
   const real = lk === 'real', WL = real ? REAL_WALLS : WALLPAPERS, FL = real ? REAL_FLOORS : FLOORS;
-  const out = { w: num(raw.w, 3, 7, 5), d: num(raw.d, 3, 7, 4), paper: pick(raw.paper, WL, WL[0][0]), wallc: hex(raw.wallc, real ? WL[0][2] : WALL_COLORS[0]), floor: pick(raw.floor, FL, FL[0][0]), time: Object.hasOwn(TIMES, raw.time) ? raw.time : 'noon', view: pick(raw.view, VIEWS, real ? 'leaf' : 'sky'), next: 1, items: [] };
+  const out = { w: num(raw.w, 3, 7, 5), d: num(raw.d, 3, 7, 4), paper: base(raw.paper, WL), wallc: hex(raw.wallc, real ? WL[0][2] : WALL_COLORS[0]), floor: base(raw.floor, FL), time: Object.hasOwn(TIMES, raw.time) ? raw.time : 'noon', view: pick(raw.view, VIEWS, real ? 'leaf' : 'sky'), next: 1, items: [] };
   const glow = num(raw.glow, 0.1, 2, 1); if (glow !== 1) out.glow = glow; // 明かりの強さ。1 がふつう
   const off = Object.keys(TIMES).filter(t => Array.isArray(raw.off) && raw.off.includes(t)); if (off.length) out.off = off; // 明かりをまとめて消している時間帯
-  if (real) out.floorc = hex(raw.floorc, FL.find(e => e[0] === out.floor)[2]);
+  if (real) out.floorc = hex(raw.floorc, (FL.find(e => e[0] === out.floor) || FL[0])[2]);
   for (const i of raw.items.slice(0, 300)) {
     if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
     const def = CATALOG[i.t], it = { id: i.id, t: i.t, c: hex(i.c, firstColor(def, real)) };
-    if (Object.hasOwn(KINDS, i.m)) it.m = i.m; if (def.two && hex(i.c2)) it.c2 = i.c2; if (def.two && Object.hasOwn(KINDS, i.m2)) it.m2 = i.m2;
-    if (def.three && hex(i.c3)) it.c3 = i.c3; if (def.three && Object.hasOwn(KINDS, i.m3)) it.m3 = i.m3;
+    if (kind(i.m)) it.m = i.m; if (def.two && hex(i.c2)) it.c2 = i.c2; if (def.two && kind(i.m2)) it.m2 = i.m2;
+    if (def.three && hex(i.c3)) it.c3 = i.c3; if (def.three && kind(i.m3)) it.m3 = i.m3;
     if (def.fill && (Object.hasOwn(MIXES, i.fc) || hex(i.fc))) it.fc = i.fc;
     if (def.photo && isPhotoId(i.ph)) { it.ph = i.ph; if (i.fit) it.fit = 1; if (Number.isFinite(i.pos)) it.pos = clamp(i.pos, 0, 1); }
     if (def.wall) Object.assign(it, { wall: 'nesw'.includes(i.wall) ? i.wall : 'n', u: num(i.u, -4, 4, 0), y: num(i.y, 0, WALL_H, def.y) });
@@ -211,24 +212,26 @@ const byId = id => S.items.find(i => i.id === id), defOf = it => it.t === 'cat' 
 
 // ---------- 部屋の箱 ----------
 const texCache = {};
+// 画像を貼る平らな面。UVはメートルで、横は真ん中から、縦は下から up だけずらして数える
+function planeUV(w, h, up) { const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - 0.5) * w, uv.getY(i) * h - up); return g; }
 function buildRoom() {
   for (const m of [...house.children]) { house.remove(m); m.traverse(o => { if (o.userData.own || o.userData.geo) o.geometry.dispose(); if (o.userData.own) o.material.dispose(); }); }
   const own = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.userData.own = true; return m; };
   if (REAL) return buildRealRoom(own);
-  const T = 0.12, floorTex = texCache[S.floor] || (texCache[S.floor] = floorTexture(S.floor));
-  floorTex.repeat.set(S.w / 2, S.d / 2);
+  const T = 0.12, ownFloor = imgOf(S.floor), ownWall = imgOf(S.paper), floorTex = !ownFloor && (texCache[S.floor] || (texCache[S.floor] = floorTexture(S.floor)));
+  if (floorTex) floorTex.repeat.set(S.w / 2, S.d / 2);
   const slab = own(new THREE.BoxGeometry(S.w + T * 2, 0.2, S.d + T * 2), new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 1 }));
   slab.position.y = -0.101; slab.castShadow = true;
-  const floor = own(new THREE.PlaneGeometry(S.w, S.d), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 }));
+  const floor = own(ownFloor ? planeUV(S.w, S.d, S.d / 2) : new THREE.PlaneGeometry(S.w, S.d), ownFloor ? surface(S.floor, '', undefined, 0.5) : new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; house.add(slab, floor);
-  const key = S.paper + S.wallc, tex = texCache.wallKey === key ? texCache.wall : (texCache.wall?.dispose(), texCache.wallKey = key, texCache.wall = wallTexture(S.paper, S.wallc));
+  const key = S.paper + S.wallc, tex = ownWall ? null : texCache.wallKey === key ? texCache.wall : (texCache.wall?.dispose(), texCache.wallKey = key, texCache.wall = wallTexture(S.paper, S.wallc));
   for (const [n, len, x, z, ry] of [['n', S.w, 0, -S.d / 2, 0], ['s', S.w, 0, S.d / 2, Math.PI], ['w', S.d, -S.w / 2, 0, Math.PI / 2], ['e', S.d, S.w / 2, 0, -Math.PI / 2]]) {
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
     const body = own(new THREE.BoxGeometry(len + T * 2, WALL_H, T), new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 1 }));
     body.position.set(0, WALL_H / 2, -T / 2 - 0.002);
-    const geo = new THREE.PlaneGeometry(len, WALL_H), uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len);
-    const face = own(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); face.position.y = WALL_H / 2; face.receiveShadow = true;
+    const geo = ownWall ? planeUV(len, WALL_H, 0) : new THREE.PlaneGeometry(len, WALL_H), uv = geo.attributes.uv;
+    if (!ownWall) for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len);
+    const face = own(geo, ownWall ? surface(S.paper) : new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); face.position.y = WALL_H / 2; face.receiveShadow = true;
     const base = own(new THREE.BoxGeometry(len, 0.09, 0.025), new THREE.MeshStandardMaterial({ color: '#fbf6ee', roughness: 0.9 })); base.position.set(0, 0.045, 0.0125); base.receiveShadow = true;
     g.add(body, face, base); house.add(g); walls[n] = g;
   }
@@ -239,10 +242,10 @@ let holesNow = '';
 const holeList = () => S.items.filter(i => defOf(i).hole).map(i => [i.wall, i.u, i.y, i.t].join()).join('|');
 function buildRealRoom(own) {
   const T = 0.12, H = WALL_H; holesNow = holeList();
-  const slab = own(meterUV(new THREE.BoxGeometry(S.w + T * 2, 0.15, S.d + T * 2)), surface(S.paper === 'board' || S.paper === 'brick' ? 'concrete' : S.paper, S.paper === 'board' || S.paper === 'brick' ? '#a9a8a4' : S.wallc));
+  const slab = own(meterUV(new THREE.BoxGeometry(S.w + T * 2, 0.15, S.d + T * 2)), S.paper === 'board' || S.paper === 'brick' ? surface('concrete', '#a9a8a4') : imgOf(S.paper) ? surface('matte', '#dcd8d0') : surface(S.paper, S.wallc));
   slab.position.y = -0.0765; slab.castShadow = slab.receiveShadow = true;
-  const fg = new THREE.PlaneGeometry(S.w, S.d), fuv = fg.attributes.uv; for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * S.w, fuv.getY(i) * S.d);
-  const floor = own(fg, surface(S.floor, S.floorc)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; house.add(slab, floor);
+  const fg = imgOf(S.floor) ? planeUV(S.w, S.d, S.d / 2) : new THREE.PlaneGeometry(S.w, S.d), fuv = fg.attributes.uv; if (!imgOf(S.floor)) for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * S.w, fuv.getY(i) * S.d);
+  const floor = own(fg, surface(S.floor, S.floorc, undefined, 0.5)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; house.add(slab, floor);
   for (const [n, len, x, z, ry] of [['n', S.w, 0, -S.d / 2, 0], ['s', S.w, 0, S.d / 2, Math.PI], ['w', S.d, -S.w / 2, 0, Math.PI / 2], ['e', S.d, S.w / 2, 0, -Math.PI / 2]]) {
     let seen = 0; const g = new THREE.Group(), L = len / 2 + T, shape = new THREE.Shape([[-L, 0], [L, 0], [L, H], [-L, H]].map(p => new THREE.Vector2(...p))); g.position.set(x, 0, z); g.rotation.y = ry;
     for (const it of [...S.items].sort((a, b) => a.u - b.u)) {
@@ -302,7 +305,7 @@ function setLamps() {
 const KEYS = { 0: ['c', 'm'], 1: ['c2', 'm2'], 2: ['fc'], 4: ['c3', 'm3'] };
 const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const first = n === 1 ? def.two[2] : def.three[1], d = REAL ? realOf(first) : { c: hexOf(first) }, [c, m] = KEYS[n]; return { c: it[c] || d.c, m: it[m] || d.m }; };
 const kitFor = (g, def, it) => {
-  const f = n => REAL ? partOf(def, it, n) : partOf(def, it, n).c, k = new Kit(g, f(0), it.id ? litNow(it) : it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
+  const f = n => { const p = partOf(def, it, n); return REAL || imgOf(p.m) ? p : p.c; }, k = new Kit(g, f(0), it.id ? litNow(it) : it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
   if (def.ceil) k.len = it.len ?? def.len; k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
 };
 // 同じ素材の部品を1つの形にまとめる(描く回数を減らして軽くする)
@@ -325,7 +328,7 @@ function fuse(g) {
 function dropView(g) { if (!g) return; furniture.remove(g); g.userData.own?.forEach(q => q.dispose()); dropPics(g); }
 function buildView(it) {
   dropView(views.get(it.id));
-  const g = new THREE.Group(), def = defOf(it); def.build(kitFor(g, def, it)); fuse(g);
+  const g = new THREE.Group(), def = defOf(it); def.build(kitFor(g, def, it)); const cut = imgUV(g); fuse(g); g.userData.own = [...g.userData.own || [], ...cut];
   if (def.hit) { const m = new THREE.Mesh(roundBox(def.w, def.h, def.d, 0), paint('#000000')); m.position.y = def.ceil ? -lenOf(it) - def.h / 2 : def.h / 2; m.visible = false; g.add(m); }
   g.userData.id = it.id; views.set(it.id, g); furniture.add(g); placeView(it);
 }
@@ -485,7 +488,7 @@ let part = 0; // 0:本体 1:もう一つの部分 2:中身 3:写真
 const isScreen = def => !!def.screen;
 function select(id) {
   if (id !== selected) {
-    part = id && defOf(byId(id)).photo ? 3 : 0; dropArmed = false; const g = id && views.get(id); // 右のほうの物を選んだら、隠れないようにカードを左に出す
+    part = id && defOf(byId(id)).photo ? 3 : 0; dropArmed = false; if (texOpen === 'item') texOpen = ''; const g = id && views.get(id); // 右のほうの物を選んだら、隠れないようにカードを左に出す
     if (g) $('card').classList.toggle('flip', (g.position.clone().project(camera).x + 1) / 2 * stage.clientWidth > stage.clientWidth - 420);
   }
   selected = id; showCard(); if (id) $('hint').hidden = true;
@@ -496,12 +499,12 @@ function showCard() {
   $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = litNow(it) ? '消す' : 'つける';
   $('hangwrap').hidden = !def.ceil || !!def.flush; if (!$('hangwrap').hidden) Object.assign($('hang'), { min: -longest(def), max: -0.1, value: -lenOf(it) });
   $('outside').hidden = !def.hole || it.t === 'jshoji'; drawPhotoCard(it);
-  $('kinds').hidden = !REAL || part === 2 || part === 3 || !!def.cat; $('colors').hidden = part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
+  const texOn = drawTex('item'); $('kinds').hidden = texOn || !!def.dyed || part === 2 || part === 3 || !!def.cat; $('colors').hidden = texOn || part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
   const now = part === 2 || part === 3 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : part === 4 ? def.three[2] : def.pal;
   const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真', def.three?.[0]];
   $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 4, 2].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
   if (now.m === 'leaf') $('kinds').hidden = true; // 葉っぱは色だけ選ぶ
-  if (!$('kinds').hidden) $('kinds').innerHTML = Object.entries(KINDS).map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === now.m}"><img src="${kindThumb(k)}" alt="" width="44" height="44" draggable="false"><span>${v.name}</span></button>`).join('');
+  if (!$('kinds').hidden) $('kinds').innerHTML = `<button data-tex="item"><i>${PICTURE}</i><span>手持ちの画像</span></button>` + (REAL ? Object.entries(KINDS) : []).map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === now.m}"><img src="${kindThumb(k)}" alt="" width="44" height="44" draggable="false"><span>${v.name}</span></button>`).join('');
   if (part === 2) $('swatches').innerHTML = `<button class="mix" data-c="" aria-pressed="${!it.fc}">もとの色</button>` + Object.entries(MIXES).map(([k, [t]]) => { const p = mixOf(k); return `<button class="mix" data-c="${k}" aria-pressed="${k === it.fc}"><i style="background:linear-gradient(90deg,${[0, 1, 2, 3].map(n => `${p[n]} ${n * 25}% ${n * 25 + 25}%`).join()})"></i>${t}</button>`; }).join('');
   else $('swatches').innerHTML = pal.slice(0, 9).map(c => `<button style="--c:${c}" data-c="${c}" aria-label="色 ${c}" aria-pressed="${c === now.c}"></button>`).join('');
   const own = $('swatches').querySelectorAll('button:not(.mix)'), used = roomColors([...own].map(b => b.dataset.c)); $('used').hidden = !used.length;
@@ -535,7 +538,7 @@ function drawMark(it, ok) {
 // 部屋の家具で使っている色を、多い順に。ほとんど同じ色はまとめる
 function roomColors(skip, max = 7) {
   const n = new Map(), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), near = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 26; };
-  for (const it of S.items) { const def = defOf(it); if (def.cat) continue; for (const p of [0, def.two && 1, def.three && 4]) { if (!Number.isInteger(p)) continue; const { c } = partOf(def, it, p); n.set(c, (n.get(c) || 0) + 1); } }
+  for (const it of S.items) { const def = defOf(it); if (def.cat) continue; for (const p of [0, def.two && 1, def.three && 4]) { if (!Number.isInteger(p)) continue; const { c, m } = partOf(def, it, p); if (!imgOf(m)) n.set(c, (n.get(c) || 0) + 1); } }
   const out = []; for (const [c] of [...n].sort((a, b) => b[1] - a[1])) if (out.length < max && !skip.includes(c) && !out.some(o => near(o, c))) out.push(c);
   return out;
 }
@@ -742,11 +745,11 @@ const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id ===
 function drawRoomTab() {
   drawGlow();
   $('wnum').textContent = S.w.toFixed(1) + ' m'; $('dnum').textContent = S.d.toFixed(1) + ' m';
-  $('papers').innerHTML = (REAL ? REAL_WALLS : WALLPAPERS).map(([k, n]) => `<button class="chip" data-paper="${k}" aria-pressed="${S.paper === k}">${n}</button>`).join('');
+  $('papers').innerHTML = (REAL ? REAL_WALLS : WALLPAPERS).map(([k, n]) => `<button class="chip" data-paper="${k}" aria-pressed="${S.paper === k}">${n}</button>`).join('') + texChip('wall');
   $('views').innerHTML = VIEWS.map(([k, n]) => `<button class="chip" data-view="${k}" aria-pressed="${S.view === k}">${n}</button>`).join('');
-  $('floors').innerHTML = (REAL ? REAL_FLOORS : FLOORS).map(([k, n]) => `<button class="chip" data-floor="${k}" aria-pressed="${S.floor === k}">${n}</button>`).join('');
+  $('floors').innerHTML = (REAL ? REAL_FLOORS : FLOORS).map(([k, n]) => `<button class="chip" data-floor="${k}" aria-pressed="${S.floor === k}">${n}</button>`).join('') + texChip('floor');
   $('wallcs').innerHTML = (REAL ? REAL_WALL_COLORS : WALL_COLORS).map(c => `<button style="--c:${c}" data-wallc="${c}" aria-label="壁の色 ${c}" aria-pressed="${S.wallc === c}"></button>`).join('');
-  $('wallany').value = S.wallc; $('floorcolors').hidden = !REAL; $('bring').textContent = REAL ? '「かわいい」の家具を持ってくる' : '「リアル」の家具を持ってくる';
+  $('wallany').value = S.wallc; $('wallcolors').hidden = drawTex('wall'); $('floorcolors').hidden = drawTex('floor') || !REAL; $('bring').textContent = REAL ? '「かわいい」の家具を持ってくる' : '「リアル」の家具を持ってくる';
   if (REAL) { $('floorcs').innerHTML = REAL_FLOOR_COLORS.map(c => `<button style="--c:${c}" data-floorc="${c}" aria-label="床の色 ${c}" aria-pressed="${S.floorc === c}"></button>`).join(''); $('floorany').value = S.floorc; }
 }
 function setOff(on) { const l = (S.off || []).filter(t => t !== S.time); if (on) l.push(S.time); if (l.length) S.off = l; else delete S.off; setTime(); }
@@ -771,7 +774,8 @@ $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) openTab(
 $('goods').onclick = e => { const b = e.target.closest('button'); if (b) addItem(b.dataset.add); };
 $('goods').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('goods').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 $('roomset').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  const b = e.target.closest('button'); if (!b || b.closest('.tex')) return; const d = b.dataset;
+  if (d.tex) return openTex(d.tex); texOpen = '';
   if (d.size) return resize(d.size, +d.by);
   if (d.reset) {
     const time = S.time, other = rooms[REAL ? 'toy' : 'real'];
@@ -786,8 +790,8 @@ $('floorany').onchange = $('wallany').onchange = () => { drawRoomTab(); commit()
 $('times').innerHTML = Object.entries(TIMES).map(([k, t]) => `<button data-time="${k}">${t.name}</button>`).join('');
 $('times').onclick = e => { const b = e.target.closest('button'); if (b) { S.time = b.dataset.time; setTime(); commit(); } };
 $('looks').onclick = e => { const b = e.target.closest('button'); if (b) setLook(b.dataset.look); };
-$('parts').onclick = e => { const b = e.target.closest('button'); if (b) { part = +b.dataset.part; showCard(); } };
-$('kinds').onclick = e => { const b = e.target.closest('button'); if (b) { const x = $('kinds').scrollLeft; setKind(b.dataset.kind); $('kinds').scrollLeft = x; } };
+$('parts').onclick = e => { const b = e.target.closest('button'); if (b) { part = +b.dataset.part; dropArmed = false; if (texOpen === 'item') texOpen = ''; showCard(); } };
+$('kinds').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.tex) return openTex('item'); if (b) { const x = $('kinds').scrollLeft; setKind(b.dataset.kind); $('kinds').scrollLeft = x; } };
 $('catcard').onclick = e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-pressed') !== 'true') changeCat(b.dataset); };
 $('undo').onclick = () => travel(-1); $('redo').onclick = () => travel(1);
 $('left').onclick = () => orbit(-1); $('right').onclick = () => orbit(1);
@@ -916,7 +920,8 @@ function getPhoto(id) {
       else { p.url = '/_blob/' + id; try { p.img = await openImage(p.url); } catch { const r = await fetch(p.url); if (!r.ok) throw new Error('写真が見つからない'); p.img = await openImage(p.url = URL.createObjectURL(await r.blob())); } }
       p.state = 'ok';
     } catch (err) { p.state = 'bad'; console.warn('写真を読み込めませんでした', err); }
-    S.items.forEach(i => { if (i.ph === id) buildView(i); }); setLamps(); if (selected) showCard();
+    if (p.img && [S.paper, S.floor].some(m => imgOf(m)?.id === id)) { buildRoom(); setTime(); }
+    S.items.forEach(i => { if (i.ph === id || usesImg(i, id)) buildView(i); }); setLamps(); if (!$('roomset').hidden) drawRoomTab(); if (selected) showCard();
   })();
   return p;
 }
@@ -933,20 +938,24 @@ async function keep(blob) {
   }
   const id = 'l:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); await local('readwrite', s => s.put(blob, id)); return id;
 }
-async function addPhoto(file, id = selected) {
-  const lk = look, t = byId(id)?.t; if (!file || photoBusy || !t || !CATALOG[t].photo) return;
-  if (album.length >= ALBUM) return toast(`写真は${ALBUM}枚までです。使わない写真をアルバムから消してください`);
-  let pic; photoBusy = true; drawPhotoCard(byId(selected)); toast('写真を入れています…'); clearTimeout(toastTimer);
+function addPhoto(file, id = selected) {
+  const lk = look, t = byId(id)?.t; if (!file || !t || !CATALOG[t].photo) return;
+  takeImage(file, ph => { const it = look === lk && byId(id); if (it && it.t === t) usePhoto(it, ph); else save(); });
+}
+// 画像を小さくして保存し、アルバムに加えてから use に渡す
+async function takeImage(file, use, name = '写真') {
+  if (!file || photoBusy) return;
+  if (album.length >= ALBUM) return toast(`アルバムに入るのは${ALBUM}枚までです。使わない写真や画像を消してください`);
+  let pic; photoBusy = true; drawImageCards(); toast(name + 'を入れています…'); clearTimeout(toastTimer);
   try {
     try { pic = await shrink(file); } catch { return toast('この画像は開けませんでした。JPEGかPNGの写真で試してください'); }
     let ph; try { ph = await keep(pic.blob); } catch (err) {
       console.warn('写真を保存できませんでした', err);
       return toast(err?.code === 'quota_or_state' ? 'これ以上写真を保存できません。使わない写真をアルバムから消してください' : err?.code === 'unsupported_type' ? err.message : '写真を保存できませんでした。少し待ってから、もう一度試してください');
     }
-    photos[ph] = { img: pic.img, url: URL.createObjectURL(pic.blob), state: 'ok' }; album = [ph, ...album];
-    const it = look === lk && byId(id); if (it && it.t === t) usePhoto(it, ph); else save();
-    toast(ph.startsWith('l:') ? '写真を入れました。この写真は、このブラウザの中にだけ保存されます' : '写真を入れました');
-  } finally { photoBusy = false; drawPhotoCard(selected && byId(selected)); }
+    photos[ph] = { img: pic.img, url: URL.createObjectURL(pic.blob), state: 'ok' }; album = [ph, ...album]; use(ph);
+    toast(ph.startsWith('l:') ? `${name}を入れました。この${name}は、このブラウザの中にだけ保存されます` : name + 'を入れました');
+  } finally { photoBusy = false; drawImageCards(); }
 }
 function usePhoto(it, ph) { if (ph) { it.ph = ph; if (defOf(it).light) it.lit = true; } else delete it.ph; delete it.fit; delete it.pos; buildView(it); setLamps(); showCard(); commit(); }
 async function forgetPhoto(ph) {
@@ -954,8 +963,12 @@ async function forgetPhoto(ph) {
   try { if (ph.startsWith('l:')) await local('readwrite', s => s.delete(ph)); else { await assetsReady; if (!assets) throw new Error('置き場所につながらない'); await assets.delete(ph); } }
   catch (err) { console.warn('写真を消せませんでした', err); return toast('写真を消せませんでした。少し待ってから、もう一度試してください'); } finally { photoBusy = false; }
   if (photos[ph]?.url?.startsWith('blob:')) URL.revokeObjectURL(photos[ph].url); photos[ph] = { state: 'bad' }; album = album.filter(a => a !== ph);
-  for (const room of new Set([S, ...Object.values(rooms)])) for (const i of room.items) if (i.ph === ph) { delete i.ph; delete i.fit; delete i.pos; if (room === S) buildView(i); }
-  setLamps(); showCard(); commit(); toast('写真を消しました');
+  for (const room of new Set([S, ...Object.values(rooms)])) for (const i of room.items) {
+    const had = i.ph === ph || usesImg(i, ph); if (i.ph === ph) { delete i.ph; delete i.fit; delete i.pos; }
+    for (const k of ['m', 'm2', 'm3']) if (imgOf(i[k])?.id === ph) delete i[k]; if (had && room === S) buildView(i);
+  }
+  for (const [k, room] of new Map([...Object.entries(rooms), [look, S]])) { const r = k === 'real'; if (imgOf(room.paper)?.id === ph) room.paper = (r ? REAL_WALLS : WALLPAPERS)[0][0]; if (imgOf(room.floor)?.id === ph) room.floor = (r ? REAL_FLOORS : FLOORS)[0][0]; }
+  buildRoom(); setTime(); if (!$('roomset').hidden) drawRoomTab(); showCard(); commit(); toast('写真を消しました');
 }
 function drawPhotoCard(it) {
   const def = it && defOf(it), box = $('photo'); box.hidden = !def?.photo || part !== 3; if (box.hidden) return;
@@ -966,6 +979,49 @@ function drawPhotoCard(it) {
   const list = album.filter(a => getPhoto(a).state !== 'bad'); $('albumrow').hidden = !list.length;
   $('album').innerHTML = list.map((a, n) => `<button data-ph="${a}" aria-label="アルバムの写真 ${n + 1}" aria-pressed="${a === it.ph}">${photos[a].url ? `<img src="${photos[a].url}" alt="" draggable="false">` : ''}</button>`).join('');
   $('forget').hidden = !on; $('forget').textContent = dropArmed ? '本当に消す' : '写真を消す';
+}
+// ---------- 手持ちの画像を、壁・床・家具の素材にする ----------
+const PICTURE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m3.5 17 5-4.5 3.5 3 3.5-4 5 5"/></svg>';
+const usesImg = (it, id) => ['m', 'm2', 'm3'].some(k => imgOf(it[k])?.id === id), texBase = {};
+const TEX = { // size: はじめの大きさ(m)、min と max: 変えられる範囲
+  item: { box: 'tex', size: 0.5, min: 0.05, max: 3, key: () => `${look}${selected}/${part}`, get: () => { const it = byId(selected); return it && KEYS[part]?.[1] && !defOf(it).cat ? it[KEYS[part][1]] : undefined; }, set: m => { const it = byId(selected), k = KEYS[part][1]; if (m) it[k] = m; else delete it[k]; buildView(it); setLamps(); }, draw: () => showCard() },
+  wall: { box: 'walltex', size: 1.2, min: 0.1, max: 8, key: () => look + 'wall', get: () => S.paper, set: m => { S.paper = m || (REAL ? REAL_WALLS : WALLPAPERS)[0][0]; buildRoom(); setTime(); }, draw: () => drawRoomTab() },
+  floor: { box: 'floortex', size: 1, min: 0.1, max: 8, key: () => look + 'floor', get: () => S.floor, set: m => { S.floor = m || (REAL ? REAL_FLOORS : FLOORS)[0][0]; buildRoom(); setTime(); }, draw: () => drawRoomTab() },
+};
+let texOpen = '', texFor = null; // 画像を選んでいる途中の場所
+const texChip = k => `<button class="chip" data-tex="${k}" aria-pressed="${!!imgOf(TEX[k].get())}">手持ちの画像</button>`;
+const drawImageCards = () => { if (selected) showCard(); if (!$('roomset').hidden) drawRoomTab(); };
+const texName = v => v < 1 ? Math.round(v * 100) + ' cm' : v.toFixed(1) + ' m';
+// 画像の設定を描く。出しているときは true
+function drawTex(key) {
+  const T = TEX[key], box = $(T.box), q = imgOf(T.get()), on = !!q || texOpen === key && (key !== 'item' || !!KEYS[part]?.[1]); box.hidden = !on; if (!on) return false;
+  const p = q && getPhoto(q.id), list = album.filter(a => getPhoto(a).state !== 'bad'), x = box.querySelector('.strip')?.scrollLeft || 0;
+  box.innerHTML = `<div class="row"><button class="chip go" data-do="pick" ${photoBusy ? 'disabled' : ''}>${q ? '別の画像' : '画像をえらぶ'}</button><button class="chip" data-do="off">${q ? 'はがす' : 'やめる'}</button>${q ? `<button class="chip" data-do="flip" aria-pressed="${q.flip}">つなぎ目を反転</button>` : ''}</div>`
+    + (q ? `<label class="txsize">大きさ<input type="range" min="0" max="100" step="1" value="${Math.round(Math.log(q.size / T.min) / Math.log(T.max / T.min) * 100)}" aria-valuetext="${texName(q.size)}"><output>${texName(q.size)}</output></label>` : '')
+    + (p && p.state !== 'ok' ? `<p>${p.state === 'load' ? '画像を読み込んでいます…' : 'この画像は見つかりません。消したか、別の端末にだけ保存された画像です'}</p>` : '')
+    + (list.length ? `<div class="albumrow"><div class="strip" role="group" aria-label="アルバム">${list.map((a, n) => `<button data-ph="${a}" aria-label="アルバムの画像 ${n + 1}" aria-pressed="${a === q?.id}">${photos[a].url ? `<img src="${photos[a].url}" alt="" draggable="false">` : ''}</button>`).join('')}</div>${q ? `<button class="drop" data-do="drop">${dropArmed ? '本当に消す' : '画像を消す'}</button>` : ''}</div>` : '');
+  if (x) box.querySelector('.strip').scrollLeft = x; return true;
+}
+function openTex(key) { dropArmed = false; if (!imgOf(TEX[key].get())) texOpen = key; TEX[key].draw(); if (!album.length) pickTex(key); }
+function pickTex(key) { texFor = key; $('texfile').value = ''; $('texfile').click(); }
+function useTex(key, ph) {
+  const T = TEX[key], q = imgOf(T.get()); if (!q) texBase[T.key()] = T.get(); texOpen = '';
+  T.set(imgKind(ph, q?.size || (key === 'item' && defOf(byId(selected)).rug ? clamp(defOf(byId(selected)).w, T.min, T.max) : T.size), q?.flip)); T.draw(); commit();
+}
+function addTex(key, file) { const at = TEX[key].key(); takeImage(file, ph => { if (TEX[key].key() === at) useTex(key, ph); else save(); }, '画像'); }
+$('texfile').onchange = () => { if ($('texfile').files[0]) addTex(texFor, $('texfile').files[0]); };
+for (const [key, T] of Object.entries(TEX)) {
+  const box = $(T.box), size = e => T.min * (T.max / T.min) ** (e.target.value / 100);
+  box.onclick = e => {
+    const b = e.target.closest('button'), q = imgOf(T.get()); if (!b) return; const d = b.dataset;
+    if (d.do === 'drop') { if (dropArmed) { dropArmed = false; return forgetPhoto(q.id); } dropArmed = true; toast('アルバムと両方の部屋から消えます。もとに戻せません。よければ、もう一度押してください'); return drawTex(key); }
+    dropArmed = false; if (d.do === 'pick') return pickTex(key); if (d.ph) return d.ph !== q?.id && useTex(key, d.ph);
+    if (d.do === 'flip') T.set(imgKind(q.id, q.size, !q.flip)); else if (q) T.set(imgOf(texBase[T.key()]) ? null : texBase[T.key()]);
+    texOpen = ''; T.draw(); if (q) commit();
+  };
+  box.oninput = e => { const q = imgOf(T.get()); if (!q || e.target.type !== 'range') return; const v = size(e); if (key === 'item') $('card').classList.add('peek', 'tx'); T.set(imgKind(q.id, v, q.flip)); box.querySelector('output').textContent = texName(v); e.target.setAttribute('aria-valuetext', texName(v)); };
+  box.onchange = e => { if (e.target.type === 'range') commit(); };
+  for (const t of ['pointerup', 'pointercancel', 'focusout', 'change']) box.addEventListener(t, () => $('card').classList.remove('peek', 'tx'));
 }
 $('pick').onclick = () => { $('file').value = ''; $('file').click(); };
 $('file').onchange = () => addPhoto($('file').files[0]);
@@ -979,7 +1035,8 @@ $('forget').onclick = () => { const it = byId(selected); if (!dropArmed) { dropA
 addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
 addEventListener('drop', e => {
   const file = e.dataTransfer?.files[0]; if (!file) return; e.preventDefault(); if (viewing) return; let it = selected && byId(selected);
-  if (e.target === canvas) { aim(e); it = pick()?.it; } if (!it || !defOf(it).photo) return toast('写真は、絵や写真立て、パソコンやテレビの画面の上に落としてください');
+  if (e.target === canvas) { aim(e); it = pick()?.it; } if (!it || defOf(it).cat || defOf(it).dyed) return toast('画像は、家具や絵の上に落としてください');
+  if (!defOf(it).photo) { select(it.id); return addTex('item', file); }
   select(it.id); addPhoto(file, it.id);
 });
 
