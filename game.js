@@ -44,11 +44,11 @@ const SAMPLE_REAL = {
 };
 const SAMPLES = { modern: SAMPLE_REAL,
   country: { w: 4.5, d: 4.5, paper: 'siding', wallc: '#e9e4d8', floor: 'plank', floorc: '#b98a5e', time: 'morning', view: 'mountain', items: [
-    { id: 1, t: 'cbed', x: -1.1875, z: 1.1875, r: 1 }, { id: 2, t: 'ckitchen', x: 1.25, z: -1.9375, r: 0 }, { id: 3, t: 'ccupboard', x: -0.25, z: -2, r: 0 }, { id: 4, t: 'cstove', x: -1.75, z: -1.9375, r: 0, lit: true },
-    { id: 5, t: 'crug', x: 1, z: 0.25, r: 0 }, { id: 6, t: 'ctable', x: 1, z: 0.125, r: 0 }, { id: 7, t: 'cchair', x: 0.625, z: 0.8125, r: 2 }, { id: 8, t: 'cchair', x: 1.375, z: 0.8125, r: 2 }, { id: 9, t: 'cchair', x: 1, z: -0.5625, r: 0 },
-    { id: 10, t: 'crocker', x: -1.5, z: -0.75, r: 1 }, { id: 11, t: 'cbench', x: 1.5, z: 1.9375, r: 0 }, { id: 12, t: 'cbasket', x: 0.375, z: 1.875, r: 0 },
-    { id: 13, t: 'cteapot', p: 6, x: 1.0625, z: 0.0625, r: 0 }, { id: 14, t: 'cjug', p: 6, x: 0.625, z: 0.0625, r: 0 }, { id: 15, t: 'cbread', p: 2, x: 1.8125, z: -1.875, r: 0 }, { id: 16, t: 'clantern', p: 11, x: 1.1875, z: 1.9375, r: 0, lit: true }, { id: 17, t: 'mcup', p: 6, x: 1.375, z: 0.25, r: 0 },
-    { id: 18, t: 'cwindow', wall: 'n', u: 1.25, y: 1.625 }, { id: 19, t: 'cplates', wall: 'w', u: -0.25, y: 1.75 }, { id: 20, t: 'cwreath', wall: 'w', u: 1.875, y: 1.625 }, { id: 21, t: 'cpeg', wall: 'w', u: 0.875, y: 1.625 }, { id: 22, t: 'cdoor', wall: 'e', u: -1 } ] },
+    { id: 1, t: 'cbed', x: -1.1875, z: 1.1875, r: 1, c: '#71875c' }, { id: 2, t: 'ckitchen', x: 1.25, z: -1.9375, r: 0, c3: '#6b8a5a' }, { id: 3, t: 'ccupboard', x: -0.25, z: -2, r: 0, c: '#a9b592', fc: 'green' }, { id: 4, t: 'cstove', x: -1.75, z: -1.9375, r: 0, c2: '#4f6b48', lit: true },
+    { id: 5, t: 'crug', x: 1, z: 0.25, r: 0, c: '#7f8f68' }, { id: 6, t: 'ctable', x: 1, z: 0.125, r: 0 }, { id: 7, t: 'cchair', x: 0.625, z: 0.8125, r: 2 }, { id: 8, t: 'cchair', x: 1.375, z: 0.8125, r: 2 }, { id: 9, t: 'cchair', x: 1, z: -0.5625, r: 0 },
+    { id: 10, t: 'crocker', x: -1.5, z: -0.75, r: 1, c2: '#6b8a5a' }, { id: 11, t: 'cbench', x: 1.5, z: 1.9375, r: 0, c: '#a9b592' }, { id: 12, t: 'cbasket', x: 0.375, z: 1.875, r: 0, c2: '#efe4cf' },
+    { id: 13, t: 'cteapot', p: 6, x: 1.0625, z: 0.0625, r: 0, c: '#a9b592' }, { id: 14, t: 'cjug', p: 6, x: 0.625, z: 0.0625, r: 0 }, { id: 15, t: 'cbread', p: 2, x: 1.8125, z: -1.875, r: 0 }, { id: 16, t: 'clantern', p: 11, x: 1.1875, z: 1.9375, r: 0, lit: true }, { id: 17, t: 'mcup', p: 6, x: 1.375, z: 0.25, r: 0 },
+    { id: 18, t: 'cwindow', wall: 'n', u: 1.25, y: 1.625, c2: '#6b8a5a' }, { id: 19, t: 'cplates', wall: 'w', u: -0.25, y: 1.75, c: '#6b8a5a' }, { id: 20, t: 'cwreath', wall: 'w', u: 1.875, y: 1.625 }, { id: 21, t: 'cpeg', wall: 'w', u: 0.875, y: 1.625, fc: 'green' }, { id: 22, t: 'cdoor', wall: 'e', u: -1 } ] },
   japan: { w: 4.5, d: 4, paper: 'plaster', wallc: '#c9b79a', floor: 'tatami', floorc: '#c3bd86', time: 'noon', view: 'sakura', items: [
     { id: 1, t: 'jfuton', x: -1.1875, z: 1.25, r: 1 }, { id: 2, t: 'jtansu', x: -1.625, z: -1.75, r: 0 }, { id: 4, t: 'jchabu', x: 0.875, z: 0.25, r: 0 }, { id: 5, t: 'jzaisu', x: 0.875, z: -0.625, r: 0 }, { id: 6, t: 'jzabu', x: 1.75, z: 0.25, r: 3 }, { id: 7, t: 'jzabu', x: 0.875, z: 1.0625, r: 2, c: '#7d2a32' },
     { id: 8, t: 'jandon', x: -0.375, z: -1.75, r: 0, lit: true }, { id: 9, t: 'jhibachi', x: -0.375, z: -0.25, r: 0, lit: true }, { id: 10, t: 'jdesk', x: 1.625, z: -1.75, r: 0 }, { id: 11, t: 'jbonsai', p: 2, x: -1.75, z: -1.75, r: 0 }, { id: 12, t: 'jtea', p: 4, x: 0.875, z: 0.1875, r: 0 }, { id: 13, t: 'jikebana', p: 10, x: 1.8125, z: -1.75, r: 0 }, { id: 14, t: 'mbook', p: 10, x: 1.4375, z: -1.75, r: 0 },
@@ -86,6 +86,7 @@ function clean(raw, lk) {
     if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
     const def = CATALOG[i.t], it = { id: i.id, t: i.t, c: hex(i.c, firstColor(def, real)) };
     if (Object.hasOwn(KINDS, i.m)) it.m = i.m; if (def.two && hex(i.c2)) it.c2 = i.c2; if (def.two && Object.hasOwn(KINDS, i.m2)) it.m2 = i.m2;
+    if (def.three && hex(i.c3)) it.c3 = i.c3; if (def.three && Object.hasOwn(KINDS, i.m3)) it.m3 = i.m3;
     if (def.fill && (Object.hasOwn(MIXES, i.fc) || hex(i.fc))) it.fc = i.fc;
     if (def.photo && isPhotoId(i.ph)) { it.ph = i.ph; if (i.fit) it.fit = 1; if (Number.isFinite(i.pos)) it.pos = clamp(i.pos, 0, 1); }
     if (def.wall) Object.assign(it, { wall: 'nesw'.includes(i.wall) ? i.wall : 'n', u: num(i.u, -4, 4, 0), y: num(i.y, 0, WALL_H, def.y) });
@@ -110,7 +111,7 @@ function untouched(r) {
   if (r.w !== 4.5 || r.d !== 4.5 || r.paper !== 'concrete' || r.wallc !== '#bcbbb7' || r.floor !== 'concrete' || r.floorc !== '#b2b2b0') return false;
   const door = r.items.filter(i => i.t === 'mdoor'), rest = r.items.filter(i => i.t !== 'mdoor');
   return door.every(i => i.id === 21 && i.wall === 'e' && i.u === -1) && rest.map(i => i.t + (i.wall ? '' + i.u + i.y : '' + i.x + i.z)).join('') === FIRST_ROOM
-    && r.items.every(i => i.c === (i.t === 'mrug' ? '#222224' : firstColor(CATALOG[i.t], true)) && !i.m && !i.c2 && !i.m2 && !i.fc && !i.ph);
+    && r.items.every(i => i.c === (i.t === 'mrug' ? '#222224' : firstColor(CATALOG[i.t], true)) && !i.m && !i.c2 && !i.m2 && !i.c3 && !i.m3 && !i.fc && !i.ph);
 }
 const samples = (lk, taste) => clean(lk === 'real' ? SAMPLES[taste] || SAMPLE_REAL : SAMPLE, lk);
 const fresh = r => r && !untouched(r) ? r : samples('real');
@@ -285,10 +286,11 @@ function setLamps() {
 }
 
 // ---------- 家具の表示 ----------
-// 本体と、もう一つの部分の { 色, 素材 }
-const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const d = REAL ? realOf(def.two[2]) : { c: hexOf(def.two[2]) }; return { c: it.c2 || d.c, m: it.m2 || d.m }; };
+// 部分ごとの { 色, 素材 }。n は 0:本体 1:二つめ(two) 4:三つめ(three)
+const KEYS = { 0: ['c', 'm'], 1: ['c2', 'm2'], 2: ['fc'], 4: ['c3', 'm3'] };
+const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const first = n === 1 ? def.two[2] : def.three[1], d = REAL ? realOf(first) : { c: hexOf(first) }, [c, m] = KEYS[n]; return { c: it[c] || d.c, m: it[m] || d.m }; };
 const kitFor = (g, def, it) => {
-  const f = n => REAL ? partOf(def, it, n) : partOf(def, it, n).c, k = new Kit(g, f(0), it.lit, def.two && f(1)), img = it.ph && getPhoto(it.ph).img;
+  const f = n => REAL ? partOf(def, it, n) : partOf(def, it, n).c, k = new Kit(g, f(0), it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
   k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
 };
 // 同じ素材の部品を1つの形にまとめる(描く回数を減らして軽くする)
@@ -473,14 +475,16 @@ function showCard() {
   const def = defOf(it);
   $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = it.lit ? '消す' : 'つける';
   $('outside').hidden = !def.hole || it.t === 'jshoji'; drawPhotoCard(it);
-  $('kinds').hidden = !REAL || part > 1 || !!def.cat; $('colors').hidden = part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
-  const now = part > 1 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : def.pal;
-  const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真'];
-  $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 2].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
+  $('kinds').hidden = !REAL || part === 2 || part === 3 || !!def.cat; $('colors').hidden = part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
+  const now = part === 2 || part === 3 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : part === 4 ? def.three[2] : def.pal;
+  const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真', def.three?.[0]];
+  $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 4, 2].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
   if (now.m === 'leaf') $('kinds').hidden = true; // 葉っぱは色だけ選ぶ
   if (!$('kinds').hidden) $('kinds').innerHTML = Object.entries(KINDS).map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === now.m}"><img src="${kindThumb(k)}" alt="" width="44" height="44" draggable="false"><span>${v.name}</span></button>`).join('');
   if (part === 2) $('swatches').innerHTML = `<button class="mix" data-c="" aria-pressed="${!it.fc}">もとの色</button>` + Object.entries(MIXES).map(([k, [t]]) => { const p = mixOf(k); return `<button class="mix" data-c="${k}" aria-pressed="${k === it.fc}"><i style="background:linear-gradient(90deg,${[0, 1, 2, 3].map(n => `${p[n]} ${n * 25}% ${n * 25 + 25}%`).join()})"></i>${t}</button>`; }).join('');
   else $('swatches').innerHTML = pal.slice(0, 9).map(c => `<button style="--c:${c}" data-c="${c}" aria-label="色 ${c}" aria-pressed="${c === now.c}"></button>`).join('');
+  const own = $('swatches').querySelectorAll('button:not(.mix)'), used = roomColors([...own].map(b => b.dataset.c)); $('used').hidden = !used.length;
+  $('usedlist').innerHTML = used.map(c => `<button style="--c:${c}" data-c="${c}" aria-label="部屋で使っている色 ${c}" aria-pressed="${c === now.c}"></button>`).join('');
   $('anycolor').value = now.c; drawMark(it, fits(it));
 }
 const COLLARS = ['#c4384a', '#2f5f9e', '#e0a92e', '#4f8a5b', '#26242a'];
@@ -507,11 +511,18 @@ function drawMark(it, ok) {
   else { mark.rotation.set(-Math.PI / 2, 0, 0); const [w, d] = size(it); mark.scale.set(w + 0.08, d + 0.08, 1); mark.position.y += 0.012; }
   mark.material.depthTest = !!ok; redraw();
 }
-function recolor(c, done) { const it = byId(selected); if (!it) return; if (c) it[['c', 'c2', 'fc'][part]] = c; else delete it.fc; buildView(it); setLamps(); if (done) { showCard(); commit(); } }
+// 部屋の家具で使っている色を、多い順に。ほとんど同じ色はまとめる
+function roomColors(skip, max = 7) {
+  const n = new Map(), rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), near = (a, b) => { const p = rgb(a), q = rgb(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 26; };
+  for (const it of S.items) { const def = defOf(it); if (def.cat) continue; for (const p of [0, def.two && 1, def.three && 4]) { if (!Number.isInteger(p)) continue; const { c } = partOf(def, it, p); n.set(c, (n.get(c) || 0) + 1); } }
+  const out = []; for (const [c] of [...n].sort((a, b) => b[1] - a[1])) if (out.length < max && !skip.includes(c) && !out.some(o => near(o, c))) out.push(c);
+  return out;
+}
+function recolor(c, done) { const it = byId(selected); if (!it) return; if (c) it[KEYS[part][0]] = c; else delete it.fc; buildView(it); setLamps(); if (done) { showCard(); commit(); } }
 
 function setKind(m) {
   const it = byId(selected), was = partOf(defOf(it), it, part), c = KINDS[was.m]?.pal.includes(was.c) || was.c === defOf(it).rc ? KINDS[m].pal[0] : was.c; // 自分で選んだ色は残す
-  if (m === was.m) return; it[part ? 'm2' : 'm'] = m; it[part ? 'c2' : 'c'] = c; buildView(it); setLamps(); showCard(); commit();
+  if (m === was.m) return; const [ck, mk] = KEYS[part]; it[mk] = m; it[ck] = c; buildView(it); setLamps(); showCard(); commit();
 }
 
 // ---------- プレビュー ----------
@@ -760,7 +771,7 @@ dial.onkeydown = e => { const s = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], Ar
 $('turn').onclick = () => turnItem(byId(selected)); $('copy').onclick = () => copyItem(byId(selected)); $('del').onclick = () => removeItem(byId(selected));
 $('outside').onclick = () => { select(null); openTab('room'); document.querySelector('[data-tab=room]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('roomset').scrollTop = 0; $('views').querySelector('[aria-pressed=true]')?.focus(); };
 $('lamp').onclick = () => { const it = byId(selected); it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
-$('swatches').onclick = e => { const b = e.target.closest('button'); if (b) recolor(b.dataset.c, true); };
+$('swatches').onclick = $('usedlist').onclick = e => { const b = e.target.closest('button'); if (b) recolor(b.dataset.c, true); };
 $('anycolor').oninput = e => recolor(e.target.value); $('anycolor').onchange = e => recolor(e.target.value, true);
 
 // ---------- レイアウト(自分で保存した部屋と、テンプレート) ----------

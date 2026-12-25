@@ -68,6 +68,7 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 .colors>div{display:flex;flex-wrap:wrap;gap:4px}
 .colors button{width:36px;height:36px;min-height:36px;border-radius:50%;background:var(--c);border:4px solid var(--paper);box-shadow:inset 0 0 0 1px rgb(40 10 40/.22)}
 .colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.colors>#used{flex:1 0 100%;align-items:center;gap:8px;font-size:13px}.colors>#used[hidden]{display:none}#usedlist{display:flex;flex-wrap:wrap;gap:4px}#usedlist button{width:30px!important;height:30px!important;min-height:30px!important}
 .any{display:flex;align-items:center;gap:6px;font-size:14px;margin-left:6px;min-height:44px}
 input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;cursor:pointer}
 #toast{position:absolute;top:12px;left:50%;translate:-50%;z-index:4;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;border-radius:14px;padding:6px 16px;font-size:15px}
@@ -128,7 +129,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .step button{width:44px;font-size:20px}
 .step output{min-width:52px;text-align:center}
 @media(max-width:640px){#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#hint{bottom:auto;top:12px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#stage:has(#card:not([hidden])) #dial{bottom:auto;top:14px}#stage:has(#card:not([hidden])) #whole{top:72px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
-@media(min-width:960px){#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}.any{margin-left:0}}
+@media(min-width:960px){.colors>#used{order:1}#colors .any{order:2}#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}.any{margin-left:0}}
 @media(max-height:560px){#goods,#goods.tall,#roomset,#plans{height:128px}#goods img{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
 </style>
@@ -169,7 +170,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
       <section role="group" aria-label="柄"><h3>柄</h3><div id="catcoats"></div></section>
       <section role="group" aria-label="首輪" class="colors" id="catneck"><h3>首輪</h3><div id="catcollars"></div></section>
     </div>
-    <div class="colors" id="colors"><div id="swatches"></div><label class="any"><input type="color" id="anycolor">好きな色</label></div>
+    <div class="colors" id="colors"><div id="swatches"></div><label class="any"><input type="color" id="anycolor">好きな色</label><div id="used" role="group" aria-label="部屋で使っている色"><span>部屋の色</span><div id="usedlist"></div></div></div>
   </div>
 </main>
 <div id="shelf">
