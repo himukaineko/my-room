@@ -82,6 +82,7 @@ function clean(raw, lk) {
   const real = lk === 'real', WL = real ? REAL_WALLS : WALLPAPERS, FL = real ? REAL_FLOORS : FLOORS;
   const out = { w: num(raw.w, 3, 7, 5), d: num(raw.d, 3, 7, 4), paper: pick(raw.paper, WL, WL[0][0]), wallc: hex(raw.wallc, real ? WL[0][2] : WALL_COLORS[0]), floor: pick(raw.floor, FL, FL[0][0]), time: Object.hasOwn(TIMES, raw.time) ? raw.time : 'noon', view: pick(raw.view, VIEWS, real ? 'leaf' : 'sky'), next: 1, items: [] };
   const glow = num(raw.glow, 0.1, 2, 1); if (glow !== 1) out.glow = glow; // 明かりの強さ。1 がふつう
+  const off = Object.keys(TIMES).filter(t => Array.isArray(raw.off) && raw.off.includes(t)); if (off.length) out.off = off; // 明かりをまとめて消している時間帯
   if (real) out.floorc = hex(raw.floorc, FL.find(e => e[0] === out.floor)[2]);
   for (const i of raw.items.slice(0, 300)) {
     if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
@@ -267,7 +268,8 @@ function setTime() {
   if (REAL) { setEnvPower(t.env); house.traverse(o => { if (o.material) o.material.envMapIntensity = t.env; }); farView(CUTOUT[S.view] ? 'sky' : S.view, S.time); } else skyTexture(t);
   document.querySelectorAll('#times button').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === S.time));
   document.querySelectorAll('#looks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === look));
-  setLamps();
+  if (builtOff !== roomOff()) { builtOff = roomOff(); S.items.forEach(i => { if (i.lit && isLamp(defOf(i))) buildView(i); }); if (selected) showCard(); }
+  drawGlow(); setLamps();
 }
 function skyTexture(t) {
   SKY.map?.dispose();
@@ -280,8 +282,11 @@ function skyTexture(t) {
   });
   SKY.needsUpdate = true;
 }
+// 部屋の明かりをまとめて消す。テレビやストーブのように、明かりのためでない物はそのまま
+const isLamp = def => !!def.light && !def.screen && !def.still && def.group !== 'tv', roomOff = () => !!S.off?.includes(S.time), litNow = it => !!it.lit && !(roomOff() && isLamp(defOf(it)));
+let builtOff = false;
 function setLamps() {
-  const lit = S.items.filter(i => i.lit).sort((a, b) => !!defOf(a).screen - !!defOf(b).screen || !!defOf(b).ceil - !!defOf(a).ceil).slice(0, lamps.length), v = new THREE.Vector3(); spots = [];
+  const lit = S.items.filter(litNow).sort((a, b) => !!defOf(a).screen - !!defOf(b).screen || !!defOf(b).ceil - !!defOf(a).ceil).slice(0, lamps.length), v = new THREE.Vector3(); spots = [];
   lamps.forEach((l, i) => {
     const it = lit[i]; l.intensity = 0; if (!it) return;
     const [h, power] = defOf(it).light, hung = defOf(it).ceil && [0, -lenOf(it) - h, 0], g = views.get(it.id); g.updateMatrixWorld();
@@ -297,7 +302,7 @@ function setLamps() {
 const KEYS = { 0: ['c', 'm'], 1: ['c2', 'm2'], 2: ['fc'], 4: ['c3', 'm3'] };
 const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const first = n === 1 ? def.two[2] : def.three[1], d = REAL ? realOf(first) : { c: hexOf(first) }, [c, m] = KEYS[n]; return { c: it[c] || d.c, m: it[m] || d.m }; };
 const kitFor = (g, def, it) => {
-  const f = n => REAL ? partOf(def, it, n) : partOf(def, it, n).c, k = new Kit(g, f(0), it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
+  const f = n => REAL ? partOf(def, it, n) : partOf(def, it, n).c, k = new Kit(g, f(0), it.id ? litNow(it) : it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
   if (def.ceil) k.len = it.len ?? def.len; k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
 };
 // 同じ素材の部品を1つの形にまとめる(描く回数を減らして軽くする)
@@ -340,7 +345,7 @@ function placeView(it) {
 function pop(it) { if (!CALM) anims.set(it.id, performance.now()); redraw(); }
 function rebuild() {
   views.forEach(dropView); views.clear(); anims.clear();
-  thumbLook(); buildRoom(); S.items.forEach(buildView); setTime();
+  builtOff = roomOff(); thumbLook(); buildRoom(); S.items.forEach(buildView); setTime();
   if (selected && !byId(selected)) selected = null;
   keepView(); showCard();
 }
@@ -444,6 +449,7 @@ function addItem(t) {
   if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' });
   if (!findSpot(it)) return toast(def.wall ? 'かべに空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
   S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); select(it.id); commit();
+  if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
 }
 function turnItem(it) {
   const before = JSON.stringify(S), list = [it, ...kids(it)];
@@ -487,7 +493,7 @@ function select(id) {
 function showCard() {
   const it = selected && byId(selected), card = $('card'); card.hidden = !it; mark.visible = !!it; redraw(); if (!it) return;
   const def = defOf(it);
-  $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = it.lit ? '消す' : 'つける';
+  $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = litNow(it) ? '消す' : 'つける';
   $('hangwrap').hidden = !def.ceil || !!def.flush; if (!$('hangwrap').hidden) Object.assign($('hang'), { min: -longest(def), max: -0.1, value: -lenOf(it) });
   $('outside').hidden = !def.hole || it.t === 'jshoji'; drawPhotoCard(it);
   $('kinds').hidden = !REAL || part === 2 || part === 3 || !!def.cat; $('colors').hidden = part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
@@ -743,10 +749,12 @@ function drawRoomTab() {
   $('wallany').value = S.wallc; $('floorcolors').hidden = !REAL; $('bring').textContent = REAL ? '「かわいい」の家具を持ってくる' : '「リアル」の家具を持ってくる';
   if (REAL) { $('floorcs').innerHTML = REAL_FLOOR_COLORS.map(c => `<button style="--c:${c}" data-floorc="${c}" aria-label="床の色 ${c}" aria-pressed="${S.floorc === c}"></button>`).join(''); $('floorany').value = S.floorc; }
 }
-function drawGlow() { const g = S.glow ?? 1, t = Math.round(g * 100) + '%'; $('glow').value = g; $('glow').setAttribute('aria-valuetext', t); $('glownum').textContent = t; $('glowback').disabled = g === 1; }
+function setOff(on) { const l = (S.off || []).filter(t => t !== S.time); if (on) l.push(S.time); if (l.length) S.off = l; else delete S.off; setTime(); }
+$('lampson').onclick = $('lampsoff').onclick = e => { e.stopPropagation(); const on = e.currentTarget.id === 'lampsoff'; if (on === roomOff()) return; setOff(on); commit(); };
+function drawGlow() { $('lampstime').textContent = TIMES[S.time].name + 'の明かり'; $('lampson').setAttribute('aria-pressed', !roomOff()); $('lampsoff').setAttribute('aria-pressed', roomOff()); const g = S.glow ?? 1, t = Math.round(g * 100) + '%'; $('glow').value = g; $('glow').setAttribute('aria-valuetext', t); $('glownum').textContent = t; $('glowback').disabled = g === 1; }
 function setGlow(v) { if (v === 1) delete S.glow; else S.glow = v; setLamps(); drawGlow(); }
 $('glow').oninput = () => setGlow(clamp(+$('glow').value, 0.1, 2));
-$('glow').onchange = () => { if (!S.items.some(i => i.lit)) toast('明かりをつけると、強さが変わります'); commit(); };
+$('glow').onchange = () => { if (!S.items.some(litNow)) toast('明かりをつけると、強さが変わります'); commit(); };
 $('glowback').onclick = e => { e.stopPropagation(); setGlow(1); commit(); };
 function resize(key, by) {
   const before = JSON.stringify(S), v = clamp(S[key] + by, 3, 7); if (v === S[key]) return;
@@ -791,7 +799,9 @@ dial.onpointerup = dial.onpointercancel = dial.onlostpointercapture = e => { if 
 dial.onkeydown = e => { const s = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); turnView(...s); } };
 $('turn').onclick = () => turnItem(byId(selected)); $('copy').onclick = () => copyItem(byId(selected)); $('del').onclick = () => removeItem(byId(selected));
 $('outside').onclick = () => { select(null); openTab('room'); document.querySelector('[data-tab=room]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('roomset').scrollTop = 0; $('views').querySelector('[aria-pressed=true]')?.focus(); };
-$('lamp').onclick = () => { const it = byId(selected); it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
+$('lamp').onclick = () => { const it = byId(selected);
+  if (roomOff() && isLamp(defOf(it))) { it.lit = true; setOff(false); showCard(); commit(); return toast('部屋の明かりをつけました', true); } // まとめて消しているとき
+  it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
 // 吊るす高さ。下の物に当たる所までで止める
 $('hang').oninput = () => { const it = byId(selected); if (!it) return; $('card').classList.add('peek'); // せまい画面では、動かしている間だけカードを透かして部屋を見せる
   it.len = clamp(-$('hang').value, 0.1, longest(defOf(it))); while (!fits(it) && it.len > 0.1) it.len = Math.max(0.1, +(it.len - 0.05).toFixed(2)); buildView(it); setLamps(); drawMark(it, fits(it)); };
