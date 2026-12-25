@@ -6,7 +6,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const snap = (v, s) => Math.round(v / s) * s;
 
 // ---------- 部屋のデータ ----------
-// items: { id, t:種類, c:色, 床の物は x z r(90度単位) p(乗っている家具のid), 壁の物は wall u y, 明かりは lit }
+// items: { id, t:種類, c:色, 床の物は x z r(90度単位) p(乗っている家具のid), 壁の物は wall u y, 天井の物は x z r と len(コードの長さ), 明かりは lit }
 const SAMPLE = {
   w: 5, d: 4, paper: 'plain', wallc: '#bcd8d2', floor: 'wood', time: 'evening', next: 40,
   items: [
@@ -39,7 +39,7 @@ const SAMPLE_REAL = {
     { id: 10, t: 'mdining', x: -1.125, z: 1.0625, r: 0, c: '#c99a68' }, { id: 11, t: 'mshell', x: -1.5, z: 0.4375, r: 0 }, { id: 12, t: 'mshell', x: -0.75, z: 0.4375, r: 0 }, { id: 13, t: 'mshell', x: -1.125, z: 1.6875, r: 2, c: '#c9714f' },
     { id: 14, t: 'mpot', p: 10, x: -1.125, z: 1, r: 0 }, { id: 15, t: 'mcup', p: 10, x: -0.6875, z: 1.125, r: 0 }, { id: 16, t: 'mbook', p: 10, x: -1.5625, z: 1.125, r: 0 }, { id: 17, t: 'mpaper', x: -2.4375, z: 0.3125, r: 0, lit: true },
     { id: 18, t: 'mtall', wall: 'n', u: -1.375, y: 1.25, c: '#eceae4' }, { id: 19, t: 'mtall', wall: 'n', u: 0.125, y: 1.25, c: '#eceae4' }, { id: 20, t: 'pcanvas', wall: 'n', u: 1.875, y: 1.625 },
-    { id: 21, t: 'mline', wall: 'w', u: 0.75, y: 1.5 }, { id: 22, t: 'mline', wall: 'w', u: 1.375, y: 1.5 }, { id: 23, t: 'mglassdoor', wall: 'e', u: 1 },
+    { id: 21, t: 'mline', wall: 'w', u: 0.75, y: 1.5 }, { id: 22, t: 'mline', wall: 'w', u: 1.375, y: 1.5 }, { id: 23, t: 'mglassdoor', wall: 'e', u: 1 }, { id: 24, t: 'lpglobe', x: -1.125, z: 1.0625, r: 0, lit: true },
   ],
 };
 const SAMPLES = { modern: SAMPLE_REAL,
@@ -48,15 +48,15 @@ const SAMPLES = { modern: SAMPLE_REAL,
     { id: 5, t: 'crug', x: 1, z: 0.25, r: 0, c: '#7f8f68' }, { id: 6, t: 'ctable', x: 1, z: 0.125, r: 0 }, { id: 7, t: 'cchair', x: 0.625, z: 0.8125, r: 2 }, { id: 8, t: 'cchair', x: 1.375, z: 0.8125, r: 2 }, { id: 9, t: 'cchair', x: 1, z: -0.5625, r: 0 },
     { id: 10, t: 'crocker', x: -1.5, z: -0.75, r: 1, c2: '#6b8a5a' }, { id: 11, t: 'cbench', x: 1.5, z: 1.9375, r: 0, c: '#a9b592' }, { id: 12, t: 'cbasket', x: 0.375, z: 1.875, r: 0, c2: '#efe4cf' },
     { id: 13, t: 'cteapot', p: 6, x: 1.0625, z: 0.0625, r: 0, c: '#a9b592' }, { id: 14, t: 'cjug', p: 6, x: 0.625, z: 0.0625, r: 0 }, { id: 15, t: 'cbread', p: 2, x: 1.8125, z: -1.875, r: 0 }, { id: 16, t: 'clantern', p: 11, x: 1.1875, z: 1.9375, r: 0, lit: true }, { id: 17, t: 'mcup', p: 6, x: 1.375, z: 0.25, r: 0 },
-    { id: 18, t: 'cwindow', wall: 'n', u: 1.25, y: 1.625, c2: '#6b8a5a' }, { id: 19, t: 'cplates', wall: 'w', u: -0.25, y: 1.75, c: '#6b8a5a' }, { id: 20, t: 'cwreath', wall: 'w', u: 1.875, y: 1.625 }, { id: 21, t: 'cpeg', wall: 'w', u: 0.875, y: 1.625, fc: 'green' }, { id: 22, t: 'cdoor', wall: 'e', u: -1 } ] },
+    { id: 18, t: 'cwindow', wall: 'n', u: 1.25, y: 1.625, c2: '#6b8a5a' }, { id: 19, t: 'cplates', wall: 'w', u: -0.25, y: 1.75, c: '#6b8a5a' }, { id: 20, t: 'cwreath', wall: 'w', u: 1.875, y: 1.625 }, { id: 21, t: 'cpeg', wall: 'w', u: 0.875, y: 1.625, fc: 'green' }, { id: 22, t: 'cdoor', wall: 'e', u: -1 }, { id: 23, t: 'lpbasket', x: 1, z: 0.125, r: 0, lit: true } ] },
   japan: { w: 4.5, d: 4, paper: 'plaster', wallc: '#c9b79a', floor: 'tatami', floorc: '#c3bd86', time: 'noon', view: 'sakura', items: [
     { id: 1, t: 'jfuton', x: -1.1875, z: 1.25, r: 1 }, { id: 2, t: 'jtansu', x: -1.625, z: -1.75, r: 0 }, { id: 4, t: 'jchabu', x: 0.875, z: 0.25, r: 0 }, { id: 5, t: 'jzaisu', x: 0.875, z: -0.625, r: 0 }, { id: 6, t: 'jzabu', x: 1.75, z: 0.25, r: 3 }, { id: 7, t: 'jzabu', x: 0.875, z: 1.0625, r: 2, c: '#7d2a32' },
     { id: 8, t: 'jandon', x: -0.375, z: -1.75, r: 0, lit: true }, { id: 9, t: 'jhibachi', x: -0.375, z: -0.25, r: 0, lit: true }, { id: 10, t: 'jdesk', x: 1.625, z: -1.75, r: 0 }, { id: 11, t: 'jbonsai', p: 2, x: -1.75, z: -1.75, r: 0 }, { id: 12, t: 'jtea', p: 4, x: 0.875, z: 0.1875, r: 0 }, { id: 13, t: 'jikebana', p: 10, x: 1.8125, z: -1.75, r: 0 }, { id: 14, t: 'mbook', p: 10, x: 1.4375, z: -1.75, r: 0 },
-    { id: 15, t: 'jshoji', wall: 'n', u: 0.75, y: 1.375 }, { id: 16, t: 'jkake', wall: 'w', u: -0.5, y: 1.5 }, { id: 17, t: 'jnoren', wall: 'w', u: 1, y: 1.75 }, { id: 18, t: 'jfusuma', wall: 's', u: 1 } ] },
+    { id: 15, t: 'jshoji', wall: 'n', u: 0.75, y: 1.375 }, { id: 16, t: 'jkake', wall: 'w', u: -0.5, y: 1.5 }, { id: 17, t: 'jnoren', wall: 'w', u: 1, y: 1.75 }, { id: 18, t: 'jfusuma', wall: 's', u: 1 }, { id: 19, t: 'lpwashi', x: 0.875, z: 0.25, r: 0, lit: true } ] },
   retro: { w: 4.5, d: 4, paper: 'plaster', wallc: '#c79a5e', floor: 'herring', floorc: '#8a5d3e', time: 'evening', view: 'city', items: [
     { id: 1, t: 'rjuke', x: -1.8125, z: -1.625, r: 0, lit: true }, { id: 2, t: 'rrecord', x: -0.625, z: -1.75, r: 0 }, { id: 3, t: 'rfridge', x: 1.875, z: -1.625, r: 0 }, { id: 4, t: 'rsofa', x: -1.8125, z: 0.375, r: 1 }, { id: 5, t: 'rtable', x: -0.9375, z: 0.375, r: 1 }, { id: 6, t: 'rstool', x: -0.3125, z: 0.375, r: 0 },
     { id: 7, t: 'rrug', x: 1.125, z: 0.625, r: 0 }, { id: 8, t: 'rball', x: 1.125, z: 0.125, r: 0 }, { id: 9, t: 'mside', x: 1.9375, z: 0.375, r: 0 }, { id: 10, t: 'rtv', p: 2, x: -0.8125, z: -1.75, r: 0 }, { id: 11, t: 'rmush', p: 2, x: -0.3125, z: -1.75, r: 0, lit: true }, { id: 12, t: 'rsoda', p: 5, x: -0.875, z: 0.25, r: 0 }, { id: 13, t: 'rsoda', p: 5, x: -1, z: 0.5, r: 0, c: '#c9384a' }, { id: 14, t: 'rphone', p: 9, x: 1.9375, z: 0.375, r: 0 },
-    { id: 15, t: 'mwindow', wall: 'n', u: 0.75, y: 1.5, c: '#5b3a28', m: 'wood' }, { id: 16, t: 'rclock', wall: 'n', u: -0.625, y: 1.875 }, { id: 17, t: 'rposter', wall: 'w', u: 0, y: 1.625 }, { id: 18, t: 'mart', wall: 'w', u: 1.0625, y: 1.625, c: '#7a4a30', m: 'wood' }, { id: 19, t: 'rdoor', wall: 's', u: -0.875 } ] },
+    { id: 15, t: 'mwindow', wall: 'n', u: 0.75, y: 1.5, c: '#5b3a28', m: 'wood' }, { id: 16, t: 'rclock', wall: 'n', u: -0.625, y: 1.875 }, { id: 17, t: 'rposter', wall: 'w', u: 0, y: 1.625 }, { id: 18, t: 'mart', wall: 'w', u: 1.0625, y: 1.625, c: '#7a4a30', m: 'wood' }, { id: 19, t: 'rdoor', wall: 's', u: -0.875 }, { id: 20, t: 'lplayer', x: -0.9375, z: 0.375, r: 0, lit: true } ] },
 };
 const REAL_TIMES = {
   morning: { bg: '#efe6dc', fg: '#2b2520', sun: '#ffdfb8', sunI: 6, pos: [1.6, 2.1, -2.6], sky: '#eef1ff', skyI: 3, env: 0.42, lamp: 0.35 },
@@ -92,6 +92,7 @@ function clean(raw, lk) {
     if (def.wall) Object.assign(it, { wall: 'nesw'.includes(i.wall) ? i.wall : 'n', u: num(i.u, -4, 4, 0), y: num(i.y, 0, WALL_H, def.y) });
     else Object.assign(it, { x: num(i.x, -4, 4, 0), z: num(i.z, -4, 4, 0), r: ((i.r | 0) % 4 + 4) % 4 });
     if (def.small && Number.isInteger(i.p)) it.p = i.p;
+    if (def.ceil && !def.flush) it.len = num(i.len, 0.1, longest(def), def.len);
     if (def.light) it.lit = i.lit !== false;
     if (def.cat) { it.pose = Object.hasOwn(POSES, i.pose) ? i.pose : 'sit'; it.coat = Object.hasOwn(COATS, i.coat) ? i.coat : 'kiji'; if (hex(i.collar)) it.collar = i.collar; }
     out.items.push(it); out.next = Math.max(out.next, i.id + 1);
@@ -100,6 +101,8 @@ function clean(raw, lk) {
   return out;
 }
 
+// 天井から吊るす物。コードの長さと、かさの下端の高さ
+const longest = def => def.flush ? 0 : WALL_H - def.h - 0.4, lenOf = it => it.len ?? CATALOG[it.t].len, lowOf = it => WALL_H - lenOf(it) - CATALOG[it.t].h;
 const firstColor = (def, real) => real ? def.rc || KINDS[def.m].pal[0] : def.pal[0];
 
 // 部屋は「かわいい」「リアル」で1つずつ。S は今見えているほう
@@ -143,6 +146,8 @@ sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias
 Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 25 });
 scene.add(hemi, sun);
 const lamps = Array.from({ length: 8 }, () => { const l = new THREE.PointLight('#ffc67a', 0, 6, 2); scene.add(l); return l; });
+// ランプの光が、壁や床に何度もはね返って届く分。明かりが多いほど部屋全体が明るくなる
+const bounce = new THREE.HemisphereLight('#ffe0bd', '#c99c74', 0); scene.add(bounce);
 const house = new THREE.Group(), furniture = new THREE.Group(); scene.add(house, furniture);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.2, color: '#2a0f2a' }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.receiveShadow = true; scene.add(ground);
@@ -275,13 +280,14 @@ function skyTexture(t) {
   SKY.needsUpdate = true;
 }
 function setLamps() {
-  const lit = S.items.filter(i => i.lit).sort((a, b) => !!defOf(a).screen - !!defOf(b).screen).slice(0, lamps.length), v = new THREE.Vector3(); spots = [];
+  const lit = S.items.filter(i => i.lit).sort((a, b) => !!defOf(a).screen - !!defOf(b).screen || !!defOf(b).ceil - !!defOf(a).ceil).slice(0, lamps.length), v = new THREE.Vector3(); spots = [];
   lamps.forEach((l, i) => {
     const it = lit[i]; l.intensity = 0; if (!it) return;
-    const [h, power] = defOf(it).light, g = views.get(it.id); g.updateMatrixWorld();
-    v.set(...(defOf(it).at || [0, h, defOf(it).wall ? 0.5 : 0])); g.localToWorld(v); l.position.copy(v); l.color.set(defOf(it).tint || (REAL ? '#ffcf9a' : '#ffc67a')); l.intensity = power * timeNow().lamp;
+    const [h, power] = defOf(it).light, hung = defOf(it).ceil && [0, -lenOf(it) - h, 0], g = views.get(it.id); g.updateMatrixWorld();
+    v.set(...(hung || defOf(it).at || [0, h, defOf(it).wall ? 0.5 : 0])); g.localToWorld(v); l.position.copy(v); l.color.set(defOf(it).tint || (REAL ? '#ffcf9a' : '#ffc67a')); l.intensity = power * timeNow().lamp;
     spots.push({ c: '#' + l.color.getHexString(), p: v.clone(), power: l.intensity, r: defOf(it).bulb || 0.06 });
   });
+  bounce.intensity = Math.min(REAL ? 1.5 : 0.9, spots.reduce((s, q) => s + q.power, 0) * (REAL ? 0.045 : 0.035)) * (S.time === 'night' ? 1 : 0.4);
   redraw();
 }
 
@@ -291,7 +297,7 @@ const KEYS = { 0: ['c', 'm'], 1: ['c2', 'm2'], 2: ['fc'], 4: ['c3', 'm3'] };
 const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const first = n === 1 ? def.two[2] : def.three[1], d = REAL ? realOf(first) : { c: hexOf(first) }, [c, m] = KEYS[n]; return { c: it[c] || d.c, m: it[m] || d.m }; };
 const kitFor = (g, def, it) => {
   const f = n => REAL ? partOf(def, it, n) : partOf(def, it, n).c, k = new Kit(g, f(0), it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
-  k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
+  if (def.ceil) k.len = it.len ?? def.len; k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
 };
 // 同じ素材の部品を1つの形にまとめる(描く回数を減らして軽くする)
 function fuse(g) {
@@ -314,7 +320,7 @@ function dropView(g) { if (!g) return; furniture.remove(g); g.userData.own?.forE
 function buildView(it) {
   dropView(views.get(it.id));
   const g = new THREE.Group(), def = defOf(it); def.build(kitFor(g, def, it)); fuse(g);
-  if (def.hit) { const m = new THREE.Mesh(roundBox(def.w, def.h, def.d, 0), paint('#000000')); m.position.y = def.h / 2; m.visible = false; g.add(m); }
+  if (def.hit) { const m = new THREE.Mesh(roundBox(def.w, def.h, def.d, 0), paint('#000000')); m.position.y = def.ceil ? -lenOf(it) - def.h / 2 : def.h / 2; m.visible = false; g.add(m); }
   g.userData.id = it.id; views.set(it.id, g); furniture.add(g); placeView(it);
 }
 function placeView(it) {
@@ -325,7 +331,7 @@ function placeView(it) {
     g.rotation.y = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[n];
   } else {
     const parent = it.p && byId(it.p);
-    g.position.set(it.x, parent ? topAt(parent, it) : def.rug ? 0.003 + S.items.filter(i => defOf(i).rug).indexOf(it) * 0.006 : 0, it.z);
+    g.position.set(it.x, def.ceil ? WALL_H : parent ? topAt(parent, it) : def.rug ? 0.003 + S.items.filter(i => defOf(i).rug).indexOf(it) * 0.006 : 0, it.z);
     g.rotation.y = it.r * Math.PI / 2;
   }
   redraw();
@@ -352,6 +358,7 @@ const deckOf = p => {
   const [w, d, x, z] = k, [cx, cz] = [[x, z], [z, -x], [-x, -z], [-z, x]][p.r], [hw, hd] = p.r % 2 ? [d / 2, w / 2] : [w / 2, d / 2]; return [p.x + cx - hw, p.x + cx + hw, p.z + cz - hd, p.z + cz + hd];
 };
 const topAt = (p, it) => { const d = defOf(p), X = it.x - p.x, Z = it.z - p.z; return d.pillow && [Z, X, -Z, -X][p.r] < d.pillow[0] ? d.pillow[1] : d.top; }; // ベッドの枕の上だけ少し高い
+const tipOf = it => (it.p ? topAt(byId(it.p), it) : 0) + defOf(it).h; // 物のいちばん上の高さ
 const over = it => defOf(it).cat ? 0.05 : 0.01; // 猫は、しっぽや足が少しはみ出してもよい
 
 function fits(it) {
@@ -367,7 +374,10 @@ function fits(it) {
     if (defOf(p).deck && S.items.some(o => defOf(o).top && tucked(p, o) && hits(a, area(o)) && topAt(p, it) + def.h > defOf(o).top - 0.06)) return false; // 机に入れた椅子の上
   }
   if (def.rug) return true;
-  return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && (o.p || 0) === (it.p || 0) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it));
+  // 吊るした物は、下まで届いているときだけ床の物とぶつかる
+  if (def.ceil) return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && hits(a, area(o)) && (defOf(o).ceil || tipOf(o) > lowOf(it)));
+  if (S.items.some(o => defOf(o).ceil && tipOf(it) > lowOf(o) && hits(a, area(o)))) return false;
+  return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && !defOf(o).ceil && (o.p || 0) === (it.p || 0) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it));
 }
 function keepIn(it) {
   if (defOf(it).wall) {
@@ -392,6 +402,9 @@ function findSpot(it) {
       Object.assign(it, { wall: n, y, u: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.125 }); if (fits(it) && (!clear || open())) return true;
     }
     return false;
+  }
+  if (def.ceil) { // まず机やテーブルの真上、なければ部屋の真ん中から
+    for (const o of S.items.filter(o => [...TABLES, ...LOW].includes(o.t))) { it.x = o.x; it.z = o.z; keepIn(it); if (fits(it)) return true; }
   }
   if (def.small) {
     const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck, liking = o => def.cat ? soft(o) * 2 + (defOf(o).group === 'rest') : def.first ? defOf(o).group === 'store' : 0; // 猫はソファやベッドから、テレビは棚の上から探す
@@ -427,7 +440,7 @@ function buttons() { $('undo').disabled = cursor <= 0; $('redo').disabled = curs
 
 function addItem(t) {
   const def = CATALOG[t], it = { id: S.next, t, c: firstColor(def, REAL) };
-  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' });
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' });
   if (!findSpot(it)) return toast(def.wall ? 'かべに空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
   S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); select(it.id); commit();
 }
@@ -474,6 +487,7 @@ function showCard() {
   const it = selected && byId(selected), card = $('card'); card.hidden = !it; mark.visible = !!it; redraw(); if (!it) return;
   const def = defOf(it);
   $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = it.lit ? '消す' : 'つける';
+  $('hangwrap').hidden = !def.ceil || !!def.flush; if (!$('hangwrap').hidden) Object.assign($('hang'), { min: -longest(def), max: -0.1, value: -lenOf(it) });
   $('outside').hidden = !def.hole || it.t === 'jshoji'; drawPhotoCard(it);
   $('kinds').hidden = !REAL || part === 2 || part === 3 || !!def.cat; $('colors').hidden = part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
   const now = part === 2 || part === 3 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : part === 4 ? def.three[2] : def.pal;
@@ -508,8 +522,8 @@ function drawMark(it, ok) {
   mark.material.color.set(ok ? '#ffffff' : '#ff2d3f'); mark.material.opacity = ok ? 0.4 : 0.6;
   mark.position.copy(g.position); mark.rotation.set(0, g.rotation.y, 0);
   if (def.wall) mark.scale.set(def.w + 0.08, def.h + 0.08, 1);
-  else { mark.rotation.set(-Math.PI / 2, 0, 0); const [w, d] = size(it); mark.scale.set(w + 0.08, d + 0.08, 1); mark.position.y += 0.012; }
-  mark.material.depthTest = !!ok; redraw();
+  else { mark.rotation.set(-Math.PI / 2, 0, 0); const [w, d] = size(it); mark.scale.set(w + 0.08, d + 0.08, 1); mark.position.y = def.ceil ? 0.02 : mark.position.y + 0.012; }
+  mark.material.depthTest = !!ok && !def.ceil; redraw();
 }
 // 部屋の家具で使っている色を、多い順に。ほとんど同じ色はまとめる
 function roomColors(skip, max = 7) {
@@ -699,7 +713,7 @@ function shoot(key, fill, dir, tight) {
 }
 function thumb(t) {
   const def = CATALOG[t];
-  return shoot(look + t, g => def.build(kitFor(g, def, { lit: !!def.light })), def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
+  return shoot(look + t, g => def.build(kitFor(g, def, { lit: !!def.light, len: def.flush ? 0 : 0.14 })), def.ceil ? [0.6, def.flush ? -0.7 : 0.12, 1] : def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
 }
 const kindThumb = k => shoot('kind' + k, g => new Kit(g).ball(0.12, 0, 0, 0, { m: k, c: KINDS[k].pal[0] }), [0.4, 0.5, 1], 0.6);
 let tab = 'rest', taste = 'all', pumping = false;
@@ -771,6 +785,11 @@ dial.onkeydown = e => { const s = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], Ar
 $('turn').onclick = () => turnItem(byId(selected)); $('copy').onclick = () => copyItem(byId(selected)); $('del').onclick = () => removeItem(byId(selected));
 $('outside').onclick = () => { select(null); openTab('room'); document.querySelector('[data-tab=room]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('roomset').scrollTop = 0; $('views').querySelector('[aria-pressed=true]')?.focus(); };
 $('lamp').onclick = () => { const it = byId(selected); it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
+// 吊るす高さ。下の物に当たる所までで止める
+$('hang').oninput = () => { const it = byId(selected); if (!it) return; $('card').classList.add('peek'); // せまい画面では、動かしている間だけカードを透かして部屋を見せる
+  it.len = clamp(-$('hang').value, 0.1, longest(defOf(it))); while (!fits(it) && it.len > 0.1) it.len = Math.max(0.1, +(it.len - 0.05).toFixed(2)); buildView(it); setLamps(); drawMark(it, fits(it)); };
+for (const t of ['pointerup', 'pointercancel', 'blur', 'change']) $('hang').addEventListener(t, () => $('card').classList.remove('peek'));
+$('hang').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
 $('swatches').onclick = $('usedlist').onclick = e => { const b = e.target.closest('button'); if (b) recolor(b.dataset.c, true); };
 $('anycolor').oninput = e => recolor(e.target.value); $('anycolor').onchange = e => recolor(e.target.value, true);
 
