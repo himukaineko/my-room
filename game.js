@@ -333,7 +333,7 @@ function rebuild() {
   views.forEach(dropView); views.clear(); anims.clear();
   thumbLook(); buildRoom(); S.items.forEach(buildView); setTime();
   if (selected && !byId(selected)) selected = null;
-  showCard();
+  keepView(); showCard();
 }
 
 // ---------- 置けるかどうか ----------
@@ -526,9 +526,9 @@ $('preview').onclick = () => setViewing(!viewing);
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
 
 // ---------- マウス・タッチ ----------
-const cam = { az: 0.72, el: 0.6, zoom: 1 }, goal = { ...cam };
+const HOME = { x: 0, y: 0.7, z: 0 }, cam = { az: 0.72, el: 0.6, zoom: 1, ...HOME }, goal = { ...cam }; // x y z が画面の真ん中に来る場所
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), pointers = new Map(), plane = new THREE.Plane(), spot = new THREE.Vector3();
-let drag = null, pinch = 0;
+let drag = null, pinch = null, tap = null, roll = null;
 
 function aim(e) { const b = canvas.getBoundingClientRect(); ptr.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(ptr, camera); }
 function pick() {
@@ -537,6 +537,29 @@ function pick() {
     if (o && o.visible) return { it: byId(o.userData.id), point: h.point };
   }
 }
+// 指した先にある場所。家具、なければ床か壁
+function pointAt(e) {
+  aim(e); const hit = pick(); if (hit) return hit.point.clone();
+  const W = S.w / 2, D = S.d / 2, found = [onPlane(0, 1, 0, 0)?.clone(), ...['n', 's', 'w', 'e'].filter(wallShown).map(n => (n === 'n' || n === 's' ? onPlane(0, 0, 1, n === 'n' ? -D : D) : onPlane(1, 0, 0, n === 'w' ? -W : W))?.clone())];
+  return found.filter(p => p && Math.abs(p.x) < W + 0.01 && Math.abs(p.z) < D + 0.01 && p.y > -0.01 && p.y < WALL_H).sort((a, b) => a.distanceTo(camera.position) - b.distanceTo(camera.position))[0] || null;
+}
+const distOf = zoom => { const v = Math.tan(camera.fov * Math.PI / 360), across = Math.hypot(S.w, S.d) / 2 + 0.35; return Math.max(across / (v * camera.aspect), (across * 0.62 + 1.25) / v) * zoom + across * 0.1; };
+function keepView() { goal.x = clamp(goal.x, -S.w / 2, S.w / 2); goal.y = clamp(goal.y, 0, WALL_H); goal.z = clamp(goal.z, -S.d / 2, S.d / 2); $('whole').hidden = goal.zoom > 0.97 && Math.hypot(goal.x, goal.y - HOME.y, goal.z) < 0.05; $('stage').classList.toggle('near', !$('whole').hidden); redraw(); }
+// k 倍に引く。寄る時は p が画面の同じ所にとどまり、引く時は部屋の真ん中へ戻っていく
+function zoomBy(k, p) {
+  const was = goal.zoom; goal.zoom = clamp(was * k, 0.12, 1.6); const near = goal.zoom < was, to = near ? p : HOME;
+  if (to) { const f = near ? distOf(goal.zoom) / distOf(was) : was < 1 ? clamp((1 - goal.zoom) / (1 - was), 0, 1) : 0; for (const a of 'xyz') goal[a] = to[a] + (goal[a] - to[a]) * f; }
+  keepView();
+}
+function slide(dx, dy) { // 画面の上で dx, dy だけ部屋をずらす
+  const s = 2 * Math.tan(camera.fov * Math.PI / 360) * distOf(goal.zoom) / canvas.clientHeight, a = -dx * s, b = dy * s / Math.max(Math.sin(cam.el), 0.4);
+  goal.x += Math.cos(cam.az) * a - Math.sin(cam.az) * b; goal.z += -Math.sin(cam.az) * a - Math.cos(cam.az) * b; keepView();
+}
+const follow = () => { for (const a of ['x', 'y', 'z', 'zoom']) cam[a] = goal[a]; };
+function comeClose(p) { Object.assign(goal, { x: p.x, y: p.y, z: p.z, zoom: Math.min(goal.zoom, 0.4) }); keepView(); }
+function seeAll() { Object.assign(goal, HOME, { zoom: 1 }); keepView(); }
+$('whole').onclick = () => { seeAll(); canvas.focus({ preventScroll: true }); };
+
 const onPlane = (nx, ny, nz, c) => { plane.normal.set(nx, ny, nz); plane.constant = -c; return ray.ray.intersectPlane(plane, spot); };
 
 function dragItem(it) {
@@ -572,10 +595,10 @@ canvas.addEventListener('pointerdown', e => {
   if (e.button > 0 && e.button !== 2) return;
   try { canvas.setPointerCapture(e.pointerId); } catch {}
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = null; const [a, b] = [...pointers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
+  if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = tap = null; const [a, b] = [...pointers.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x, y, p: pointAt({ clientX: x, clientY: y }) }; return; }
   if (pointers.size > 2) return;
   aim(e); const hit = e.button === 0 && !viewing && pick();
-  drag = { x: e.clientX, y0: e.clientY, moved: false };
+  drag = { x: e.clientX, y0: e.clientY, moved: false, slide: e.button === 2 || e.shiftKey && !hit };
   if (hit) {
     const { it, point } = hit, g = views.get(it.id).position;
     Object.assign(drag, { it, before: JSON.stringify(S), from: { ...it }, y: point.y, dx: it.wall ? (it.wall === 'n' || it.wall === 's' ? point.x - g.x : point.z - g.z) : point.x - g.x, dz: point.z - g.z, dy: point.y - g.y });
@@ -586,17 +609,22 @@ canvas.addEventListener('pointermove', e => {
   const last = pointers.get(e.pointerId);
   if (!last) { if (e.pointerType === 'mouse' && !viewing) { aim(e); canvas.style.cursor = pick() ? 'grab' : 'default'; } return; }
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) goal.zoom = clamp(goal.zoom * pinch / d, 0.4, 1.6); pinch = d; return redraw(); }
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; if (pinch) { zoomBy(pinch.d / d, pinch.p); slide(x - pinch.x, y - pinch.y); follow(); Object.assign(pinch, { d, x, y }); } return; }
   if (!drag) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y0) < 5) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
   if (drag.it) { aim(e); dragItem(drag.it); }
+  else if (drag.slide) { slide(e.clientX - last[0], e.clientY - last[1]); follow(); }
   else { goal.az = cam.az -= (e.clientX - last[0]) * 0.008; goal.el = cam.el = clamp(cam.el + (e.clientY - last[1]) * 0.006, 0.15, 1.45); redraw(); }
 });
 function cancelDrag() { S = JSON.parse(drag.before); S.items.forEach(placeView); setLamps(); showCard(); }
 function release(e) {
-  if (!pointers.delete(e.pointerId)) return; pinch = 0; canvas.style.cursor = 'default';
+  if (!pointers.delete(e.pointerId)) return; pinch = null; canvas.style.cursor = 'default';
   const d = drag; if (!d || pointers.size) return;
+  if (d.moved || e.type !== 'pointerup' || e.button) tap = null;
+  else if (tap && e.timeStamp - tap.t < 380 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 24) { // 2回押した場所をアップにする
+    tap = drag = null; const p = pointAt(e); select(null); if (p) comeClose(p); return;
+  } else tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   if (d.it && d.moved) {
     if (e.type === 'pointercancel') cancelDrag();
     else if (fitsAll(d.it)) { showCard(); if (JSON.stringify(S) !== d.before) commit(); }
@@ -606,11 +634,15 @@ function release(e) {
 }
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('wheel', e => { e.preventDefault(); goal.zoom = clamp(goal.zoom * Math.exp(e.deltaY * 0.001), 0.4, 1.6); redraw(); }, { passive: false });
+canvas.addEventListener('wheel', e => {
+  e.preventDefault(); if (viewing) wake(); const same = roll && e.timeStamp - roll.t < 400 && Math.hypot(e.clientX - roll.x, e.clientY - roll.y) < 6;
+  if (!same) roll = { x: e.clientX, y: e.clientY, p: pointAt(e) }; roll.t = e.timeStamp; zoomBy(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -300, 300) * 0.0012), roll.p);
+}, { passive: false });
 
 addEventListener('keydown', e => {
   if (e.target.matches('input') || e.altKey || drag) return;
   const it = selected && byId(selected), k = e.key.toLowerCase();
+  if (!e.ctrlKey && !e.metaKey) { if (k === '+' || k === ';' || k === '=') zoomBy(0.8, it ? views.get(it.id).position : goal); if (k === '-') zoomBy(1.25); if (k === '0') seeAll(); }
   if (viewing) { if (k === 'q' || k === 'arrowleft') orbit(-1); if (k === 'e' || k === 'arrowright') orbit(1); if (k === 'escape') setViewing(false); return; }
   if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } if (k === 'y') { e.preventDefault(); travel(1); } return; }
   if (k === 'q') orbit(-1); if (k === 'e') orbit(1);
@@ -751,7 +783,7 @@ function watchPlans(col) {
 // 今の部屋の小さな絵。いつも同じ角度で、選んだ印は写さない
 function snapRoom(turn = Math.round((goal.az - 0.72) / (Math.PI / 2))) {
   const was = { ...cam }, marked = mark.visible; anims.forEach((_, id) => views.get(id)?.scale.setScalar(1)); anims.clear();
-  mark.visible = false; Object.assign(cam, { az: 0.72 + turn * Math.PI / 2, el: 0.6, zoom: 0.9 }); setCanvas(480, 320, 1);
+  mark.visible = false; Object.assign(cam, HOME, { az: 0.72 + turn * Math.PI / 2, el: 0.6, zoom: 0.9 }); setCanvas(480, 320, 1);
   if (REAL && holesNow !== holeList()) buildRoom(); if (selected) { const id = selected; selected = null; drawNow(); selected = id; } else drawNow(); if (REAL) for (let i = 0; i < 48; i++) drawReal(false);
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 300; c.height = 200; x.fillStyle = timeNow().bg; x.fillRect(0, 0, 300, 200); x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, 300, 200);
   Object.assign(cam, was); mark.visible = marked; layout(); return c.toDataURL('image/jpeg', 0.8);
@@ -941,7 +973,7 @@ function setCanvas(w, h, ratio) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  for (const k of ['az', 'el', 'zoom']) { const d = goal[k] - cam[k]; if (Math.abs(d) > 0.0005) { cam[k] += d * (CALM ? 1 : 0.16); dirty = true; } }
+  for (const k of ['az', 'el', 'zoom', 'x', 'y', 'z']) { const d = goal[k] - cam[k]; if (Math.abs(d) > 0.0005) { cam[k] += d * (CALM ? 1 : 0.16); dirty = true; } }
   for (const [id, t0] of anims) {
     const t = Math.min(1, (now - t0) / 260), g = views.get(id); dirty = true;
     if (g) g.scale.setScalar(t >= 1 ? 1 : Math.max(0.01, 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2)); if (t >= 1) anims.delete(id);
@@ -951,10 +983,9 @@ function frame(now) {
   drawNow();
 }
 function drawNow() {
-  const v = Math.tan(camera.fov * Math.PI / 360), across = Math.hypot(S.w, S.d) / 2 + 0.35;
-  const dist = Math.max(across / (v * camera.aspect), (across * 0.62 + 1.25) / v) * cam.zoom + across * 0.1;
-  camera.position.set(Math.sin(cam.az) * Math.cos(cam.el) * dist, Math.sin(cam.el) * dist + 0.7, Math.cos(cam.az) * Math.cos(cam.el) * dist);
-  camera.lookAt(0, 0.7, 0); camera.updateMatrixWorld();
+  const dist = distOf(cam.zoom);
+  camera.position.set(cam.x + Math.sin(cam.az) * Math.cos(cam.el) * dist, cam.y + Math.sin(cam.el) * dist, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * dist);
+  camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
   for (const n in walls) walls[n].visible = wallShown(n);
   for (const it of S.items) if (it.wall) views.get(it.id).visible = walls[it.wall].visible;
   const sel = selected && byId(selected); if (sel?.wall) mark.visible = walls[sel.wall].visible;

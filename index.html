@@ -49,6 +49,8 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 .acts [data-act=drop]{color:#b3203a}
 .round{position:absolute;bottom:16px;width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;z-index:2}
 #left{left:20px}#right{right:20px}
+#whole{position:absolute;bottom:20px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2}
+.near #hint{display:none}
 .round svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #hint{position:absolute;left:84px;right:84px;bottom:20px;margin:0;text-align:center;color:var(--on-sky);font-size:15px;pointer-events:none}
 #card{position:absolute;left:50%;bottom:12px;translate:-50%;width:min(480px,calc(100% - 168px));background:var(--paper);border-radius:20px;padding:10px 14px;z-index:3;box-shadow:0 6px 0 rgb(40 10 40/.16)}
@@ -66,8 +68,8 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #toast{position:absolute;top:12px;left:50%;translate:-50%;z-index:4;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;border-radius:14px;padding:6px 16px;font-size:15px}
 #toastundo{color:var(--accent);padding:0 8px;flex:none}
 .viewing #shelf,.viewing #hint,.viewing #top h1,.viewing #saved,.viewing #looks,.viewing #install,.viewing .set:has(#undo){display:none!important}
-.viewing .tools,.viewing .round{transition:opacity .5s}
-.idle .tools:not(:has(:focus-visible)),.idle .round:not(:focus-visible){opacity:0;pointer-events:none}
+.viewing .tools,.viewing .round,.viewing #whole{transition:opacity .5s}
+.idle .tools:not(:has(:focus-visible)),.idle .round:not(:focus-visible),.idle #whole:not(:focus-visible){opacity:0;pointer-events:none}
 .viewing #view{outline:none;box-shadow:none}
 .idle #view{cursor:none!important}
 #shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
@@ -138,12 +140,13 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   </div>
 </claude-header>
 <main id="stage">
-  <canvas id="view" tabindex="0" aria-label="3Dの部屋。家具を選ぶと、矢印キーで移動、Rで回転、Dでコピー、Deleteでしまう"></canvas>
+  <canvas id="view" tabindex="0" aria-label="3Dの部屋。家具を選ぶと、矢印キーで移動、Rで回転、Dでコピー、Deleteでしまう。プラスとマイナスで拡大と縮小、0で全体"></canvas>
   <p id="loading">部屋を準備しています…</p>
   <div id="toast" role="status" hidden><span id="toasttext"></span><button id="toastundo">もどす</button></div>
   <button id="left" class="round" aria-label="部屋を左に回す"><svg viewBox="0 0 24 24"><path d="M4 12a8 5 0 1 0 8-5H6M9 3.5 5.5 7 9 10.500"/></svg></button>
   <button id="right" class="round" aria-label="部屋を右に回す"><svg viewBox="0 0 24 24"><path d="M20 12a8 5 0 1 1-8-5h6M15 3.500 18.500 7 15 10.500"/></svg></button>
-  <p id="hint">家具はドラッグで移動。何もない所をドラッグすると部屋が回ります</p>
+  <p id="hint">家具はドラッグで移動、空いた所をドラッグで回転。2回押した場所はアップになります</p>
+  <button id="whole" hidden>全体を見る</button>
   <div id="card" role="group" aria-label="選んだ家具" hidden>
     <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button></header>
     <div id="parts" role="group" aria-label="変える部分"></div>
