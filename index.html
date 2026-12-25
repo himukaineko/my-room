@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>わたしの部屋</title>
+<meta name="claude:search" content="3Dの小さな部屋を自分で模様替えするゲーム。家具・明かり・ラグ・壁かけを選んで置き、ドラッグで動かし、回して、色を変える。壁紙や床、部屋の広さ、朝昼夕夜の光、窓の外の景色も変えられる。ドールハウス風の「かわいい」と、木目・革・コンクリートなどの素材を選べる写真風の「リアル」を切り替えられる。モダン・カントリー・和風・レトロの家具。絵やパソコン・テレビの画面に、手持ちの写真を入れられる。柄とポーズを選べる猫の置物。クリスマスツリー、鏡もち、おひなさま、ハロウィンなど季節の小物。作った部屋をレイアウトとして保存でき、選ぶだけのテンプレートの部屋もある。Room decorating game, dollhouse, interior sandbox, like The Sims build mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="好きな家具を置いて、自分だけの3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
+<meta property="og:type" content="website"><meta property="og:title" content="わたしの部屋"><meta property="og:description" content="好きな家具を置いて、自分だけの3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
+<meta property="og:url" content="https://himukaineko.github.io/my-room/"><meta property="og:image" content="https://himukaineko.github.io/my-room/ogp.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--sky:#ee7f5b;--on-sky:#34132b;--ink:#34132b;--soft:#76596e;--paper:#fff;--tint:#f6eaf0;--accent:#ffc93c;--on-accent:#34132b}
+:root[data-look=real]{--ink:#262422;--soft:#6d6862;--tint:#f2efeb;--accent:#3a3633;--on-accent:#fff}
+:root[data-look=real] body{font-family:"Zen Kaku Gothic New","Yu Gothic UI",sans-serif}
+:root[data-look=real] #toastundo{color:#f0d9b5}
+:root[data-look=real] #card{box-shadow:0 8px 30px rgb(40 30 20/.16)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:var(--sky);color:var(--ink);font:500 16px/1.5 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;transition:background .6s}
+button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;min-height:44px;border-radius:12px;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px #fff}
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 20px 0;color:var(--on-sky);position:relative;z-index:2;--claude-color:var(--on-sky)}
+h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
+#saved{margin:2px 0 0;font-size:13px}
+#top .tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.set{display:flex;background:var(--paper);color:var(--ink);border-radius:14px;padding:0 4px}
+.set button{padding:0 12px;border-radius:10px}
+.set button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);margin:4px 0;min-height:36px}
+#stage{flex:1;position:relative;min-height:0}
+#view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#loading{position:absolute;inset:0;display:grid;place-content:center;margin:0;color:var(--on-sky)}
+#plans{display:flex;gap:10px;overflow-x:auto;padding:8px 20px 8px;height:168px}
+.plan{flex:0 0 140px;display:flex;flex-direction:column}
+.plan .go{display:block;width:140px;background:var(--tint);border-radius:16px;padding:6px 6px 5px;font-size:13px;font-weight:700;line-height:1.4;text-align:center}
+.plan button.go:hover{background:var(--accent);color:var(--on-accent)}
+.plan .go img,.plan .go i{display:block;width:128px;height:85px;border-radius:11px;background:#fff6;margin-bottom:3px}
+.plan .go span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan .new{height:117px;display:grid;place-content:center;background:none;border:2px dashed var(--soft)}
+.plan .new b{font-size:30px;line-height:1.2}
+.plan input{width:100%;height:20px;font:inherit;text-align:center;border:0;border-radius:6px;padding:0 4px;color:var(--ink)}
+.acts{display:flex;justify-content:center}
+.acts button{min-height:34px;padding:0 7px;font-size:13px;font-weight:500;color:var(--soft)}
+.acts button:hover{color:var(--ink);background:var(--tint)}
+.acts [data-act=drop]{color:#b3203a}
+.round{position:absolute;bottom:16px;width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;z-index:2}
+#left{left:20px}#right{right:20px}
+.round svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#hint{position:absolute;left:84px;right:84px;bottom:20px;margin:0;text-align:center;color:var(--on-sky);font-size:15px;pointer-events:none}
+#card{position:absolute;left:50%;bottom:12px;translate:-50%;width:min(480px,calc(100% - 168px));background:var(--paper);border-radius:20px;padding:10px 14px;z-index:3;box-shadow:0 6px 0 rgb(40 10 40/.16)}
+#card header{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
+#card strong{flex:1 1 auto;font-size:17px}
+#card header button{padding:0 10px}
+#card header button:hover,.set button:hover:enabled:not([aria-pressed=true]){background:var(--tint)}
+#del{color:#b3203a}
+.colors{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.colors>div{display:flex;flex-wrap:wrap;gap:4px}
+.colors button{width:36px;height:36px;min-height:36px;border-radius:50%;background:var(--c);border:4px solid var(--paper);box-shadow:inset 0 0 0 1px rgb(40 10 40/.22)}
+.colors button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.any{display:flex;align-items:center;gap:6px;font-size:14px;margin-left:6px;min-height:44px}
+input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;cursor:pointer}
+#toast{position:absolute;top:12px;left:50%;translate:-50%;z-index:4;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;border-radius:14px;padding:6px 16px;font-size:15px}
+#toastundo{color:var(--accent);padding:0 8px;flex:none}
+.viewing #shelf,.viewing #hint,.viewing #top h1,.viewing #saved,.viewing #looks,.viewing #install,.viewing .set:has(#undo){display:none!important}
+.viewing .tools,.viewing .round{transition:opacity .5s}
+.idle .tools:not(:has(:focus-visible)),.idle .round:not(:focus-visible){opacity:0;pointer-events:none}
+.viewing #view{outline:none;box-shadow:none}
+.idle #view{cursor:none!important}
+#shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
+#tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 14px 0}
+#tabs button{flex:none;padding:0 14px;color:var(--soft);border-radius:0;border-bottom:4px solid transparent}
+#tabs button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
+#tastes,#plankinds{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 20px 0}
+#tastes button,#plankinds button{flex:none;min-height:36px;padding:0 14px;font-size:14px;border-radius:18px;color:var(--soft)}
+#tastes button[aria-pressed=true],#plankinds button[aria-pressed=true]{background:var(--ink);color:#fff}
+#goods{display:flex;gap:8px;overflow-x:auto;padding:8px 20px 14px;height:168px}
+#goods.tall{height:212px;padding-top:16px}
+#goods button{flex:0 0 118px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--tint);border-radius:16px;padding:6px 6px 8px;font-size:13px;line-height:1.3}
+#goods button:hover{background:var(--accent);color:var(--on-accent)}
+#goods img{display:block;width:88px;height:88px}
+#roomset{height:212px;overflow:auto;padding:10px 20px 14px;display:flex;flex-wrap:wrap;gap:8px 32px;align-items:flex-start}
+#roomset section{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+#roomset h2{font-size:14px;margin:0 6px 0 0;color:var(--soft)}
+.chip{padding:0 14px;background:var(--tint)}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#parts{display:flex;background:var(--tint);border-radius:12px;padding:0 4px;margin-bottom:6px}
+#parts button{flex:1;min-height:36px;margin:4px 0;font-size:14px}
+#parts button[aria-pressed=true]{background:var(--paper)}
+#kinds{display:flex;gap:2px;overflow-x:auto;margin:0 -6px 6px;scrollbar-width:thin}
+#kinds button{flex:0 0 72px;font-size:12px;line-height:1.3;padding:4px 0 6px;border-radius:12px;font-weight:500}
+#kinds img{display:block;margin:0 auto 2px}
+#kinds button:hover{background:var(--tint)}
+#kinds button[aria-pressed=true]{background:var(--tint);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
+#catcard section{display:flex;align-items:center;gap:8px;margin-top:4px}
+#catcard h3{flex:none;width:3.2em;margin:0;font-size:13px;color:var(--soft)}
+#catcard section>div{display:flex;flex-wrap:wrap;gap:4px}
+#catcard .chip{display:flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;font-size:13px}
+#catcard .chip i{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(40 10 40/.2)}
+#photo{font-size:14px}
+#albumrow{display:flex;align-items:center;gap:10px}
+#photo .row{display:flex;flex-wrap:wrap;gap:6px}
+#photo .chip{min-height:40px;padding:0 10px}
+#pick{background:var(--accent);color:var(--on-accent)}
+#photonote{margin:6px 0 0;color:var(--soft)}
+#poswrap{display:flex;align-items:center;gap:10px;min-height:40px}
+#poswrap input{flex:1;accent-color:var(--ink)}
+#album{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}
+#album button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}
+#album button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+#album img{display:block;width:100%;height:100%;object-fit:cover}
+#forget{flex:none;padding:0 4px;font-size:13px;color:#b3203a}
+.colors button.mix{display:flex;align-items:center;gap:6px;width:auto;height:36px;border:0;border-radius:18px;padding:0 12px 0 8px;font-size:13px;background:var(--tint);box-shadow:none}
+.colors button.mix:first-child{padding-left:12px}
+.colors button.mix[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.mix i{width:32px;height:18px;border-radius:9px;box-shadow:inset 0 0 0 1px rgb(40 10 40/.15)}
+.step{display:flex;align-items:center;background:var(--tint);border-radius:12px;padding-left:12px}
+.step button{width:44px;font-size:20px}
+.step output{min-width:52px;text-align:center}
+@media(max-width:640px){#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
+@media(min-width:960px){#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}.any{margin-left:0}}
+@media(max-height:560px){#goods,#goods.tall,#roomset,#plans{height:128px}#goods img{width:60px;height:60px}}
+@media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
+</style>
+</head>
+<body>
+<claude-header id="top">
+  <div><h1>わたしの部屋</h1><p id="saved">自動で保存されます</p></div>
+  <div class="tools">
+    <button id="install" class="set" style="padding:0 16px;align-items:center" hidden>アプリとして入れる</button>
+    <div class="set" id="looks" role="group" aria-label="見た目"><button data-look="toy">かわいい</button><button data-look="real">リアル</button></div>
+    <div class="set" id="times" role="group" aria-label="時間帯"></div>
+    <div class="set"><button id="undo">もどす</button><button id="redo">やりなおす</button></div>
+    <div class="set"><button id="preview">プレビュー</button></div>
+  </div>
+</claude-header>
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="3Dの部屋。家具を選ぶと、矢印キーで移動、Rで回転、Dでコピー、Deleteでしまう"></canvas>
+  <p id="loading">部屋を準備しています…</p>
+  <div id="toast" role="status" hidden><span id="toasttext"></span><button id="toastundo">もどす</button></div>
+  <button id="left" class="round" aria-label="部屋を左に回す"><svg viewBox="0 0 24 24"><path d="M4 12a8 5 0 1 0 8-5H6M9 3.5 5.5 7 9 10.500"/></svg></button>
+  <button id="right" class="round" aria-label="部屋を右に回す"><svg viewBox="0 0 24 24"><path d="M20 12a8 5 0 1 1-8-5h6M15 3.500 18.500 7 15 10.500"/></svg></button>
+  <p id="hint">家具はドラッグで移動。何もない所をドラッグすると部屋が回ります</p>
+  <div id="card" role="group" aria-label="選んだ家具" hidden>
+    <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button></header>
+    <div id="parts" role="group" aria-label="変える部分"></div>
+    <div id="photo" role="group" aria-label="写真" hidden>
+      <div class="row"><button id="pick" class="chip">写真を入れる</button><button id="fit" class="chip"></button><button id="unpick" class="chip"></button></div>
+      <p id="photonote" hidden></p>
+      <label id="poswrap">写る位置<input type="range" id="pos" min="0" max="100"></label>
+      <div id="albumrow"><div id="album" role="group" aria-label="アルバム"></div><button id="forget"></button></div>
+      <input type="file" id="file" accept="image/*" aria-label="写真のファイル" hidden>
+    </div>
+    <div id="kinds" role="group" aria-label="素材"></div>
+    <div id="catcard" hidden>
+      <section role="group" aria-label="ポーズ"><h3>ポーズ</h3><div id="catposes"></div></section>
+      <section role="group" aria-label="柄"><h3>柄</h3><div id="catcoats"></div></section>
+      <section role="group" aria-label="首輪" class="colors" id="catneck"><h3>首輪</h3><div id="catcollars"></div></section>
+    </div>
+    <div class="colors" id="colors"><div id="swatches"></div><label class="any"><input type="color" id="anycolor">好きな色</label></div>
+  </div>
+</main>
+<div id="shelf">
+  <div id="tabs" role="tablist" aria-label="家具の種類"></div>
+  <div id="tastes" role="group" aria-label="家具のテイスト"></div>
+  <div id="goods"></div>
+  <div id="plankinds" role="group" aria-label="レイアウトの種類" hidden></div>
+  <div id="plans" hidden></div>
+  <div id="roomset" hidden>
+    <section><h2>広さ</h2>
+      <div class="step">幅<button data-size="w" data-by="-0.5" aria-label="幅をせまく">−</button><output id="wnum"></output><button data-size="w" data-by="0.5" aria-label="幅を広く">＋</button></div>
+      <div class="step">奥行<button data-size="d" data-by="-0.5" aria-label="奥行をせまく">−</button><output id="dnum"></output><button data-size="d" data-by="0.5" aria-label="奥行を広く">＋</button></div>
+    </section>
+    <section><h2>窓の外</h2><div id="views" style="display:contents"></div></section>
+    <section><h2>床</h2><div id="floors" style="display:contents"></div></section>
+    <section class="colors" id="floorcolors"><h2>床の色</h2><div id="floorcs"></div><label class="any"><input type="color" id="floorany">好きな色</label></section>
+    <section><h2>壁</h2><div id="papers" style="display:contents"></div></section>
+    <section class="colors"><h2>壁の色</h2><div id="wallcs"></div><label class="any"><input type="color" id="wallany">好きな色</label></section>
+    <section><h2>まとめて</h2><button class="chip" data-reset="empty">からっぽにする</button><button class="chip" data-reset="bring" id="bring"></button></section>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
+<script src="furniture.js"></script>
+<script src="materials.js"></script>
+<script src="modern.js"></script>
+<script src="view.js"></script>
+<script src="photo.js"></script>
+<script src="country.js"></script>
+<script src="japan.js"></script>
+<script src="retro.js"></script>
+<script src="tv.js"></script>
+<script src="sculpt.js"></script>
+<script src="cat.js"></script>
+<script src="season.js"></script>
+<script src="plans.js"></script>
+<script src="doors.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

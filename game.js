@@ -1,0 +1,974 @@
+// 部屋づくりゲーム本体。家具の定義は furniture.js
+{
+const $ = id => document.getElementById(id);
+const WALL_H = 2.5, KEY = 'my-room-v1', CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const snap = (v, s) => Math.round(v / s) * s;
+
+// ---------- 部屋のデータ ----------
+// items: { id, t:種類, c:色, 床の物は x z r(90度単位) p(乗っている家具のid), 壁の物は wall u y, 明かりは lit }
+const SAMPLE = {
+  w: 5, d: 4, paper: 'plain', wallc: '#bcd8d2', floor: 'wood', time: 'evening', next: 40,
+  items: [
+    { id: 1, t: 'bed', x: -2, z: -1, r: 0, c: '#e8694a' }, { id: 2, t: 'desk', x: 0.4, z: -1.7, r: 0, c: '#e6c79c' },
+    { id: 3, t: 'chair', x: 0.4, z: -1.125, r: 2, c: '#c98f5a' }, { id: 4, t: 'shelf', x: 1.6, z: -1.85, r: 0, c: '#c98f5a' },
+    { id: 5, t: 'rug', x: 0.625, z: 0.75, r: 0, c: '#f2b33d' }, { id: 6, t: 'low', x: 0.625, z: 0.625, r: 0, c: '#c98f5a' },
+    { id: 7, t: 'bean', x: -0.625, z: 0.75, r: 1, c: '#4c8fb8' }, { id: 8, t: 'floorlamp', x: -1.125, z: -1.75, r: 0, c: '#f2b33d', lit: true },
+    { id: 9, t: 'plant', x: 2.25, z: -1.75, r: 0, c: '#f7f3ec' }, { id: 10, t: 'lowshelf', x: -2.3, z: 0.75, r: 1, c: '#f3eee4' },
+    { id: 11, t: 'desklamp', x: 0.875, z: -1.75, r: 0, p: 2, c: '#e8694a', lit: true }, { id: 12, t: 'laptop', x: 0.375, z: -1.6875, r: 0, p: 2, c: '#c9ced6' },
+    { id: 13, t: 'mug', x: 0.875, z: 0.625, r: 0, p: 6, c: '#4c8fb8' }, { id: 14, t: 'stack', x: 0.4375, z: 0.625, r: 0, p: 6, c: '#7b6bb5' },
+    { id: 15, t: 'bear', x: -1.6875, z: -0.25, r: 0, p: 1, c: '#b98555' }, { id: 16, t: 'radio', x: -2.3125, z: 0.9375, r: 1, p: 10, c: '#e8694a' },
+    { id: 17, t: 'sprout', x: -2.3125, z: 0.4375, r: 1, p: 10, c: '#f7f3ec' }, { id: 18, t: 'window', wall: 'n', u: 0.375, y: 1.5, c: '#f4efe6' },
+    { id: 19, t: 'picture', wall: 'w', u: 0.75, y: 1.5, c: '#e6c79c' }, { id: 20, t: 'garland', wall: 'w', u: -1, y: 1.75, c: '#ffd98a', lit: true },
+    { id: 21, t: 'clock', wall: 'n', u: 1.625, y: 2.125, c: '#e6c79c' },
+  ],
+};
+const TIMES = {
+  morning: { name: '朝', bg: '#f6c3ac', fg: '#3b1f33', sun: '#ffe1b8', sunI: 2, pos: [6, 5, 5], sky: '#fff0e4', gnd: '#e8c4b4', hemi: 2.05, lamp: 0.25, grad: ['#8fc6e8', '#ffe3c0'] },
+  noon: { name: '昼', bg: '#86cbe6', fg: '#16303f', sun: '#fffaf0', sunI: 2.2, pos: [3, 8, 4.5], sky: '#ffffff', gnd: '#e6dccd', hemi: 2.25, lamp: 0.15, grad: ['#5db4ea', '#d4f0fb'] },
+  evening: { name: '夕方', bg: '#ee7f5b', fg: '#34132b', sun: '#ffc795', sunI: 1.9, pos: [7, 5, 3.5], sky: '#ffeade', gnd: '#d09aa6', hemi: 1.75, lamp: 0.6, grad: ['#7a5aa6', '#ff9d5c'] },
+  night: { name: '夜', bg: '#27244f', fg: '#fbf3e4', sun: '#8fa4ff', sunI: 0.5, pos: [4, 7, 5], sky: '#7d86d6', gnd: '#3a3060', hemi: 0.75, lamp: 1, grad: ['#121538', '#3d4488'] },
+};
+// リアルモードの見本と光。太陽は画面右奥の壁の向こうから差しこむ
+const SAMPLE_REAL = {
+  w: 5.5, d: 4, paper: 'plaster', wallc: '#e9e1d3', floor: 'herring', floorc: '#a88058', time: 'noon', view: 'leaf', next: 40,
+  items: [
+    { id: 1, t: 'mbed', x: 1.875, z: -0.9375, r: 0, c: '#e9e2d4', c2: '#c99a68' }, { id: 2, t: 'mside', x: 0.8125, z: -1.75, r: 0 }, { id: 3, t: 'rmush', p: 2, x: 0.8125, z: -1.75, r: 0, c: '#c9714f', lit: true },
+    { id: 4, t: 'mrack', x: -2.5625, z: -1.5, r: 1, c: '#c99a68' }, { id: 5, t: 'mrack', x: -2.5625, z: -0.5625, r: 1, c: '#c99a68' },
+    { id: 6, t: 'mshag', x: -0.625, z: -0.8125, r: 0 }, { id: 7, t: 'mlounge', x: -1.4375, z: -1, r: 1, c: '#b98a5c' }, { id: 8, t: 'mboucle', x: 0.1875, z: -0.875, r: 3, c: '#97a08d' }, { id: 9, t: 'mtree', x: -0.625, z: -1.625, r: 0, c: '#b7694a' },
+    { id: 10, t: 'mdining', x: -1.125, z: 1.0625, r: 0, c: '#c99a68' }, { id: 11, t: 'mshell', x: -1.5, z: 0.4375, r: 0 }, { id: 12, t: 'mshell', x: -0.75, z: 0.4375, r: 0 }, { id: 13, t: 'mshell', x: -1.125, z: 1.6875, r: 2, c: '#c9714f' },
+    { id: 14, t: 'mpot', p: 10, x: -1.125, z: 1, r: 0 }, { id: 15, t: 'mcup', p: 10, x: -0.6875, z: 1.125, r: 0 }, { id: 16, t: 'mbook', p: 10, x: -1.5625, z: 1.125, r: 0 }, { id: 17, t: 'mpaper', x: -2.4375, z: 0.3125, r: 0, lit: true },
+    { id: 18, t: 'mtall', wall: 'n', u: -1.375, y: 1.25, c: '#eceae4' }, { id: 19, t: 'mtall', wall: 'n', u: 0.125, y: 1.25, c: '#eceae4' }, { id: 20, t: 'pcanvas', wall: 'n', u: 1.875, y: 1.625 },
+    { id: 21, t: 'mline', wall: 'w', u: 0.75, y: 1.5 }, { id: 22, t: 'mline', wall: 'w', u: 1.375, y: 1.5 }, { id: 23, t: 'mglassdoor', wall: 'e', u: 1 },
+  ],
+};
+const SAMPLES = { modern: SAMPLE_REAL,
+  country: { w: 4.5, d: 4.5, paper: 'siding', wallc: '#e9e4d8', floor: 'plank', floorc: '#b98a5e', time: 'morning', view: 'mountain', items: [
+    { id: 1, t: 'cbed', x: -1.1875, z: 1.1875, r: 1 }, { id: 2, t: 'ckitchen', x: 1.25, z: -1.9375, r: 0 }, { id: 3, t: 'ccupboard', x: -0.25, z: -2, r: 0 }, { id: 4, t: 'cstove', x: -1.75, z: -1.9375, r: 0, lit: true },
+    { id: 5, t: 'crug', x: 1, z: 0.25, r: 0 }, { id: 6, t: 'ctable', x: 1, z: 0.125, r: 0 }, { id: 7, t: 'cchair', x: 0.625, z: 0.8125, r: 2 }, { id: 8, t: 'cchair', x: 1.375, z: 0.8125, r: 2 }, { id: 9, t: 'cchair', x: 1, z: -0.5625, r: 0 },
+    { id: 10, t: 'crocker', x: -1.5, z: -0.75, r: 1 }, { id: 11, t: 'cbench', x: 1.5, z: 1.9375, r: 0 }, { id: 12, t: 'cbasket', x: 0.375, z: 1.875, r: 0 },
+    { id: 13, t: 'cteapot', p: 6, x: 1.0625, z: 0.0625, r: 0 }, { id: 14, t: 'cjug', p: 6, x: 0.625, z: 0.0625, r: 0 }, { id: 15, t: 'cbread', p: 2, x: 1.8125, z: -1.875, r: 0 }, { id: 16, t: 'clantern', p: 11, x: 1.1875, z: 1.9375, r: 0, lit: true }, { id: 17, t: 'mcup', p: 6, x: 1.375, z: 0.25, r: 0 },
+    { id: 18, t: 'cwindow', wall: 'n', u: 1.25, y: 1.625 }, { id: 19, t: 'cplates', wall: 'w', u: -0.25, y: 1.75 }, { id: 20, t: 'cwreath', wall: 'w', u: 1.875, y: 1.625 }, { id: 21, t: 'cpeg', wall: 'w', u: 0.875, y: 1.625 }, { id: 22, t: 'cdoor', wall: 'e', u: -1 } ] },
+  japan: { w: 4.5, d: 4, paper: 'plaster', wallc: '#c9b79a', floor: 'tatami', floorc: '#c3bd86', time: 'noon', view: 'sakura', items: [
+    { id: 1, t: 'jfuton', x: -1.1875, z: 1.25, r: 1 }, { id: 2, t: 'jtansu', x: -1.625, z: -1.75, r: 0 }, { id: 4, t: 'jchabu', x: 0.875, z: 0.25, r: 0 }, { id: 5, t: 'jzaisu', x: 0.875, z: -0.625, r: 0 }, { id: 6, t: 'jzabu', x: 1.75, z: 0.25, r: 3 }, { id: 7, t: 'jzabu', x: 0.875, z: 1.0625, r: 2, c: '#7d2a32' },
+    { id: 8, t: 'jandon', x: -0.375, z: -1.75, r: 0, lit: true }, { id: 9, t: 'jhibachi', x: -0.375, z: -0.25, r: 0, lit: true }, { id: 10, t: 'jdesk', x: 1.625, z: -1.75, r: 0 }, { id: 11, t: 'jbonsai', p: 2, x: -1.75, z: -1.75, r: 0 }, { id: 12, t: 'jtea', p: 4, x: 0.875, z: 0.1875, r: 0 }, { id: 13, t: 'jikebana', p: 10, x: 1.8125, z: -1.75, r: 0 }, { id: 14, t: 'mbook', p: 10, x: 1.4375, z: -1.75, r: 0 },
+    { id: 15, t: 'jshoji', wall: 'n', u: 0.75, y: 1.375 }, { id: 16, t: 'jkake', wall: 'w', u: -0.5, y: 1.5 }, { id: 17, t: 'jnoren', wall: 'w', u: 1, y: 1.75 }, { id: 18, t: 'jfusuma', wall: 's', u: 1 } ] },
+  retro: { w: 4.5, d: 4, paper: 'plaster', wallc: '#c79a5e', floor: 'herring', floorc: '#8a5d3e', time: 'evening', view: 'city', items: [
+    { id: 1, t: 'rjuke', x: -1.8125, z: -1.625, r: 0, lit: true }, { id: 2, t: 'rrecord', x: -0.625, z: -1.75, r: 0 }, { id: 3, t: 'rfridge', x: 1.875, z: -1.625, r: 0 }, { id: 4, t: 'rsofa', x: -1.8125, z: 0.375, r: 1 }, { id: 5, t: 'rtable', x: -0.9375, z: 0.375, r: 1 }, { id: 6, t: 'rstool', x: -0.3125, z: 0.375, r: 0 },
+    { id: 7, t: 'rrug', x: 1.125, z: 0.625, r: 0 }, { id: 8, t: 'rball', x: 1.125, z: 0.125, r: 0 }, { id: 9, t: 'mside', x: 1.9375, z: 0.375, r: 0 }, { id: 10, t: 'rtv', p: 2, x: -0.8125, z: -1.75, r: 0 }, { id: 11, t: 'rmush', p: 2, x: -0.3125, z: -1.75, r: 0, lit: true }, { id: 12, t: 'rsoda', p: 5, x: -0.875, z: 0.25, r: 0 }, { id: 13, t: 'rsoda', p: 5, x: -1, z: 0.5, r: 0, c: '#c9384a' }, { id: 14, t: 'rphone', p: 9, x: 1.9375, z: 0.375, r: 0 },
+    { id: 15, t: 'mwindow', wall: 'n', u: 0.75, y: 1.5, c: '#5b3a28', m: 'wood' }, { id: 16, t: 'rclock', wall: 'n', u: -0.625, y: 1.875 }, { id: 17, t: 'rposter', wall: 'w', u: 0, y: 1.625 }, { id: 18, t: 'mart', wall: 'w', u: 1.0625, y: 1.625, c: '#7a4a30', m: 'wood' }, { id: 19, t: 'rdoor', wall: 's', u: -0.875 } ] },
+};
+const REAL_TIMES = {
+  morning: { bg: '#efe6dc', fg: '#2b2520', sun: '#ffdfb8', sunI: 6, pos: [1.6, 2.1, -2.6], sky: '#eef1ff', skyI: 3, env: 0.42, lamp: 0.35 },
+  noon: { bg: '#fbf7f3', fg: '#262422', sun: '#fff3e2', sunI: 6.6, pos: [2.1, 3.5, -2.9], sky: '#f7f8ff', skyI: 3.7, env: 0.55, lamp: 0.3 },
+  evening: { bg: '#e6c3a9', fg: '#2e1f1a', sun: '#ff9d54', sunI: 7, pos: [1.8, 1.55, -2.6], sky: '#dfc6d4', skyI: 1.8, env: 0.28, lamp: 0.7 },
+  night: { bg: '#20232c', fg: '#f1ede6', sun: '#9db4ff', sunI: 0.7, pos: [2.1, 3, -2.9], sky: '#6f83c4', skyI: 0.6, env: 0.08, lamp: 1.35 },
+};
+const timeNow = () => (REAL ? REAL_TIMES : TIMES)[S.time];
+// 天板の下に半分まで入れてよい組み合わせ
+const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable'], LOW = ['low', 'kotatsu', 'mcoffee', 'jchabu', 'jdesk'];
+const TUCK = { chair: TABLES, stool: TABLES, mchair: TABLES, mshell: TABLES, cchair: TABLES, rstool: TABLES, floorcushion: [...TABLES, ...LOW], jzabu: LOW, jzaisu: LOW };
+
+const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'mtv', 'xtree', 'nkado', 'ttana'];
+
+// 写真の番号。l: で始まる物は、このブラウザの中だけにある写真
+const isPhotoId = v => typeof v === 'string' && /^(l:)?[\w-]{1,80}$/.test(v), ALBUM = 60;
+
+// 保存データは壊れていても落ちないように、知っている形だけ受け取る
+function clean(raw, lk) {
+  if (!raw || !Array.isArray(raw.items)) return null;
+  const num = (v, a, b, def) => Number.isFinite(v) ? clamp(v, a, b) : def, hex = (c, def) => /^#[0-9a-f]{6}$/i.test(c) ? c : def;
+  const pick = (v, list, def) => list.some(e => e[0] === v) ? v : def;
+  const real = lk === 'real', WL = real ? REAL_WALLS : WALLPAPERS, FL = real ? REAL_FLOORS : FLOORS;
+  const out = { w: num(raw.w, 3, 7, 5), d: num(raw.d, 3, 7, 4), paper: pick(raw.paper, WL, WL[0][0]), wallc: hex(raw.wallc, real ? WL[0][2] : WALL_COLORS[0]), floor: pick(raw.floor, FL, FL[0][0]), time: Object.hasOwn(TIMES, raw.time) ? raw.time : 'noon', view: pick(raw.view, VIEWS, real ? 'leaf' : 'sky'), next: 1, items: [] };
+  if (real) out.floorc = hex(raw.floorc, FL.find(e => e[0] === out.floor)[2]);
+  for (const i of raw.items.slice(0, 300)) {
+    if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
+    const def = CATALOG[i.t], it = { id: i.id, t: i.t, c: hex(i.c, firstColor(def, real)) };
+    if (Object.hasOwn(KINDS, i.m)) it.m = i.m; if (def.two && hex(i.c2)) it.c2 = i.c2; if (def.two && Object.hasOwn(KINDS, i.m2)) it.m2 = i.m2;
+    if (def.fill && (Object.hasOwn(MIXES, i.fc) || hex(i.fc))) it.fc = i.fc;
+    if (def.photo && isPhotoId(i.ph)) { it.ph = i.ph; if (i.fit) it.fit = 1; if (Number.isFinite(i.pos)) it.pos = clamp(i.pos, 0, 1); }
+    if (def.wall) Object.assign(it, { wall: 'nesw'.includes(i.wall) ? i.wall : 'n', u: num(i.u, -4, 4, 0), y: num(i.y, 0, WALL_H, def.y) });
+    else Object.assign(it, { x: num(i.x, -4, 4, 0), z: num(i.z, -4, 4, 0), r: ((i.r | 0) % 4 + 4) % 4 });
+    if (def.small && Number.isInteger(i.p)) it.p = i.p;
+    if (def.light) it.lit = i.lit !== false;
+    if (def.cat) { it.pose = Object.hasOwn(POSES, i.pose) ? i.pose : 'sit'; it.coat = Object.hasOwn(COATS, i.coat) ? i.coat : 'kiji'; if (hex(i.collar)) it.collar = i.collar; }
+    out.items.push(it); out.next = Math.max(out.next, i.id + 1);
+  }
+  for (const it of out.items) if (it.p && !(CATALOG[out.items.find(o => o.id === it.p)?.t]?.top)) delete it.p;
+  return out;
+}
+
+const firstColor = (def, real) => real ? def.rc || KINDS[def.m].pal[0] : def.pal[0];
+
+// 部屋は「かわいい」「リアル」で1つずつ。S は今見えているほう
+let S, selected = null, history = [], cursor = -1, hadSave = false, savedAt = 0, look = 'real', rooms = {}, album = [];
+const steps = {}; // もう片方の部屋の「もどす」の記録
+// 前の見本の部屋を、さわらずにそのまま使っているか。そのときだけ新しい見本に入れかえる
+const FIRST_ROOM = 'mbed-1.1875-0.8125mdesk-1.91.25mchair-1.1251.125msideboard1.375-2.03mrug11.25msofa0.93750.625mglobe-0.250.5mtree-1.875-1.9375mcoffee0.93751.625mplayer0.875-2.03mdiffuser1.375-2mvase1.8125-2.03mcone-1.93751.75laptop-1.81251.125mbook0.8751.6875mcup1.1251.4375mwindow-0.3751.5mbracket0.8751.5mart11.5mclock-0.6252';
+function untouched(r) {
+  if (r.w !== 4.5 || r.d !== 4.5 || r.paper !== 'concrete' || r.wallc !== '#bcbbb7' || r.floor !== 'concrete' || r.floorc !== '#b2b2b0') return false;
+  const door = r.items.filter(i => i.t === 'mdoor'), rest = r.items.filter(i => i.t !== 'mdoor');
+  return door.every(i => i.id === 21 && i.wall === 'e' && i.u === -1) && rest.map(i => i.t + (i.wall ? '' + i.u + i.y : '' + i.x + i.z)).join('') === FIRST_ROOM
+    && r.items.every(i => i.c === (i.t === 'mrug' ? '#222224' : firstColor(CATALOG[i.t], true)) && !i.m && !i.c2 && !i.m2 && !i.fc && !i.ph);
+}
+const samples = (lk, taste) => clean(lk === 'real' ? SAMPLES[taste] || SAMPLE_REAL : SAMPLE, lk);
+const fresh = r => r && !untouched(r) ? r : samples('real');
+function unpack(raw) {
+  if (raw?.rooms) return { album: Array.isArray(raw.album) ? [...new Set(raw.album.filter(isPhotoId))].slice(0, ALBUM) : [], look: raw.look === 'toy' ? 'toy' : 'real', rooms: { toy: clean(raw.rooms.toy, 'toy') || samples('toy'), real: fresh(clean(raw.rooms.real, 'real')) } };
+  const old = clean(raw, 'toy'); return old && { album: [], look: 'real', rooms: { toy: old, real: samples('real') } }; // 前の版の保存データ
+}
+const pack = () => ({ look, album, rooms: { ...rooms, [look]: S } });
+function useRooms(p) { rooms = p.rooms; album = p.album; look = p.look; REAL = look === 'real'; S = rooms[look]; delete steps.toy; delete steps.real; document.documentElement.dataset.look = look; }
+function load() {
+  try { const j = JSON.parse(localStorage.getItem(KEY)), p = unpack(j?.rooms ? j : j?.room); if (p) { hadSave = true; savedAt = +j.at || 0; return p; } } catch {}
+  return unpack({ look: 'real', rooms: {} });
+}
+function setLook(to) {
+  if (to === look) return;
+  rooms[look] = S; steps[look] = { history, cursor }; look = to; REAL = to === 'real'; S = rooms[to]; document.documentElement.dataset.look = to;
+  ({ history, cursor } = steps[to] || { history: [JSON.stringify(S)], cursor: 0 });
+  selected = null; $('toast').hidden = true; planKind = planKind === 'mine' ? 'mine' : to === 'toy' ? 'toy' : 'modern'; rebuild(); openTab(tab); buttons(); layout(); save();
+}
+
+// ---------- 3D の準備 ----------
+const canvas = $('view'), stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(26, 1, 0.5, 200);
+const hemi = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.025; sun.shadow.bias = -0.0004; sun.shadow.radius = 4;
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 25 });
+scene.add(hemi, sun);
+const lamps = Array.from({ length: 8 }, () => { const l = new THREE.PointLight('#ffc67a', 0, 6, 2); scene.add(l); return l; });
+const house = new THREE.Group(), furniture = new THREE.Group(); scene.add(house, furniture);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.2, color: '#2a0f2a' }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.receiveShadow = true; scene.add(ground);
+const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthTest: false }));
+mark.renderOrder = 5; mark.visible = false; scene.add(mark);
+
+
+// ---------- リアルモードの光 ----------
+// 動いている間は軽い絵を出し、止まったら光の向きを少しずつ変えた絵を何枚も重ねて、写真のようなやわらかい影にする
+const LAYERS = 160;
+const skyLight = new THREE.DirectionalLight(), lampLight = new THREE.PointLight('#ffcf9a', 0, 7, 2); scene.add(skyLight, lampLight);
+skyLight.castShadow = lampLight.castShadow = true; skyLight.visible = lampLight.visible = false;
+skyLight.shadow.mapSize.set(1024, 1024); skyLight.shadow.normalBias = 0.02; skyLight.shadow.bias = -0.0006; Object.assign(skyLight.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 0.5, far: 25 });
+lampLight.shadow.mapSize.set(512, 512); lampLight.shadow.normalBias = 0.015; lampLight.shadow.bias = -0.002; lampLight.shadow.camera.near = 0.03; lampLight.shadow.camera.far = 8;
+const realGround = new THREE.Mesh(ground.geometry, new THREE.ShadowMaterial({ opacity: 0.42, color: '#2a2320' })); realGround.rotation.x = -Math.PI / 2; realGround.position.y = -0.15; realGround.receiveShadow = true; realGround.visible = false; scene.add(realGround);
+const quickly = { value: 0 }; // 動かしている間は1。空の光の影は前のコマの物なので使わない
+realGround.material.onBeforeCompile = sh => { // 部屋の中のランプの影は、外の地面に落とさない
+  sh.uniforms.quickly = quickly;
+  sh.fragmentShader = sh.fragmentShader.replace('#include <shadowmask_pars_fragment>', `uniform float quickly; float getShadowMask(){ float lit = 0.;
+  #if NUM_DIR_LIGHT_SHADOWS > 1
+  DirectionalLightShadow a = directionalLightShadows[0]; lit += .5 * getShadow(directionalShadowMap[0], a.shadowMapSize, a.shadowBias, a.shadowRadius, vDirectionalShadowCoord[0]);
+  a = directionalLightShadows[1]; lit += .5 * mix(getShadow(directionalShadowMap[1], a.shadowMapSize, a.shadowBias, a.shadowRadius, vDirectionalShadowCoord[1]), .98, quickly);
+  #endif
+  return lit; }`);
+};
+const FLOAT = renderer.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType;
+const sheetRT = (type, extra) => new THREE.WebGLRenderTarget(4, 4, { type, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, ...extra });
+const quickRT = sheetRT(THREE.HalfFloatType, { samples: 4 }), oneRT = sheetRT(THREE.HalfFloatType); let sumRT = sheetRT(FLOAT, { depthBuffer: false }), nextRT = sheetRT(FLOAT, { depthBuffer: false });
+const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; const quadScene = new THREE.Scene(); quadScene.add(quad);
+const quadMat = frag => new THREE.ShaderMaterial({ uniforms: { a: { value: null }, b: { value: null }, k: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D a,b;uniform float k;varying vec2 p;' + frag });
+const mixMat = quadMat('void main(){gl_FragColor=mix(texture2D(a,p),texture2D(b,p),k);}');
+const showMat = quadMat(`vec3 film(vec3 x){x*=1.02;vec3 y=x*(1.+x/7.)/(1.+x*.62);return mix(vec3(dot(y,vec3(.2126,.7152,.0722))),y,.96);}
+void main(){vec4 c=mix(texture2D(a,p),texture2D(b,p),k);if(c.a<.001){gl_FragColor=vec4(0.);return;}vec3 x=clamp(film(max(c.rgb/c.a,0.)),0.,1.);x=mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));gl_FragColor=vec4(x*c.a,c.a);}`);
+let layers = 0, spots = [];
+function pass(mat, a, b, k, to) { quad.material = mat; mat.uniforms.a.value = a.texture; mat.uniforms.b.value = b.texture; mat.uniforms.k.value = k; renderer.setRenderTarget(to); renderer.render(quadScene, flat); renderer.setRenderTarget(null); }
+const frac = v => v - Math.floor(v), sunDir = new THREE.Vector3(), side1 = new THREE.Vector3(), side2 = new THREE.Vector3();
+function drawReal(fresh) {
+  const t = timeNow();
+  if (fresh) {
+    layers = 0; sunDir.copy(sunAt).applyAxisAngle(UP, Math.floor(cam.az / (Math.PI / 2)) * Math.PI / 2).normalize(); side1.crossVectors(sunDir, UP).normalize(); side2.crossVectors(sunDir, side1);
+    sun.position.copy(sunDir).multiplyScalar(12); hemi.intensity = t.skyI * 0.36; skyLight.intensity = 0; skyLight.shadow.autoUpdate = lampLight.shadow.autoUpdate = false; lampLight.intensity = 0; lamps.forEach((l, i) => { l.intensity = spots[i]?.power * 0.8 || 0; });
+    quickly.value = 1; renderer.setRenderTarget(quickRT); renderer.render(scene, camera); quickly.value = 0; return pass(showMat, quickRT, quickRT, 0, null);
+  }
+  const i = layers++, a = frac(i * 0.7548777 + 0.13) * Math.PI * 2, y = 0.07 + 0.93 * frac(i * 0.5698403 + 0.5), h = Math.sqrt(1 - y * y), W = quickRT.width, H = quickRT.height;
+  skyLight.position.set(Math.cos(a) * h, y, Math.sin(a) * h).multiplyScalar(12); skyLight.intensity = t.skyI; skyLight.shadow.autoUpdate = true; hemi.intensity = 0; lamps.forEach(l => { l.intensity = 0; });
+  const ja = i * 2.39996, jr = Math.sqrt(frac(i * 0.618034 + 0.3)) * 0.028; sun.position.copy(sunDir).addScaledVector(side1, Math.cos(ja) * jr).addScaledVector(side2, Math.sin(ja) * jr).multiplyScalar(12);
+  const s = spots[i % (spots.length || 1)]; lampLight.shadow.autoUpdate = !!s; lampLight.intensity = 0;
+  if (s) { const u = frac(i * 0.8191725) * 6.283, v = frac(i * 0.6710436) * 2 - 1, q = Math.sqrt(1 - v * v) * s.r; lampLight.position.set(s.p.x + Math.cos(u) * q, s.p.y + v * s.r, s.p.z + Math.sin(u) * q); lampLight.intensity = s.power * spots.length; lampLight.color.set(s.c); }
+  camera.setViewOffset(W, H, frac(i * 0.7548777) + frac(i * 0.33) * 0.5 - 0.75, frac(i * 0.5698403) + frac(i * 0.71) * 0.5 - 0.75, W, H);
+  renderer.setRenderTarget(oneRT); renderer.render(scene, camera); camera.clearViewOffset();
+  pass(mixMat, sumRT, oneRT, 1 / layers, nextRT); [sumRT, nextRT] = [nextRT, sumRT];
+  pass(showMat, quickRT, sumRT, ramp(6, 30, layers), null);
+}
+
+const sunAt = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+let dirty = true; const redraw = () => { dirty = true; };
+const views = new Map(), anims = new Map(), walls = {};
+const byId = id => S.items.find(i => i.id === id), defOf = it => it.t === 'cat' ? CAT_FORMS[it.pose] || CATALOG.cat : CATALOG[it.t];
+
+// ---------- 部屋の箱 ----------
+const texCache = {};
+function buildRoom() {
+  for (const m of [...house.children]) { house.remove(m); m.traverse(o => { if (o.userData.own || o.userData.geo) o.geometry.dispose(); if (o.userData.own) o.material.dispose(); }); }
+  const own = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.userData.own = true; return m; };
+  if (REAL) return buildRealRoom(own);
+  const T = 0.12, floorTex = texCache[S.floor] || (texCache[S.floor] = floorTexture(S.floor));
+  floorTex.repeat.set(S.w / 2, S.d / 2);
+  const slab = own(new THREE.BoxGeometry(S.w + T * 2, 0.2, S.d + T * 2), new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 1 }));
+  slab.position.y = -0.101; slab.castShadow = true;
+  const floor = own(new THREE.PlaneGeometry(S.w, S.d), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; house.add(slab, floor);
+  const key = S.paper + S.wallc, tex = texCache.wallKey === key ? texCache.wall : (texCache.wall?.dispose(), texCache.wallKey = key, texCache.wall = wallTexture(S.paper, S.wallc));
+  for (const [n, len, x, z, ry] of [['n', S.w, 0, -S.d / 2, 0], ['s', S.w, 0, S.d / 2, Math.PI], ['w', S.d, -S.w / 2, 0, Math.PI / 2], ['e', S.d, S.w / 2, 0, -Math.PI / 2]]) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry;
+    const body = own(new THREE.BoxGeometry(len + T * 2, WALL_H, T), new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 1 }));
+    body.position.set(0, WALL_H / 2, -T / 2 - 0.002);
+    const geo = new THREE.PlaneGeometry(len, WALL_H), uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len);
+    const face = own(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 })); face.position.y = WALL_H / 2; face.receiveShadow = true;
+    const base = own(new THREE.BoxGeometry(len, 0.09, 0.025), new THREE.MeshStandardMaterial({ color: '#fbf6ee', roughness: 0.9 })); base.position.set(0, 0.045, 0.0125); base.receiveShadow = true;
+    g.add(body, face, base); house.add(g); walls[n] = g;
+  }
+  redraw();
+}
+// リアルモードの箱。窓のところは本当に穴をあけて、光を通す
+let holesNow = '';
+const holeList = () => S.items.filter(i => defOf(i).hole).map(i => [i.wall, i.u, i.y, i.t].join()).join('|');
+function buildRealRoom(own) {
+  const T = 0.12, H = WALL_H; holesNow = holeList();
+  const slab = own(meterUV(new THREE.BoxGeometry(S.w + T * 2, 0.15, S.d + T * 2)), surface(S.paper === 'board' || S.paper === 'brick' ? 'concrete' : S.paper, S.paper === 'board' || S.paper === 'brick' ? '#a9a8a4' : S.wallc));
+  slab.position.y = -0.0765; slab.castShadow = slab.receiveShadow = true;
+  const fg = new THREE.PlaneGeometry(S.w, S.d), fuv = fg.attributes.uv; for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * S.w, fuv.getY(i) * S.d);
+  const floor = own(fg, surface(S.floor, S.floorc)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; house.add(slab, floor);
+  for (const [n, len, x, z, ry] of [['n', S.w, 0, -S.d / 2, 0], ['s', S.w, 0, S.d / 2, Math.PI], ['w', S.d, -S.w / 2, 0, Math.PI / 2], ['e', S.d, S.w / 2, 0, -Math.PI / 2]]) {
+    let seen = 0; const g = new THREE.Group(), L = len / 2 + T, shape = new THREE.Shape([[-L, 0], [L, 0], [L, H], [-L, H]].map(p => new THREE.Vector2(...p))); g.position.set(x, 0, z); g.rotation.y = ry;
+    for (const it of [...S.items].sort((a, b) => a.u - b.u)) {
+      const def = defOf(it); if (!def.hole || it.wall !== n) continue; const u = n === 's' || n === 'w' ? -it.u : it.u, a = def.w / 2 - def.hole, b = def.h / 2 - def.hole;
+      const x0 = Math.max(u - a, -L + 0.02), x1 = Math.min(u + a, L - 0.02), y0 = Math.max(it.y - b, 0.01), y1 = Math.min(it.y + b, H - 0.02);
+      shape.holes.push(new THREE.Path([[x0, y0], [x0, y1], [x1, y1], [x1, y0]].map(p => new THREE.Vector2(...p))));
+      if (it.t !== 'jshoji') hangView(g, S.view, S.time, [x0, x1, y0, y1], 'nesw'.indexOf(n), seen++, T);
+    }
+    const wall = own(new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }), surface(S.paper, S.wallc)); wall.position.z = -T; wall.castShadow = wall.receiveShadow = true; g.add(wall); house.add(g); walls[n] = g;
+  }
+  redraw();
+}
+const wallLen = n => n === 'n' || n === 's' ? S.w : S.d;
+const wallShown = n => ({ n: camera.position.z > -S.d / 2, s: camera.position.z < S.d / 2, w: camera.position.x > -S.w / 2, e: camera.position.x < S.w / 2 })[n];
+
+function setTime() {
+  const t = timeNow(), root = document.documentElement.style;
+  root.setProperty('--sky', t.bg); root.setProperty('--on-sky', t.fg);
+  sun.color.set(t.sun); sun.intensity = t.sunI; sunAt.set(...t.pos);
+  hemi.color.set(t.sky); hemi.groundColor.set(t.gnd || t.sky); if (REAL) hemi.groundColor.multiplyScalar(0.55); hemi.intensity = t.hemi || 0;
+  skyLight.visible = lampLight.visible = realGround.visible = REAL; ground.visible = !REAL; camera.fov = REAL ? 15 : 26; camera.updateProjectionMatrix();
+  sun.shadow.normalBias = REAL ? 0.012 : 0.025; skyLight.color.set(t.sky); scene.environment = REAL ? scene.userData.env || (scene.userData.env = studio(renderer)) : null;
+  if (REAL) { setEnvPower(t.env); house.traverse(o => { if (o.material) o.material.envMapIntensity = t.env; }); farView(CUTOUT[S.view] ? 'sky' : S.view, S.time); } else skyTexture(t);
+  document.querySelectorAll('#times button').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === S.time));
+  document.querySelectorAll('#looks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === look));
+  setLamps();
+}
+function skyTexture(t) {
+  SKY.map?.dispose();
+  SKY.map = S.view !== 'sky' ? canvasTexture(512, 512, x => toyScene(x, S.view, S.time)) : canvasTexture(128, 128, x => {
+    const g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, t.grad[0]); g.addColorStop(1, t.grad[1]); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    const disc = (a, b, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
+    if (S.time === 'night') { disc(76, 38, 12, '#fff3c9'); for (let i = 0; i < 26; i++) disc(rnd(i) * 128, rnd(i + 40) * 100, 0.9, '#ffffff'); }
+    else if (S.time === 'evening') disc(38, 96, 14, '#ffe2a0');
+    else for (const [a, b] of [[30, 48], [94, 78]]) for (const o of [-12, 0, 12]) disc(a + o, b - (o ? 0 : 5), 10, '#ffffff');
+  });
+  SKY.needsUpdate = true;
+}
+function setLamps() {
+  const lit = S.items.filter(i => i.lit).sort((a, b) => !!defOf(a).screen - !!defOf(b).screen).slice(0, lamps.length), v = new THREE.Vector3(); spots = [];
+  lamps.forEach((l, i) => {
+    const it = lit[i]; l.intensity = 0; if (!it) return;
+    const [h, power] = defOf(it).light, g = views.get(it.id); g.updateMatrixWorld();
+    v.set(...(defOf(it).at || [0, h, defOf(it).wall ? 0.5 : 0])); g.localToWorld(v); l.position.copy(v); l.color.set(defOf(it).tint || (REAL ? '#ffcf9a' : '#ffc67a')); l.intensity = power * timeNow().lamp;
+    spots.push({ c: '#' + l.color.getHexString(), p: v.clone(), power: l.intensity, r: defOf(it).bulb || 0.06 });
+  });
+  redraw();
+}
+
+// ---------- 家具の表示 ----------
+// 本体と、もう一つの部分の { 色, 素材 }
+const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const d = REAL ? realOf(def.two[2]) : { c: hexOf(def.two[2]) }; return { c: it.c2 || d.c, m: it.m2 || d.m }; };
+const kitFor = (g, def, it) => {
+  const f = n => REAL ? partOf(def, it, n) : partOf(def, it, n).c, k = new Kit(g, f(0), it.lit, def.two && f(1)), img = it.ph && getPhoto(it.ph).img;
+  k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
+};
+// 同じ素材の部品を1つの形にまとめる(描く回数を減らして軽くする)
+function fuse(g) {
+  g.updateMatrixWorld(true); const sets = new Map(), own = [];
+  g.traverse(o => { if (o.isMesh && o.visible) { const k = o.material.uuid + o.castShadow + o.receiveShadow; sets.get(k)?.push(o) || sets.set(k, [o]); } });
+  for (const list of sets.values()) {
+    if (list.length < 2) continue; let nv = 0, ni = 0; for (const { geometry: q } of list) { nv += q.attributes.position.count; ni += q.index ? q.index.count : q.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = new Uint32Array(ni), v = new THREE.Vector3(), nm = new THREE.Matrix3(); let a = 0, b = 0;
+    for (const o of list) {
+      const { position: p, normal: n, uv } = o.geometry.attributes, idx = o.geometry.index; nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).toArray(P, (a + i) * 3); v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize().toArray(N, (a + i) * 3); U[(a + i) * 2] = uv.getX(i); U[(a + i) * 2 + 1] = uv.getY(i); }
+      const c = idx ? idx.count : p.count; for (let i = 0; i < c; i++) I[b + i] = a + (idx ? idx.getX(i) : i); a += p.count; b += c; o.parent.remove(o);
+    }
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 3)); q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); q.setIndex(new THREE.BufferAttribute(I, 1));
+    const m = new THREE.Mesh(q, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; g.add(m); own.push(q);
+  }
+  g.userData.own = own;
+}
+function dropView(g) { if (!g) return; furniture.remove(g); g.userData.own?.forEach(q => q.dispose()); dropPics(g); }
+function buildView(it) {
+  dropView(views.get(it.id));
+  const g = new THREE.Group(), def = defOf(it); def.build(kitFor(g, def, it)); fuse(g);
+  if (def.hit) { const m = new THREE.Mesh(roundBox(def.w, def.h, def.d, 0), paint('#000000')); m.position.y = def.h / 2; m.visible = false; g.add(m); }
+  g.userData.id = it.id; views.set(it.id, g); furniture.add(g); placeView(it);
+}
+function placeView(it) {
+  const g = views.get(it.id), def = defOf(it); if (!g) return;
+  if (def.wall) {
+    const { wall: n, u, y } = it;
+    g.position.set(n === 'w' ? -S.w / 2 : n === 'e' ? S.w / 2 : u, y, n === 'n' ? -S.d / 2 : n === 's' ? S.d / 2 : u);
+    g.rotation.y = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[n];
+  } else {
+    const parent = it.p && byId(it.p);
+    g.position.set(it.x, parent ? topAt(parent, it) : def.rug ? 0.003 + S.items.filter(i => defOf(i).rug).indexOf(it) * 0.006 : 0, it.z);
+    g.rotation.y = it.r * Math.PI / 2;
+  }
+  redraw();
+}
+function pop(it) { if (!CALM) anims.set(it.id, performance.now()); redraw(); }
+function rebuild() {
+  views.forEach(dropView); views.clear(); anims.clear();
+  thumbLook(); buildRoom(); S.items.forEach(buildView); setTime();
+  if (selected && !byId(selected)) selected = null;
+  showCard();
+}
+
+// ---------- 置けるかどうか ----------
+const size = it => { const d = defOf(it); return it.r % 2 ? [d.d, d.w] : [d.w, d.d]; };
+const area = it => { const [w, d] = size(it); return [it.x - w / 2, it.x + w / 2, it.z - d / 2, it.z + d / 2]; };
+const hits = (a, b, e = 0.012) => a[0] < b[1] - e && b[0] < a[1] - e && a[2] < b[3] - e && b[2] < a[3] - e;
+const inside = (x, z, a) => x > a[0] && x < a[1] && z > a[2] && z < a[3];
+const tucked = (a, b) => TUCK[a.t]?.includes(b.t) && !inside(a.x, a.z, area(b));
+const wallArea = it => { const d = defOf(it); return [it.u - d.w / 2, it.u + d.w / 2, it.y - d.h / 2, it.y + d.h / 2]; };
+const kids = it => S.items.filter(i => i.p === it.id);
+// 上に物を置ける範囲。ソファや椅子は座面だけ
+const deckOf = p => {
+  const k = defOf(p).deck; if (!k) return area(p);
+  const [w, d, x, z] = k, [cx, cz] = [[x, z], [z, -x], [-x, -z], [-z, x]][p.r], [hw, hd] = p.r % 2 ? [d / 2, w / 2] : [w / 2, d / 2]; return [p.x + cx - hw, p.x + cx + hw, p.z + cz - hd, p.z + cz + hd];
+};
+const topAt = (p, it) => { const d = defOf(p), X = it.x - p.x, Z = it.z - p.z; return d.pillow && [Z, X, -Z, -X][p.r] < d.pillow[0] ? d.pillow[1] : d.top; }; // ベッドの枕の上だけ少し高い
+const over = it => defOf(it).cat ? 0.05 : 0.01; // 猫は、しっぽや足が少しはみ出してもよい
+
+function fits(it) {
+  const def = defOf(it), e = 0.01;
+  if (def.wall) {
+    const a = wallArea(it), L = wallLen(it.wall) / 2;
+    return a[0] >= -L - e && a[1] <= L + e && a[2] >= -e && a[3] <= WALL_H + e && !S.items.some(o => o !== it && o.id !== it.id && o.wall === it.wall && hits(a, wallArea(o)));
+  }
+  const a = area(it);
+  if (a[0] < -S.w / 2 - e || a[1] > S.w / 2 + e || a[2] < -S.d / 2 - e || a[3] > S.d / 2 + e) return false;
+  if (it.p) {
+    const p = byId(it.p), b = deckOf(p), q = over(it) + 1e-6; if (a[0] < b[0] - q || a[1] > b[1] + q || a[2] < b[2] - q || a[3] > b[3] + q) return false;
+    if (defOf(p).deck && S.items.some(o => defOf(o).top && tucked(p, o) && hits(a, area(o)) && topAt(p, it) + def.h > defOf(o).top - 0.06)) return false; // 机に入れた椅子の上
+  }
+  if (def.rug) return true;
+  return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && (o.p || 0) === (it.p || 0) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it));
+}
+function keepIn(it) {
+  if (defOf(it).wall) {
+    const d = defOf(it), L = wallLen(it.wall) / 2;
+    it.u = clamp(it.u, Math.min(0, -L + d.w / 2), Math.max(0, L - d.w / 2)); it.y = d.onFloor ? d.y : clamp(it.y, d.h / 2, WALL_H - d.h / 2);
+  } else {
+    const [w, d] = size(it), q = over(it) - 0.01, b = it.p ? deckOf(byId(it.p)).map((v, i) => v + (i % 2 ? q : -q)) : [-S.w / 2, S.w / 2, -S.d / 2, S.d / 2];
+    it.x = clamp(it.x, b[0] + w / 2, Math.max(b[0] + w / 2, b[1] - w / 2)); it.z = clamp(it.z, b[2] + d / 2, Math.max(b[2] + d / 2, b[3] - d / 2));
+  }
+}
+const canHold = (parent, it) => { const top = defOf(parent).top; if (!top || parent.id === it.id) return false; const [w, d] = size(it), a = deckOf(parent), q = over(it) * 2; return w <= a[1] - a[0] + q && d <= a[3] - a[2] + q; };
+const fitsAll = it => fits(it) && kids(it).every(fits);
+
+function findSpot(it) {
+  const def = defOf(it), spots = (a, step) => {
+    const list = []; for (let x = a[0]; x <= a[1] + 1e-6; x += step) for (let z = a[2]; z <= a[3] + 1e-6; z += step) list.push([x, z]);
+    const cx = (a[0] + a[1]) / 2, cz = (a[2] + a[3]) / 2; return list.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cz) - Math.hypot(q[0] - cx, q[1] - cz));
+  };
+  if (def.wall) { // ドアは、前に家具がない所を先に探す
+    const open = () => { const a = it.u - def.w / 2, b = it.u + def.w / 2, W = S.w / 2, D = S.d / 2, m = 0.5, f = { n: [a, b, -D, m - D], s: [a, b, D - m, D], w: [-W, m - W, a, b], e: [W - m, W, a, b] }[it.wall]; return !S.items.some(o => !defOf(o).wall && !defOf(o).rug && hits(f, area(o))); };
+    for (const clear of def.onFloor ? [true, false] : [false]) for (const n of ['n', 'w', 'e', 's'].filter(wallShown)) for (const y of def.onFloor ? [def.y] : [def.y, 1.5, 1.25, 1.875, 1, 2.125, 0.75]) for (let i = 0; i < 60; i++) {
+      Object.assign(it, { wall: n, y, u: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.125 }); if (fits(it) && (!clear || open())) return true;
+    }
+    return false;
+  }
+  if (def.small) {
+    const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck, liking = o => def.cat ? soft(o) * 2 + (defOf(o).group === 'rest') : def.first ? defOf(o).group === 'store' : 0; // 猫はソファやベッドから、テレビは棚の上から探す
+    for (const p of S.items.filter(o => canHold(o, it) && defOf(o).top < 1 && (def.cat || !soft(o))).sort((a, b) => liking(b) - liking(a)))
+      { it.p = p.id; for (const [x, z] of spots(deckOf(p), 0.0625)) { it.x = x; it.z = z; if (fits(it)) return true; } }
+    delete it.p;
+  }
+  if (def.group === 'store' || HUG.includes(it.t)) { // 大きな家具は、見えている壁ぎわから探す
+    const r0 = it.r;
+    for (const [n, turn] of [['n', 0], ['w', 1], ['e', 3], ['s', 2]]) {
+      if (!wallShown(n)) continue; it.r = turn;
+      for (let i = 0; i < 60; i++) {
+        const u = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.125, far = 9; if (Math.abs(u) > wallLen(n) / 2) break;
+        it.x = n === 'w' ? -far : n === 'e' ? far : u; it.z = n === 'n' ? -far : n === 's' ? far : u; keepIn(it); if (fits(it)) return true;
+      }
+    }
+    it.r = r0;
+  }
+  for (let turn = 0; turn < 2; turn++) { for (const [x, z] of spots([-S.w / 2, S.w / 2, -S.d / 2, S.d / 2], 0.125)) { it.x = x; it.z = z; keepIn(it); if (fits(it)) return true; } it.r = (it.r + 1) % 4; }
+  return false;
+}
+
+// ---------- 操作 ----------
+function commit() {
+  if (!$('toastundo').hidden) $('toast').hidden = true; // 古い「もどす」で別の操作を取り消さないように
+  history = history.slice(0, cursor + 1).slice(-79); history.push(JSON.stringify(S)); cursor = history.length - 1; buttons(); save();
+}
+function travel(step) {
+  if (!history[cursor + step]) return;
+  cursor += step; S = JSON.parse(history[cursor]); rebuild(); drawRoomTab(); buttons(); save();
+}
+function buttons() { $('undo').disabled = cursor <= 0; $('redo').disabled = cursor >= history.length - 1; }
+
+function addItem(t) {
+  const def = CATALOG[t], it = { id: S.next, t, c: firstColor(def, REAL) };
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' });
+  if (!findSpot(it)) return toast(def.wall ? 'かべに空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
+  S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); select(it.id); commit();
+}
+function turnItem(it) {
+  const before = JSON.stringify(S), list = [it, ...kids(it)];
+  list.forEach(k => { const x = k.x - it.x, z = k.z - it.z; k.x = it.x + z; k.z = it.z - x; k.r = (k.r + 1) % 4; });
+  const x0 = it.x, z0 = it.z; keepIn(it); list.slice(1).forEach(k => { k.x += it.x - x0; k.z += it.z - z0; });
+  if (!list.every(fits)) { S = JSON.parse(before); return toast('ここでは回せません。少し動かしてから試してください'); }
+  list.forEach(k => { placeView(k); }); pop(it); setLamps(); showCard(); commit();
+}
+function copyItem(it) {
+  const n = { ...it, id: S.next }; delete n.p;
+  if (!findSpot(n)) return toast('コピーを置ける場所がありません');
+  S.next++; S.items.push(n); buildView(n); pop(n); setLamps(); select(n.id); commit();
+}
+function removeItem(it) {
+  const gone = [it, ...kids(it)];
+  S.items = S.items.filter(i => !gone.includes(i)); gone.forEach(i => { dropView(views.get(i.id)); views.delete(i.id); });
+  S.items.forEach(placeView); select(null); setLamps(); commit();
+  toast(gone.length > 1 ? `${defOf(it).name}と上の小物をしまいました` : `${defOf(it).name}をしまいました`, true);
+}
+function nudge(it, dx, dz) {
+  const def = defOf(it), old = { ...it }, ks = kids(it), step = def.small ? 0.0625 : 0.125;
+  if (def.wall) { it.u += (it.wall === 's' || it.wall === 'w' ? -dx : dx) * step; it.y -= dz * step; }
+  else { // 画面で見た上下左右に合わせる
+    const q = Math.round(cam.az / (Math.PI / 2)), a = q * Math.PI / 2;
+    it.x += Math.round(dx * Math.cos(a) + dz * Math.sin(a)) * step; it.z += Math.round(dz * Math.cos(a) - dx * Math.sin(a)) * step;
+  }
+  keepIn(it); const shift = s => ks.forEach(k => { k.x += (it.x - old.x) * s; k.z += (it.z - old.z) * s; }); shift(1); if (!fitsAll(it)) { shift(-1); Object.assign(it, old); return; }
+  ks.forEach(placeView);
+  placeView(it); setLamps(); showCard(); commit();
+}
+
+let part = 0; // 0:本体 1:もう一つの部分 2:中身 3:写真
+const isScreen = def => !!def.screen;
+function select(id) {
+  if (id !== selected) {
+    part = id && defOf(byId(id)).photo ? 3 : 0; dropArmed = false; const g = id && views.get(id); // 右のほうの物を選んだら、隠れないようにカードを左に出す
+    if (g) $('card').classList.toggle('flip', (g.position.clone().project(camera).x + 1) / 2 * stage.clientWidth > stage.clientWidth - 420);
+  }
+  selected = id; showCard(); if (id) $('hint').hidden = true;
+}
+function showCard() {
+  const it = selected && byId(selected), card = $('card'); card.hidden = !it; mark.visible = !!it; redraw(); if (!it) return;
+  const def = defOf(it);
+  $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = it.lit ? '消す' : 'つける';
+  $('outside').hidden = !def.hole || it.t === 'jshoji'; drawPhotoCard(it);
+  $('kinds').hidden = !REAL || part > 1 || !!def.cat; $('colors').hidden = part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
+  const now = part > 1 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : def.pal;
+  const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真'];
+  $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 2].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
+  if (now.m === 'leaf') $('kinds').hidden = true; // 葉っぱは色だけ選ぶ
+  if (!$('kinds').hidden) $('kinds').innerHTML = Object.entries(KINDS).map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === now.m}"><img src="${kindThumb(k)}" alt="" width="44" height="44" draggable="false"><span>${v.name}</span></button>`).join('');
+  if (part === 2) $('swatches').innerHTML = `<button class="mix" data-c="" aria-pressed="${!it.fc}">もとの色</button>` + Object.entries(MIXES).map(([k, [t]]) => { const p = mixOf(k); return `<button class="mix" data-c="${k}" aria-pressed="${k === it.fc}"><i style="background:linear-gradient(90deg,${[0, 1, 2, 3].map(n => `${p[n]} ${n * 25}% ${n * 25 + 25}%`).join()})"></i>${t}</button>`; }).join('');
+  else $('swatches').innerHTML = pal.slice(0, 9).map(c => `<button style="--c:${c}" data-c="${c}" aria-label="色 ${c}" aria-pressed="${c === now.c}"></button>`).join('');
+  $('anycolor').value = now.c; drawMark(it, fits(it));
+}
+const COLLARS = ['#c4384a', '#2f5f9e', '#e0a92e', '#4f8a5b', '#26242a'];
+function drawCatCard(it) {
+  $('catposes').innerHTML = Object.entries(POSES).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
+  $('catcoats').innerHTML = Object.entries(COATS).map(([k, [n, c]]) => `<button class="chip" data-coat="${k}" aria-pressed="${it.coat === k}"><i style="background:linear-gradient(90deg,${c.map((v, i) => `${v} ${i / c.length * 100}% ${(i + 1) / c.length * 100}%`).join()})"></i>${n}</button>`).join('');
+  $('catcollars').innerHTML = `<button class="mix" data-collar="" aria-pressed="${!it.collar}">なし</button>` + COLLARS.map(c => `<button style="--c:${c}" data-collar="${c}" aria-label="首輪の色 ${c}" aria-pressed="${c === it.collar}"></button>`).join('');
+  $('catneck').hidden = !CATS[it.pose]().neck;
+}
+function changeCat(d) {
+  const it = byId(selected), old = { ...it }; let moved = false;
+  if (d.pose) { // 大きさが変わるので、入らなければ向きを変え、それでもだめなら別の場所へ
+    it.pose = d.pose; const at = { x: it.x, z: it.z, r: it.r, p: it.p }, tries = [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it)) return false; keepIn(it); return fits(it); });
+    if (!tries) { Object.assign(it, at); if (!it.p) delete it.p; moved = findSpot(it); if (!moved) { for (const k in it) delete it[k]; Object.assign(it, old); return toast('このポーズで置ける場所がありません'); } }
+    if (!it.p) delete it.p;
+  } else if (d.coat) it.coat = d.coat; else if (d.collar) it.collar = d.collar; else delete it.collar;
+  buildView(it); if (d.pose) pop(it); showCard(); commit(); if (moved) toast('ここには入らないので、別の場所へ移りました', true);
+}
+function drawMark(it, ok) {
+  const def = defOf(it), g = views.get(it.id);
+  mark.material.color.set(ok ? '#ffffff' : '#ff2d3f'); mark.material.opacity = ok ? 0.4 : 0.6;
+  mark.position.copy(g.position); mark.rotation.set(0, g.rotation.y, 0);
+  if (def.wall) mark.scale.set(def.w + 0.08, def.h + 0.08, 1);
+  else { mark.rotation.set(-Math.PI / 2, 0, 0); const [w, d] = size(it); mark.scale.set(w + 0.08, d + 0.08, 1); mark.position.y += 0.012; }
+  mark.material.depthTest = !!ok; redraw();
+}
+function recolor(c, done) { const it = byId(selected); if (!it) return; if (c) it[['c', 'c2', 'fc'][part]] = c; else delete it.fc; buildView(it); setLamps(); if (done) { showCard(); commit(); } }
+
+function setKind(m) {
+  const it = byId(selected), was = partOf(defOf(it), it, part), c = KINDS[was.m]?.pal.includes(was.c) || was.c === defOf(it).rc ? KINDS[m].pal[0] : was.c; // 自分で選んだ色は残す
+  if (m === was.m) return; it[part ? 'm2' : 'm'] = m; it[part ? 'c2' : 'c'] = c; buildView(it); setLamps(); showCard(); commit();
+}
+
+// ---------- プレビュー ----------
+// 棚やカードを隠して、部屋だけを眺める。家具は動かせず、少し触らずにいるとボタンも消える
+let viewing = false, idleTimer;
+function wake() { clearTimeout(idleTimer); document.body.classList.remove('idle'); if (viewing) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500); }
+function setViewing(on) {
+  viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on);
+  $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'default'; wake(); layout();
+}
+$('preview').onclick = () => setViewing(!viewing);
+for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
+
+// ---------- マウス・タッチ ----------
+const cam = { az: 0.72, el: 0.6, zoom: 1 }, goal = { ...cam };
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), pointers = new Map(), plane = new THREE.Plane(), spot = new THREE.Vector3();
+let drag = null, pinch = 0;
+
+function aim(e) { const b = canvas.getBoundingClientRect(); ptr.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2); ray.setFromCamera(ptr, camera); }
+function pick() {
+  for (const h of ray.intersectObjects(furniture.children, true)) {
+    let o = h.object; while (o && !o.userData.id) o = o.parent;
+    if (o && o.visible) return { it: byId(o.userData.id), point: h.point };
+  }
+}
+const onPlane = (nx, ny, nz, c) => { plane.normal.set(nx, ny, nz); plane.constant = -c; return ray.ray.intersectPlane(plane, spot); };
+
+function dragItem(it) {
+  const def = defOf(it);
+  if (def.wall) {
+    let best = null;
+    for (const n of ['n', 's', 'w', 'e'].filter(wallShown)) {
+      const alongX = n === 'n' || n === 's', c = { n: -S.d / 2, s: S.d / 2, w: -S.w / 2, e: S.w / 2 }[n];
+      const p = alongX ? onPlane(0, 0, 1, c) : onPlane(1, 0, 0, c); if (!p) continue;
+      const u = alongX ? p.x : p.z, L = wallLen(n) / 2, off = Math.max(0, Math.abs(u) - L) + Math.max(0, -p.y, p.y - WALL_H);
+      if (!best || off < best.off) best = { off, n, u, y: p.y };
+    }
+    if (!best) return;
+    it.wall = best.n; it.u = snap(best.u - (best.n === drag.from.wall ? drag.dx : 0), 0.125); it.y = snap(best.y - drag.dy, 0.125); keepIn(it);
+  } else if (def.small) {
+    let best = null;
+    for (const p of S.items) {
+      if (!canHold(p, it)) continue;
+      const h = onPlane(0, 1, 0, defOf(p).top); if (!h || !inside(h.x, h.z, deckOf(p))) continue;
+      const far = h.distanceTo(camera.position); if (!best || far < best.far) best = { far, p: p.id, x: h.x, z: h.z };
+    }
+    if (best) it.p = best.p; else { delete it.p; const h = onPlane(0, 1, 0, 0); if (!h) return; best = { x: h.x, z: h.z }; }
+    it.x = snap(best.x, 0.0625); it.z = snap(best.z, 0.0625); keepIn(it);
+  } else {
+    const h = onPlane(0, 1, 0, drag.y); if (!h) return;
+    const x0 = it.x, z0 = it.z; it.x = snap(h.x - drag.dx, 0.125); it.z = snap(h.z - drag.dz, 0.125); keepIn(it);
+    kids(it).forEach(k => { k.x += it.x - x0; k.z += it.z - z0; placeView(k); });
+  }
+  placeView(it); drawMark(it, fitsAll(it)); setLamps();
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.button > 0 && e.button !== 2) return;
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = null; const [a, b] = [...pointers.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); return; }
+  if (pointers.size > 2) return;
+  aim(e); const hit = e.button === 0 && !viewing && pick();
+  drag = { x: e.clientX, y0: e.clientY, moved: false };
+  if (hit) {
+    const { it, point } = hit, g = views.get(it.id).position;
+    Object.assign(drag, { it, before: JSON.stringify(S), from: { ...it }, y: point.y, dx: it.wall ? (it.wall === 'n' || it.wall === 's' ? point.x - g.x : point.z - g.z) : point.x - g.x, dz: point.z - g.z, dy: point.y - g.y });
+    select(it.id);
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  const last = pointers.get(e.pointerId);
+  if (!last) { if (e.pointerType === 'mouse' && !viewing) { aim(e); canvas.style.cursor = pick() ? 'grab' : 'default'; } return; }
+  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) goal.zoom = clamp(goal.zoom * pinch / d, 0.4, 1.6); pinch = d; return redraw(); }
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y0) < 5) return;
+  drag.moved = true; canvas.style.cursor = 'grabbing';
+  if (drag.it) { aim(e); dragItem(drag.it); }
+  else { goal.az = cam.az -= (e.clientX - last[0]) * 0.008; goal.el = cam.el = clamp(cam.el + (e.clientY - last[1]) * 0.006, 0.15, 1.45); redraw(); }
+});
+function cancelDrag() { S = JSON.parse(drag.before); S.items.forEach(placeView); setLamps(); showCard(); }
+function release(e) {
+  if (!pointers.delete(e.pointerId)) return; pinch = 0; canvas.style.cursor = 'default';
+  const d = drag; if (!d || pointers.size) return;
+  if (d.it && d.moved) {
+    if (e.type === 'pointercancel') cancelDrag();
+    else if (fitsAll(d.it)) { showCard(); if (JSON.stringify(S) !== d.before) commit(); }
+    else { cancelDrag(); toast('ほかの物とぶつかるので、元の場所に戻しました'); }
+  } else if (!d.it && !d.moved) select(null);
+  drag = null;
+}
+canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('wheel', e => { e.preventDefault(); goal.zoom = clamp(goal.zoom * Math.exp(e.deltaY * 0.001), 0.4, 1.6); redraw(); }, { passive: false });
+
+addEventListener('keydown', e => {
+  if (e.target.matches('input') || e.altKey || drag) return;
+  const it = selected && byId(selected), k = e.key.toLowerCase();
+  if (viewing) { if (k === 'q' || k === 'arrowleft') orbit(-1); if (k === 'e' || k === 'arrowright') orbit(1); if (k === 'escape') setViewing(false); return; }
+  if (e.ctrlKey || e.metaKey) { if (k === 'z') { e.preventDefault(); travel(e.shiftKey ? 1 : -1); } if (k === 'y') { e.preventDefault(); travel(1); } return; }
+  if (k === 'q') orbit(-1); if (k === 'e') orbit(1);
+  if (!it) return;
+  if (k === 'r' && !defOf(it).wall) turnItem(it);
+  if (k === 'd') copyItem(it);
+  if (k === 'delete' || k === 'backspace') { e.preventDefault(); removeItem(it); }
+  if (k === 'escape') select(null);
+  const arrow = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (arrow && !e.target.closest('#shelf')) { e.preventDefault(); nudge(it, ...arrow); }
+});
+function orbit(dir) { goal.az = (Math.round((goal.az - 0.72) / (Math.PI / 2)) + dir) * Math.PI / 2 + 0.72; if (CALM) cam.az = goal.az; redraw(); }
+
+// ---------- 下の棚(カタログ)と部屋の設定 ----------
+let thumbGL, thumbScene, thumbCam, thumbSun, thumbHemi; const thumbs = {};
+function thumbLook() { if (thumbGL) { thumbScene.environment = REAL ? thumbScene.userData.env || (thumbScene.userData.env = studio(thumbGL)) : null; thumbSun.intensity = REAL ? 2 : 2.1; thumbHemi.intensity = REAL ? 0.5 : 1.7; } }
+function shoot(key, fill, dir, tight) {
+  if (thumbs[key]) return thumbs[key];
+  if (!thumbGL) {
+    thumbGL = new THREE.WebGLRenderer({ antialias: true, alpha: true }); thumbGL.setSize(176, 176, false);
+    thumbScene = new THREE.Scene(); thumbCam = new THREE.PerspectiveCamera(22, 1, 0.1, 50);
+    thumbSun = new THREE.DirectionalLight('#fff', 2.1); thumbSun.position.set(3, 5, 4); thumbHemi = new THREE.HemisphereLight('#fff', '#d8c7c0', 1.7); thumbScene.add(thumbSun, thumbHemi); thumbLook();
+  }
+  const g = new THREE.Group(), keep = envPower; fill(g); thumbScene.add(g); if (REAL) setEnvPower(0.62);
+  const ball = new THREE.Box3().setFromObject(g).getBoundingSphere(new THREE.Sphere()), r = ball.radius / Math.sin(0.19) * tight;
+  thumbCam.position.set(...dir).setLength(r).add(ball.center); thumbCam.lookAt(ball.center);
+  thumbGL.render(thumbScene, thumbCam); thumbScene.remove(g); if (REAL) setEnvPower(keep);
+  return thumbs[key] = thumbGL.domElement.toDataURL();
+}
+function thumb(t) {
+  const def = CATALOG[t];
+  return shoot(look + t, g => def.build(kitFor(g, def, { lit: !!def.light })), def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
+}
+const kindThumb = k => shoot('kind' + k, g => new Kit(g).ball(0.12, 0, 0, 0, { m: k, c: KINDS[k].pal[0] }), [0.4, 0.5, 1], 0.6);
+let tab = 'rest', taste = 'all', pumping = false;
+// 一覧の画像は、1コマに少しずつ作る(家具が増えても画面が止まらないように)
+function pump() {
+  const t0 = performance.now(); let img; pumping = false;
+  while ((img = document.querySelector('#goods img[data-thumb]'))) { if (performance.now() - t0 > 10) { pumping = true; requestAnimationFrame(pump); return; } img.src = thumb(img.dataset.thumb); img.removeAttribute('data-thumb'); }
+}
+function openTab(id) {
+  tab = id; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
+  $('goods').hidden = id === 'room' || id === 'plans'; $('tastes').hidden = $('goods').hidden || id === 'season'; $('goods').classList.toggle('tall', id === 'season'); $('roomset').hidden = id !== 'room'; $('plans').hidden = $('plankinds').hidden = id !== 'plans';
+  if (id === 'plans') return drawPlans();
+  if (id === 'room') return drawRoomTab();
+const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || (d.taste || 'basic') === taste)).sort((a, b) => !!b[1].first - !!a[1].first || (REAL ? !!b[1].taste - !!a[1].taste : !!a[1].taste - !!b[1].taste));
+  $('goods').innerHTML = list.map(([t, d]) => `<button data-add="${t}"><img ${thumbs[look + t] ? `src="${thumbs[look + t]}"` : `data-thumb="${t}"`} alt="" width="88" height="88" draggable="false"><span>${d.name}</span></button>`).join('');
+  document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
+  $('goods').scrollLeft = 0;
+}
+function drawRoomTab() {
+  $('wnum').textContent = S.w.toFixed(1) + ' m'; $('dnum').textContent = S.d.toFixed(1) + ' m';
+  $('papers').innerHTML = (REAL ? REAL_WALLS : WALLPAPERS).map(([k, n]) => `<button class="chip" data-paper="${k}" aria-pressed="${S.paper === k}">${n}</button>`).join('');
+  $('views').innerHTML = VIEWS.map(([k, n]) => `<button class="chip" data-view="${k}" aria-pressed="${S.view === k}">${n}</button>`).join('');
+  $('floors').innerHTML = (REAL ? REAL_FLOORS : FLOORS).map(([k, n]) => `<button class="chip" data-floor="${k}" aria-pressed="${S.floor === k}">${n}</button>`).join('');
+  $('wallcs').innerHTML = (REAL ? REAL_WALL_COLORS : WALL_COLORS).map(c => `<button style="--c:${c}" data-wallc="${c}" aria-label="壁の色 ${c}" aria-pressed="${S.wallc === c}"></button>`).join('');
+  $('wallany').value = S.wallc; $('floorcolors').hidden = !REAL; $('bring').textContent = REAL ? '「かわいい」の家具を持ってくる' : '「リアル」の家具を持ってくる';
+  if (REAL) { $('floorcs').innerHTML = REAL_FLOOR_COLORS.map(c => `<button style="--c:${c}" data-floorc="${c}" aria-label="床の色 ${c}" aria-pressed="${S.floorc === c}"></button>`).join(''); $('floorany').value = S.floorc; }
+}
+function resize(key, by) {
+  const before = JSON.stringify(S), v = clamp(S[key] + by, 3, 7); if (v === S[key]) return;
+  S[key] = v;
+  const roots = S.items.filter(i => !i.p);
+  roots.forEach(it => { const x = it.x, z = it.z; keepIn(it); kids(it).forEach(k => { k.x += it.x - x; k.z += it.z - z; }); });
+  if (!S.items.every(fits)) { S = JSON.parse(before); return toast('家具がぶつかるので、これ以上せまくできません'); }
+  rebuild(); drawRoomTab(); commit();
+}
+$('tabs').innerHTML = [['plans', 'レイアウト'], ...GROUPS, ['room', '部屋']].map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('');
+$('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['country', 'カントリー'], ['japan', '和風'], ['retro', 'レトロ'], ['basic', 'ベーシック']].map(([k, n]) => `<button data-taste="${k}">${n}</button>`).join('');
+$('tastes').onclick = e => { const b = e.target.closest('button'); if (b) { taste = b.dataset.taste; openTab(tab); } };
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.tab); };
+$('goods').onclick = e => { const b = e.target.closest('button'); if (b) addItem(b.dataset.add); };
+$('goods').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('goods').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+$('roomset').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.size) return resize(d.size, +d.by);
+  if (d.reset) {
+    const time = S.time, other = rooms[REAL ? 'toy' : 'real'];
+    S = clean(d.reset === 'bring' ? { ...S, w: other.w, d: other.d, items: other.items } : { ...S, items: [] }, look); S.time = time; selected = null; rebuild(); drawRoomTab(); commit(); return toast({ empty: '家具を全部しまいました', bring: '家具と広さを写してきました' }[d.reset], true);
+  }
+  if (d.view) S.view = d.view; else if (d.paper) { S.paper = d.paper; if (REAL) S.wallc = REAL_WALLS.find(e => e[0] === d.paper)[2]; } else if (d.floor) { S.floor = d.floor; if (REAL) S.floorc = REAL_FLOORS.find(e => e[0] === d.floor)[2]; } else if (d.floorc) S.floorc = d.floorc; else if (d.wallc) S.wallc = d.wallc; else return;
+  buildRoom(); if (d.view) { setTime(); if (!S.items.some(i => defOf(i).hole)) toast('窓を置くと、外の景色が見えます'); } drawRoomTab(); commit();
+};
+$('wallany').oninput = e => { S.wallc = e.target.value; buildRoom(); };
+$('floorany').oninput = e => { S.floorc = e.target.value; buildRoom(); };
+$('floorany').onchange = $('wallany').onchange = () => { drawRoomTab(); commit(); };
+$('times').innerHTML = Object.entries(TIMES).map(([k, t]) => `<button data-time="${k}">${t.name}</button>`).join('');
+$('times').onclick = e => { const b = e.target.closest('button'); if (b) { S.time = b.dataset.time; setTime(); commit(); } };
+$('looks').onclick = e => { const b = e.target.closest('button'); if (b) setLook(b.dataset.look); };
+$('parts').onclick = e => { const b = e.target.closest('button'); if (b) { part = +b.dataset.part; showCard(); } };
+$('kinds').onclick = e => { const b = e.target.closest('button'); if (b) { const x = $('kinds').scrollLeft; setKind(b.dataset.kind); $('kinds').scrollLeft = x; } };
+$('catcard').onclick = e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-pressed') !== 'true') changeCat(b.dataset); };
+$('undo').onclick = () => travel(-1); $('redo').onclick = () => travel(1);
+$('left').onclick = () => orbit(-1); $('right').onclick = () => orbit(1);
+$('turn').onclick = () => turnItem(byId(selected)); $('copy').onclick = () => copyItem(byId(selected)); $('del').onclick = () => removeItem(byId(selected));
+$('outside').onclick = () => { select(null); openTab('room'); document.querySelector('[data-tab=room]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('roomset').scrollTop = 0; $('views').querySelector('[aria-pressed=true]')?.focus(); };
+$('lamp').onclick = () => { const it = byId(selected); it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
+$('swatches').onclick = e => { const b = e.target.closest('button'); if (b) recolor(b.dataset.c, true); };
+$('anycolor').oninput = e => recolor(e.target.value); $('anycolor').onchange = e => recolor(e.target.value, true);
+
+// ---------- レイアウト(自分で保存した部屋と、テンプレート) ----------
+// 保存した部屋は { id, name, at, look, room, pic }。このブラウザと、claude.ai の自分専用の場所に1つずつ入れる
+const PLANKEY = 'my-room-layouts-v1', PLANMAX = 40, esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let plans = [], unsent = [], dropped = [], planKind = 'mine', planArmed = '', naming = '', shelfDB = null, sending = false;
+const ready = [...[['modern', '木もれびの寝室'], ['country', '山のコテージ'], ['japan', '桜の和室'], ['retro', '夕焼けの喫茶店']].map(([k, n]) => ({ id: k, taste: k, name: n, room: SAMPLES[k] })), { id: 'toy', taste: 'toy', name: 'はじめの部屋', room: SAMPLE }, ...PLANS.map(p => ({ id: p[0], taste: p[1], name: p[2], room: planRoom(p) }))];
+function cleanPlan(v) {
+  if (!v || typeof v.id !== 'string' || !/^[\w-]{1,40}$/.test(v.id)) return null;
+  const lk = v.look === 'toy' ? 'toy' : 'real', room = clean(v.room, lk); if (!room) return null;
+  return { id: v.id, name: String(v.name || 'レイアウト').slice(0, 24), at: +v.at || 0, look: lk, room, pic: typeof v.pic === 'string' && v.pic.length < 80000 && /^data:image\/(jpeg|png);base64,[\w+/=]+$/.test(v.pic) ? v.pic : '' };
+}
+const sortPlans = () => plans.sort((a, b) => b.at - a.at);
+function loadPlans() {
+  try { const j = JSON.parse(localStorage.getItem(PLANKEY)), ids = l => (Array.isArray(l) ? l : []).filter(i => typeof i === 'string'); if (j) { plans = (Array.isArray(j.list) ? j.list : []).map(cleanPlan).filter(Boolean); unsent = ids(j.unsent); dropped = ids(j.dropped); sortPlans(); } } catch {}
+}
+function keepPlans() { try { localStorage.setItem(PLANKEY, JSON.stringify({ list: plans, unsent, dropped })); return true; } catch { return !!shelfDB; } }
+function savePlan(p) { plans = [p, ...plans.filter(o => o.id !== p.id)]; sortPlans(); unsent = [...new Set([...unsent, p.id])]; dropped = dropped.filter(i => i !== p.id); const ok = keepPlans(); drawPlans(); sendPlans(); return ok; }
+function dropPlan(id) { plans = plans.filter(o => o.id !== id); unsent = unsent.filter(i => i !== id); dropped = [...new Set([...dropped, id])]; keepPlans(); drawPlans(); sendPlans(); }
+async function sendPlans() {
+  if (!shelfDB || sending) return; sending = true;
+  try {
+    while (unsent.length || dropped.length) {
+      if (dropped.length) { const id = dropped[0]; await shelfDB.doc('layout-' + id).delete(); dropped = dropped.filter(i => i !== id); }
+      else { const id = unsent[0], p = plans.find(o => o.id === id); if (p) await shelfDB.doc('layout-' + id).set({ kind: 'layout', at: p.at, json: JSON.stringify(p) }); if (plans.find(o => o.id === id) === p) unsent = unsent.filter(i => i !== id); }
+      keepPlans();
+    }
+  } catch (err) { console.warn('レイアウトを保存先に書けませんでした', err); } // 残りは次に保存したときか、次に開いたときに送る
+  sending = false;
+}
+function watchPlans(col) {
+  shelfDB = col;
+  col.where('kind', '==', 'layout').onSnapshot(snap => {
+    if (snap.metadata?.fromCache) return;
+    const far = snap.docs.map(d => { try { return cleanPlan(JSON.parse(d.data().json)); } catch { return null; } }).filter(p => p && !dropped.includes(p.id) && !unsent.includes(p.id));
+    plans = [...plans.filter(p => unsent.includes(p.id)), ...far]; sortPlans(); keepPlans(); if (tab === 'plans' && !naming) drawPlans();
+  }, err => console.warn('保存したレイアウトを読めませんでした', err));
+  sendPlans();
+}
+// 今の部屋の小さな絵。いつも同じ角度で、選んだ印は写さない
+function snapRoom(turn = Math.round((goal.az - 0.72) / (Math.PI / 2))) {
+  const was = { ...cam }, marked = mark.visible; anims.forEach((_, id) => views.get(id)?.scale.setScalar(1)); anims.clear();
+  mark.visible = false; Object.assign(cam, { az: 0.72 + turn * Math.PI / 2, el: 0.6, zoom: 0.9 }); setCanvas(480, 320, 1);
+  if (REAL && holesNow !== holeList()) buildRoom(); if (selected) { const id = selected; selected = null; drawNow(); selected = id; } else drawNow(); if (REAL) for (let i = 0; i < 48; i++) drawReal(false);
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 300; c.height = 200; x.fillStyle = timeNow().bg; x.fillRect(0, 0, 300, 200); x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, 300, 200);
+  Object.assign(cam, was); mark.visible = marked; layout(); return c.toDataURL('image/jpeg', 0.8);
+}
+const copyOf = o => JSON.parse(JSON.stringify(o));
+function keepRoom() {
+  if (plans.length >= PLANMAX) return toast(`保存できるのは${PLANMAX}個までです。使わないレイアウトを消してください`);
+  if (!S.items.length) return toast('家具がまだありません。何か置いてから保存してください');
+  let n = plans.length + 1; while (plans.some(p => p.name === 'レイアウト' + n)) n++;
+  const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'レイアウト' + n, at: Date.now(), look, room: copyOf(S), pic: snapRoom() };
+  planKind = 'mine'; const ok = savePlan(p); $('plans').scrollLeft = 0; toast(ok ? `「${p.name}」として保存しました` : 'この画面では保存できません');
+}
+function useRoom(room, lk, name) {
+  if (lk !== look) setLook(lk); S = clean(copyOf(room), lk); selected = null; rebuild(); commit(); toast(`「${name}」にしました`, true);
+}
+function drawPlans() {
+  if (tab !== 'plans') return;
+  $('plankinds').innerHTML = [['mine', '保存した部屋'], ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['japan', '和風'], ['retro', 'レトロ']] : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
+  if (planKind !== 'mine') { $('plans').innerHTML = ready.filter(p => p.taste === planKind).map(p => `<div class="plan"><button class="go" data-ready="${p.id}"><img src="plans/${p.id}.jpg" alt="" width="128" height="85" draggable="false"><span>${p.name}</span></button></div>`).join(''); return; }
+  const x = $('plans').scrollLeft;
+  $('plans').innerHTML = `<div class="plan"><button class="go new" data-keep><b aria-hidden="true">＋</b><span>いまの部屋を保存</span></button></div>` + plans.map(p => `<div class="plan">${p.id === naming ? `<div class="go">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85">` : '<i></i>'}<input id="planname" maxlength="24" aria-label="レイアウトの名前" value="${esc(p.name)}"></div>` : `<button class="go" data-load="${p.id}">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85" draggable="false">` : '<i></i>'}<span>${esc(p.name)}</span></button>`}
+    <div class="acts">${[['over', '上書き', '上書きする'], ['name', '名前', '決定'], ['drop', '消す', '本当に消す']].filter(([k]) => !planArmed.endsWith(':' + p.id) || planArmed === k + ':' + p.id).filter(([k]) => p.id !== naming || k === 'name').map(([k, a, b]) => `<button data-act="${k}" data-id="${p.id}">${planArmed === k + ':' + p.id || p.id === naming ? b : a}</button>`).join('')}${planArmed.endsWith(':' + p.id) ? `<button data-act="stop" data-id="${p.id}">やめる</button>` : ''}</div></div>`).join('');
+  $('plans').scrollLeft = x;
+}
+function endNaming(ok) {
+  if (!naming) return; const p = plans.find(o => o.id === naming), name = $('planname')?.value.trim(); naming = '';
+  if (ok && p && name && name !== p.name) savePlan({ ...p, name }); else drawPlans();
+}
+$('plankinds').onclick = e => { const b = e.target.closest('button'); if (b) { planKind = b.dataset.kind; planArmed = naming = ''; drawPlans(); $('plans').scrollLeft = 0; } };
+$('plans').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset, p = plans.find(o => o.id === (d.load || d.id));
+  if ('keep' in d) { planArmed = ''; return keepRoom(); }
+  if (d.ready) { const r = ready.find(o => o.id === d.ready); return useRoom(r.room, r.taste === 'toy' ? 'toy' : 'real', r.name); }
+  if (!p) return; if (d.load) { planArmed = ''; return useRoom(p.room, p.look, p.name); }
+  if (d.act === 'name') { if (naming === p.id) return endNaming(true); planArmed = ''; naming = p.id; drawPlans(); return $('planname').select(); }
+  if (d.act === 'stop') { planArmed = ''; return drawPlans(); }
+  if (planArmed !== d.act + ':' + p.id) { planArmed = d.act + ':' + p.id; return drawPlans(); }
+  planArmed = '';
+  if (d.act === 'over') { savePlan({ ...p, look, room: copyOf(S), pic: snapRoom() }); toast(`「${p.name}」を今の部屋で上書きしました`, () => savePlan(p)); }
+  else { dropPlan(p.id); toast(`「${p.name}」を消しました`, () => savePlan(p)); }
+};
+$('plans').addEventListener('keydown', e => { if (e.target.id !== 'planname' || e.isComposing) return; if (e.key === 'Enter') endNaming(true); if (e.key === 'Escape') endNaming(false); });
+$('plans').addEventListener('focusout', e => { if (e.target.id === 'planname' && !e.relatedTarget?.dataset?.act) endNaming(true); });
+$('plans').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('plans').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+
+// ---------- 写真 ----------
+// 写真は小さくしてから、claude.ai のこのゲーム専用の置き場所(なければこのブラウザの中)に入れ、家具には番号だけを持たせる
+const photos = {}; let assets = null, photoBusy = false, dropArmed = false;
+const assetsReady = Promise.resolve(window.claude?.use?.('assets')).then(a => { assets = a || null; }).catch(() => {});
+async function local(mode, work) {
+  const db = await new Promise((ok, no) => { const r = indexedDB.open('my-room-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return new Promise((ok, no) => { const t = db.transaction('photos', mode), q = work(t.objectStore('photos')); t.oncomplete = () => { db.close(); ok(q.result); }; t.onabort = t.onerror = () => { db.close(); no(t.error); }; });
+}
+async function openImage(url) {
+  const img = new Image(); img.src = url; await img.decode();
+  const x = document.createElement('canvas').getContext('2d'); x.drawImage(img, 0, 0, 1, 1); x.getImageData(0, 0, 1, 1); return img; // 3Dに貼れない画像なら、ここで分かる
+}
+function getPhoto(id) {
+  if (photos[id]) return photos[id]; const p = photos[id] = { state: 'load' };
+  (async () => {
+    try {
+      if (id.startsWith('l:')) { const b = await local('readonly', s => s.get(id)); if (!b) throw new Error('この端末にない写真'); p.url = URL.createObjectURL(b); p.img = await openImage(p.url); }
+      else { p.url = '/_blob/' + id; try { p.img = await openImage(p.url); } catch { const r = await fetch(p.url); if (!r.ok) throw new Error('写真が見つからない'); p.img = await openImage(p.url = URL.createObjectURL(await r.blob())); } }
+      p.state = 'ok';
+    } catch (err) { p.state = 'bad'; console.warn('写真を読み込めませんでした', err); }
+    S.items.forEach(i => { if (i.ph === id) buildView(i); }); setLamps(); if (selected) showCard();
+  })();
+  return p;
+}
+async function shrink(file) {
+  const b = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); b.close();
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.88)); if (!blob) throw new Error('変換できない'); return { img: c, blob };
+}
+async function keep(blob) {
+  if (!assets) await Promise.race([assetsReady, new Promise(ok => setTimeout(ok, 15000))]);
+  if (assets) try { return (await assets.upload(blob)).id; } catch (err) {
+    if (err?.code === 'store_unavailable') { await new Promise(ok => setTimeout(ok, 1200)); return (await assets.upload(blob)).id; }
+    if (!['capability_disabled', 'not_granted', 'capability_removed'].includes(err?.code)) throw err; assets = null;
+  }
+  const id = 'l:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); await local('readwrite', s => s.put(blob, id)); return id;
+}
+async function addPhoto(file, id = selected) {
+  const lk = look, t = byId(id)?.t; if (!file || photoBusy || !t || !CATALOG[t].photo) return;
+  if (album.length >= ALBUM) return toast(`写真は${ALBUM}枚までです。使わない写真をアルバムから消してください`);
+  let pic; photoBusy = true; drawPhotoCard(byId(selected)); toast('写真を入れています…'); clearTimeout(toastTimer);
+  try {
+    try { pic = await shrink(file); } catch { return toast('この画像は開けませんでした。JPEGかPNGの写真で試してください'); }
+    let ph; try { ph = await keep(pic.blob); } catch (err) {
+      console.warn('写真を保存できませんでした', err);
+      return toast(err?.code === 'quota_or_state' ? 'これ以上写真を保存できません。使わない写真をアルバムから消してください' : err?.code === 'unsupported_type' ? err.message : '写真を保存できませんでした。少し待ってから、もう一度試してください');
+    }
+    photos[ph] = { img: pic.img, url: URL.createObjectURL(pic.blob), state: 'ok' }; album = [ph, ...album];
+    const it = look === lk && byId(id); if (it && it.t === t) usePhoto(it, ph); else save();
+    toast(ph.startsWith('l:') ? '写真を入れました。この写真は、このブラウザの中にだけ保存されます' : '写真を入れました');
+  } finally { photoBusy = false; drawPhotoCard(selected && byId(selected)); }
+}
+function usePhoto(it, ph) { if (ph) { it.ph = ph; if (defOf(it).light) it.lit = true; } else delete it.ph; delete it.fit; delete it.pos; buildView(it); setLamps(); showCard(); commit(); }
+async function forgetPhoto(ph) {
+  if (photoBusy) return; photoBusy = true;
+  try { if (ph.startsWith('l:')) await local('readwrite', s => s.delete(ph)); else { await assetsReady; if (!assets) throw new Error('置き場所につながらない'); await assets.delete(ph); } }
+  catch (err) { console.warn('写真を消せませんでした', err); return toast('写真を消せませんでした。少し待ってから、もう一度試してください'); } finally { photoBusy = false; }
+  if (photos[ph]?.url?.startsWith('blob:')) URL.revokeObjectURL(photos[ph].url); photos[ph] = { state: 'bad' }; album = album.filter(a => a !== ph);
+  for (const room of new Set([S, ...Object.values(rooms)])) for (const i of room.items) if (i.ph === ph) { delete i.ph; delete i.fit; delete i.pos; if (room === S) buildView(i); }
+  setLamps(); showCard(); commit(); toast('写真を消しました');
+}
+function drawPhotoCard(it) {
+  const def = it && defOf(it), box = $('photo'); box.hidden = !def?.photo || part !== 3; if (box.hidden) return;
+  const p = it.ph && getPhoto(it.ph), on = p?.state === 'ok', screen = isScreen(def);
+  $('pick').disabled = photoBusy; $('pick').textContent = it.ph ? '別の写真' : '写真を入れる'; $('unpick').hidden = !it.ph; $('unpick').textContent = screen ? 'もとの画面' : 'もとの絵';
+  $('fit').hidden = !on; $('fit').textContent = it.fit ? '枠いっぱいに' : '全体を見せる'; $('poswrap').hidden = !on || !!it.fit; $('pos').value = Math.round((it.pos ?? 0.5) * 100);
+  $('photonote').hidden = !it.ph || on; $('photonote').textContent = p?.state === 'load' ? '写真を読み込んでいます…' : 'この写真は見つかりません。消したか、別の端末にだけ保存された写真です';
+  const list = album.filter(a => getPhoto(a).state !== 'bad'); $('albumrow').hidden = !list.length;
+  $('album').innerHTML = list.map((a, n) => `<button data-ph="${a}" aria-label="アルバムの写真 ${n + 1}" aria-pressed="${a === it.ph}">${photos[a].url ? `<img src="${photos[a].url}" alt="" draggable="false">` : ''}</button>`).join('');
+  $('forget').hidden = !on; $('forget').textContent = dropArmed ? '本当に消す' : '写真を消す';
+}
+$('pick').onclick = () => { $('file').value = ''; $('file').click(); };
+$('file').onchange = () => addPhoto($('file').files[0]);
+$('unpick').onclick = () => usePhoto(byId(selected), null);
+$('fit').onclick = () => { const it = byId(selected); if (it.fit) delete it.fit; else it.fit = 1; buildView(it); showCard(); commit(); };
+$('pos').oninput = () => { const it = byId(selected); if (it) { it.pos = $('pos').value / 100; buildView(it); redraw(); } };
+$('pos').onchange = () => { if (byId(selected)) commit(); };
+$('album').onclick = e => { const b = e.target.closest('button'), it = byId(selected); if (b && it && b.dataset.ph !== it.ph) { const x = $('album').scrollLeft; dropArmed = false; usePhoto(it, b.dataset.ph); $('album').scrollLeft = x; } };
+$('forget').onclick = () => { const it = byId(selected); if (!dropArmed) { dropArmed = true; toast('アルバムと両方の部屋から消えます。もとに戻せません。よければ、もう一度押してください'); return drawPhotoCard(it); } dropArmed = false; forgetPhoto(it.ph); };
+// 写真ファイルを、絵や画面の上に直接落としてもよい
+addEventListener('dragover', e => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
+addEventListener('drop', e => {
+  const file = e.dataTransfer?.files[0]; if (!file) return; e.preventDefault(); if (viewing) return; let it = selected && byId(selected);
+  if (e.target === canvas) { aim(e); it = pick()?.it; } if (!it || !defOf(it).photo) return toast('写真は、絵や写真立て、パソコンやテレビの画面の上に落としてください');
+  select(it.id); addPhoto(file, it.id);
+});
+
+let toastTimer;
+let undoing = null; // 部屋の「もどす」以外の取り消し
+function toast(text, undo) {
+  undoing = typeof undo === 'function' ? undo : null;
+  $('toasttext').textContent = text; $('toastundo').hidden = !undo; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 6000 : 3500);
+}
+$('toastundo').onclick = () => { $('toast').hidden = true; undoing ? undoing() : travel(-1); };
+
+// ---------- 保存(このパソコンのブラウザ + claude.ai の自分専用の保存場所) ----------
+let cloud = null, cloudReady = false, cloudTimer, writing = false, localOK = true;
+function save() {
+  savedAt = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify({ at: savedAt, ...pack() })); localOK = true; } catch { localOK = false; }
+  status(); clearTimeout(cloudTimer); cloudTimer = setTimeout(pushCloud, 1200);
+}
+function status() { $('saved').textContent = localOK || cloudReady ? '自動で保存されます' : 'この画面では保存できません'; }
+async function pullCloud() {
+  const snap = await cloud.get();
+  if (snap.metadata?.fromCache) return;
+  if (!cloudReady && snap.exists) {
+    const v = snap.data(); let room = null; try { room = unpack(JSON.parse(v.json)); } catch {}
+    // 初めて開いた端末なら、前に別の場所で保存した部屋を優先する
+    if (room && (!hadSave || v.at > savedAt)) { useRooms(room); history = []; cursor = -1; selected = null; rebuild(); openTab(tab); layout(); commit(); }
+  }
+  cloudReady = true; status();
+}
+async function pushCloud() {
+  if (!cloud || writing) return; writing = true; const at = savedAt;
+  try { if (!cloudReady) await pullCloud(); if (cloudReady) await cloud.set({ at: savedAt, json: JSON.stringify(pack()) }); } catch (err) { console.warn('保存先に書けませんでした', err); }
+  writing = false; if (cloudReady && savedAt !== at) { clearTimeout(cloudTimer); cloudTimer = setTimeout(pushCloud, 1200); }
+}
+async function connect() {
+  if (!window.claude?.use) return;
+  claude.use('desktop').then(async d => {
+    if (!d?.install) return; const st = await d.install.state(); if (st !== 'available') return;
+    $('install').hidden = false; $('install').onclick = () => d.install.request();
+  }).catch(() => {});
+  try {
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); const id = db && user && await user.id(); if (!id) return;
+    cloud = db.doc(`data/users/${id}/room`); watchPlans(db.collection(`data/users/${id}`)); await pullCloud(); if (hadSave && cloudReady) pushCloud();
+  } catch (err) { console.warn('保存先につながりませんでした', err); }
+}
+
+// ---------- 描画 ----------
+let movedAt = 0; patternBusy = () => !!drag || performance.now() - movedAt < 250; patternDone = () => { if (REAL) redraw(); };
+function layout() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  setCanvas(w, h, Math.min(devicePixelRatio, 2, REAL ? Math.sqrt(3.2e6 / (w * h)) : 2));
+}
+function setCanvas(w, h, ratio) {
+  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
+  if (REAL) for (const t of [quickRT, oneRT, sumRT, nextRT]) t.setSize(canvas.width, canvas.height);
+  camera.aspect = w / h; camera.updateProjectionMatrix(); redraw();
+}
+function frame(now) {
+  requestAnimationFrame(frame);
+  for (const k of ['az', 'el', 'zoom']) { const d = goal[k] - cam[k]; if (Math.abs(d) > 0.0005) { cam[k] += d * (CALM ? 1 : 0.16); dirty = true; } }
+  for (const [id, t0] of anims) {
+    const t = Math.min(1, (now - t0) / 260), g = views.get(id); dirty = true;
+    if (g) g.scale.setScalar(t >= 1 ? 1 : Math.max(0.01, 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2)); if (t >= 1) anims.delete(id);
+  }
+  if (!dirty) { if (REAL && layers < LAYERS) drawReal(false); return; } dirty = false; movedAt = now;
+  if (REAL && holesNow !== holeList()) { buildRoom(); dirty = false; }
+  drawNow();
+}
+function drawNow() {
+  const v = Math.tan(camera.fov * Math.PI / 360), across = Math.hypot(S.w, S.d) / 2 + 0.35;
+  const dist = Math.max(across / (v * camera.aspect), (across * 0.62 + 1.25) / v) * cam.zoom + across * 0.1;
+  camera.position.set(Math.sin(cam.az) * Math.cos(cam.el) * dist, Math.sin(cam.el) * dist + 0.7, Math.cos(cam.az) * Math.cos(cam.el) * dist);
+  camera.lookAt(0, 0.7, 0); camera.updateMatrixWorld();
+  for (const n in walls) walls[n].visible = wallShown(n);
+  for (const it of S.items) if (it.wall) views.get(it.id).visible = walls[it.wall].visible;
+  const sel = selected && byId(selected); if (sel?.wall) mark.visible = walls[sel.wall].visible;
+  if (REAL) return drawReal(true);
+  sun.position.copy(sunAt).applyAxisAngle(UP, cam.az - 0.72); // 光は見ている側から当てる
+  renderer.render(scene, camera);
+}
+
+function start(kept) {
+  const k = kept && unpack(kept.rooms ? kept : kept.room), p = load(); useRooms(k && !hadSave ? k : p);
+  loadPlans(); rebuild(); openTab(tab); history = [JSON.stringify(S)]; cursor = 0; buttons(); status();
+  const watchSize = new ResizeObserver(layout); watchSize.observe(stage); layout();
+  $('loading').remove(); requestAnimationFrame(frame); connect();
+  window.claude?.hot?.snapshot?.(pack);
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
+}
