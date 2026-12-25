@@ -50,7 +50,8 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 .round{position:absolute;bottom:16px;width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;z-index:2}
 #left{left:20px}#right{right:20px}
 #whole{position:absolute;bottom:20px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2}
-.near #hint{display:none}
+.near #hint,.bytouch{display:none}
+@media(pointer:coarse){.bytouch{display:inline}.bymouse{display:none}}
 .round svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #hint{position:absolute;left:84px;right:84px;bottom:20px;margin:0;text-align:center;color:var(--on-sky);font-size:15px;pointer-events:none}
 #card{position:absolute;left:50%;bottom:12px;translate:-50%;width:min(480px,calc(100% - 168px));background:var(--paper);border-radius:20px;padding:10px 14px;z-index:3;box-shadow:0 6px 0 rgb(40 10 40/.16)}
@@ -145,7 +146,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   <div id="toast" role="status" hidden><span id="toasttext"></span><button id="toastundo">もどす</button></div>
   <button id="left" class="round" aria-label="部屋を左に回す"><svg viewBox="0 0 24 24"><path d="M4 12a8 5 0 1 0 8-5H6M9 3.5 5.5 7 9 10.500"/></svg></button>
   <button id="right" class="round" aria-label="部屋を右に回す"><svg viewBox="0 0 24 24"><path d="M20 12a8 5 0 1 1-8-5h6M15 3.500 18.500 7 15 10.500"/></svg></button>
-  <p id="hint">家具はドラッグで移動、空いた所をドラッグで回転。2回押した場所はアップになります</p>
+  <p id="hint">家具も部屋も、つかんで動かせます。<span class="bymouse">右ドラッグ</span><span class="bytouch">指2本</span>で回転</p>
   <button id="whole" hidden>全体を見る</button>
   <div id="card" role="group" aria-label="選んだ家具" hidden>
     <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button></header>

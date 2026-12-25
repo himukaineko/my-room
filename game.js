@@ -520,7 +520,7 @@ let viewing = false, idleTimer;
 function wake() { clearTimeout(idleTimer); document.body.classList.remove('idle'); if (viewing) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500); }
 function setViewing(on) {
   viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on);
-  $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'default'; wake(); layout();
+  $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'grab'; wake(); layout();
 }
 $('preview').onclick = () => setViewing(!viewing);
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
@@ -555,7 +555,14 @@ function slide(dx, dy) { // 画面の上で dx, dy だけ部屋をずらす
   const s = 2 * Math.tan(camera.fov * Math.PI / 360) * distOf(goal.zoom) / canvas.clientHeight, a = -dx * s, b = dy * s / Math.max(Math.sin(cam.el), 0.4);
   goal.x += Math.cos(cam.az) * a - Math.sin(cam.az) * b; goal.z += -Math.sin(cam.az) * a - Math.cos(cam.az) * b; keepView();
 }
-const follow = () => { for (const a of ['x', 'y', 'z', 'zoom']) cam[a] = goal[a]; };
+const follow = () => { for (const a of ['x', 'y', 'z', 'zoom']) cam[a] = goal[a]; placeCamera(); };
+// つかんだ場所 p が、いつもマウスや指の下に来るように部屋をずらす。真横に近い向きなど、うまく追えない時は動かした分だけずらす
+function haul(e, last, p) {
+  follow(); aim(e); const h = p && ray.ray.direction.y < -0.2 && camera.position.y - p.y > 0.5 && onPlane(0, 1, 0, p.y);
+  if (h) { goal.x += p.x - h.x; goal.z += p.z - h.z; keepView(); } else slide(e.clientX - last[0], e.clientY - last[1]);
+  follow();
+}
+function turnView(dx, dy) { goal.az = cam.az -= dx * 0.008; goal.el = cam.el = clamp(cam.el + dy * 0.006, 0.15, 1.45); redraw(); }
 function comeClose(p) { Object.assign(goal, { x: p.x, y: p.y, z: p.z, zoom: Math.min(goal.zoom, 0.4) }); keepView(); }
 function seeAll() { Object.assign(goal, HOME, { zoom: 1 }); keepView(); }
 $('whole').onclick = () => { seeAll(); canvas.focus({ preventScroll: true }); };
@@ -592,13 +599,14 @@ function dragItem(it) {
 }
 
 canvas.addEventListener('pointerdown', e => {
-  if (e.button > 0 && e.button !== 2) return;
+  if (e.button > 2) return; if (e.button === 1) e.preventDefault();
   try { canvas.setPointerCapture(e.pointerId); } catch {}
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = tap = null; const [a, b] = [...pointers.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), x, y, p: pointAt({ clientX: x, clientY: y }) }; return; }
+  if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = tap = null; const [a, b] = [...pointers.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; d = Math.hypot(a[0] - b[0], a[1] - b[1]); pinch = { d, x, y, d0: d, x0: x, y0: y, p: pointAt({ clientX: x, clientY: y }) }; return; }
   if (pointers.size > 2) return;
-  aim(e); const hit = e.button === 0 && !viewing && pick();
-  drag = { x: e.clientX, y0: e.clientY, moved: false, slide: e.button === 2 || e.shiftKey && !hit };
+  aim(e); const hit = e.button === 0 && !e.shiftKey && !viewing && pick();
+  drag = { x: e.clientX, y0: e.clientY, moved: false, turn: e.button === 2 };
+  if (!hit && !drag.turn) drag.at = pointAt(e); // 空いた所は部屋をつかむ。右ボタンは回す
   if (hit) {
     const { it, point } = hit, g = views.get(it.id).position;
     Object.assign(drag, { it, before: JSON.stringify(S), from: { ...it }, y: point.y, dx: it.wall ? (it.wall === 'n' || it.wall === 's' ? point.x - g.x : point.z - g.z) : point.x - g.x, dz: point.z - g.z, dy: point.y - g.y });
@@ -607,19 +615,24 @@ canvas.addEventListener('pointerdown', e => {
 });
 canvas.addEventListener('pointermove', e => {
   const last = pointers.get(e.pointerId);
-  if (!last) { if (e.pointerType === 'mouse' && !viewing) { aim(e); canvas.style.cursor = pick() ? 'grab' : 'default'; } return; }
+  if (!last) { if (e.pointerType === 'mouse' && !viewing) { aim(e); canvas.style.cursor = pick() ? 'pointer' : 'grab'; } return; }
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; if (pinch) { zoomBy(pinch.d / d, pinch.p); slide(x - pinch.x, y - pinch.y); follow(); Object.assign(pinch, { d, x, y }); } return; }
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; if (!pinch) return;
+    if (!pinch.mode) { // 指の間を広げたら拡大、2本そろえて動かしたら回す
+      pinch.mode = Math.abs(d - pinch.d0) > 22 ? 'zoom' : Math.hypot(x - pinch.x0, y - pinch.y0) > 14 ? 'turn' : ''; if (pinch.mode) Object.assign(pinch, { d, x, y }); return;
+    }
+    if (pinch.mode === 'turn') { turnView(x - pinch.x, y - pinch.y); Object.assign(pinch, { d, x, y }); return; }
+    { zoomBy(pinch.d / d, pinch.p); slide(x - pinch.x, y - pinch.y); follow(); Object.assign(pinch, { d, x, y }); } return; }
   if (!drag) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y0) < 5) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
   if (drag.it) { aim(e); dragItem(drag.it); }
-  else if (drag.slide) { slide(e.clientX - last[0], e.clientY - last[1]); follow(); }
-  else { goal.az = cam.az -= (e.clientX - last[0]) * 0.008; goal.el = cam.el = clamp(cam.el + (e.clientY - last[1]) * 0.006, 0.15, 1.45); redraw(); }
+  else if (!drag.turn) haul(e, last, drag.at);
+  else turnView(e.clientX - last[0], e.clientY - last[1]);
 });
 function cancelDrag() { S = JSON.parse(drag.before); S.items.forEach(placeView); setLamps(); showCard(); }
 function release(e) {
-  if (!pointers.delete(e.pointerId)) return; pinch = null; canvas.style.cursor = 'default';
+  if (!pointers.delete(e.pointerId)) return; pinch = null; canvas.style.cursor = 'grab';
   const d = drag; if (!d || pointers.size) return;
   if (d.moved || e.type !== 'pointerup' || e.button) tap = null;
   else if (tap && e.timeStamp - tap.t < 380 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 24) { // 2回押した場所をアップにする
@@ -982,10 +995,13 @@ function frame(now) {
   if (REAL && holesNow !== holeList()) { buildRoom(); dirty = false; }
   drawNow();
 }
-function drawNow() {
+function placeCamera() {
   const dist = distOf(cam.zoom);
   camera.position.set(cam.x + Math.sin(cam.az) * Math.cos(cam.el) * dist, cam.y + Math.sin(cam.el) * dist, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * dist);
   camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
+}
+function drawNow() {
+  placeCamera();
   for (const n in walls) walls[n].visible = wallShown(n);
   for (const it of S.items) if (it.wall) views.get(it.id).visible = walls[it.wall].visible;
   const sel = selected && byId(selected); if (sel?.wall) mark.visible = walls[sel.wall].visible;
