@@ -81,6 +81,7 @@ function clean(raw, lk) {
   const pick = (v, list, def) => list.some(e => e[0] === v) ? v : def;
   const real = lk === 'real', WL = real ? REAL_WALLS : WALLPAPERS, FL = real ? REAL_FLOORS : FLOORS;
   const out = { w: num(raw.w, 3, 7, 5), d: num(raw.d, 3, 7, 4), paper: pick(raw.paper, WL, WL[0][0]), wallc: hex(raw.wallc, real ? WL[0][2] : WALL_COLORS[0]), floor: pick(raw.floor, FL, FL[0][0]), time: Object.hasOwn(TIMES, raw.time) ? raw.time : 'noon', view: pick(raw.view, VIEWS, real ? 'leaf' : 'sky'), next: 1, items: [] };
+  const glow = num(raw.glow, 0.1, 2, 1); if (glow !== 1) out.glow = glow; // 明かりの強さ。1 がふつう
   if (real) out.floorc = hex(raw.floorc, FL.find(e => e[0] === out.floor)[2]);
   for (const i of raw.items.slice(0, 300)) {
     if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
@@ -284,10 +285,10 @@ function setLamps() {
   lamps.forEach((l, i) => {
     const it = lit[i]; l.intensity = 0; if (!it) return;
     const [h, power] = defOf(it).light, hung = defOf(it).ceil && [0, -lenOf(it) - h, 0], g = views.get(it.id); g.updateMatrixWorld();
-    v.set(...(hung || defOf(it).at || [0, h, defOf(it).wall ? 0.5 : 0])); g.localToWorld(v); l.position.copy(v); l.color.set(defOf(it).tint || (REAL ? '#ffcf9a' : '#ffc67a')); l.intensity = power * timeNow().lamp;
+    v.set(...(hung || defOf(it).at || [0, h, defOf(it).wall ? 0.5 : 0])); g.localToWorld(v); l.position.copy(v); l.color.set(defOf(it).tint || (REAL ? '#ffcf9a' : '#ffc67a')); l.intensity = power * timeNow().lamp * (S.glow ?? 1);
     spots.push({ c: '#' + l.color.getHexString(), p: v.clone(), power: l.intensity, r: defOf(it).bulb || 0.06 });
   });
-  bounce.intensity = Math.min(REAL ? 1.5 : 0.9, spots.reduce((s, q) => s + q.power, 0) * (REAL ? 0.045 : 0.035)) * (S.time === 'night' ? 1 : 0.4);
+  bounce.intensity = Math.min(REAL ? 0.8 : 0.6, spots.reduce((s, q) => s + q.power, 0) * (REAL ? 0.016 : 0.014)) * (S.time === 'night' ? 1 : 0.4);
   redraw();
 }
 
@@ -733,6 +734,7 @@ const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id ===
   $('goods').scrollLeft = 0;
 }
 function drawRoomTab() {
+  drawGlow();
   $('wnum').textContent = S.w.toFixed(1) + ' m'; $('dnum').textContent = S.d.toFixed(1) + ' m';
   $('papers').innerHTML = (REAL ? REAL_WALLS : WALLPAPERS).map(([k, n]) => `<button class="chip" data-paper="${k}" aria-pressed="${S.paper === k}">${n}</button>`).join('');
   $('views').innerHTML = VIEWS.map(([k, n]) => `<button class="chip" data-view="${k}" aria-pressed="${S.view === k}">${n}</button>`).join('');
@@ -741,6 +743,11 @@ function drawRoomTab() {
   $('wallany').value = S.wallc; $('floorcolors').hidden = !REAL; $('bring').textContent = REAL ? '「かわいい」の家具を持ってくる' : '「リアル」の家具を持ってくる';
   if (REAL) { $('floorcs').innerHTML = REAL_FLOOR_COLORS.map(c => `<button style="--c:${c}" data-floorc="${c}" aria-label="床の色 ${c}" aria-pressed="${S.floorc === c}"></button>`).join(''); $('floorany').value = S.floorc; }
 }
+function drawGlow() { const g = S.glow ?? 1, t = Math.round(g * 100) + '%'; $('glow').value = g; $('glow').setAttribute('aria-valuetext', t); $('glownum').textContent = t; $('glowback').disabled = g === 1; }
+function setGlow(v) { if (v === 1) delete S.glow; else S.glow = v; setLamps(); drawGlow(); }
+$('glow').oninput = () => setGlow(clamp(+$('glow').value, 0.1, 2));
+$('glow').onchange = () => { if (!S.items.some(i => i.lit)) toast('明かりをつけると、強さが変わります'); commit(); };
+$('glowback').onclick = e => { e.stopPropagation(); setGlow(1); commit(); };
 function resize(key, by) {
   const before = JSON.stringify(S), v = clamp(S[key] + by, 3, 7); if (v === S[key]) return;
   S[key] = v;
