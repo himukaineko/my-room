@@ -602,7 +602,7 @@ canvas.addEventListener('pointerdown', e => {
   if (e.button > 2) return; if (e.button === 1) e.preventDefault();
   try { canvas.setPointerCapture(e.pointerId); } catch {}
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = tap = null; const [a, b] = [...pointers.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; d = Math.hypot(a[0] - b[0], a[1] - b[1]); pinch = { d, x, y, d0: d, x0: x, y0: y, p: pointAt({ clientX: x, clientY: y }) }; return; }
+  if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = tap = null; const [a, b] = [...pointers.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, d = Math.hypot(a[0] - b[0], a[1] - b[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]); pinch = { d, x, y, t, d0: d, x0: x, y0: y, t0: t, p: pointAt({ clientX: x, clientY: y }) }; return; }
   if (pointers.size > 2) return;
   aim(e); const hit = e.button === 0 && !e.shiftKey && !viewing && pick();
   drag = { x: e.clientX, y0: e.clientY, moved: false, turn: e.button === 2 };
@@ -617,10 +617,11 @@ canvas.addEventListener('pointermove', e => {
   const last = pointers.get(e.pointerId);
   if (!last) { if (e.pointerType === 'mouse' && !viewing) { aim(e); canvas.style.cursor = pick() ? 'pointer' : 'grab'; } return; }
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2; if (!pinch) return;
-    if (!pinch.mode) { // 指の間を広げたら拡大、2本そろえて動かしたら回す
-      pinch.mode = Math.abs(d - pinch.d0) > 22 ? 'zoom' : Math.hypot(x - pinch.x0, y - pinch.y0) > 14 ? 'turn' : ''; if (pinch.mode) Object.assign(pinch, { d, x, y }); return;
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()], d = Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, t = Math.atan2(b[1] - a[1], b[0] - a[0]), bend = from => Math.atan2(Math.sin(t - from), Math.cos(t - from)); if (!pinch) return;
+    if (!pinch.mode) { // 指の間を広げたら拡大、ひねるか2本そろえて動かしたら回す
+      pinch.mode = Math.abs(d - pinch.d0) > 22 ? 'zoom' : Math.hypot(x - pinch.x0, y - pinch.y0) > 14 ? 'turn' : Math.abs(bend(pinch.t0)) * pinch.d0 > 26 ? 'twist' : ''; if (pinch.mode) Object.assign(pinch, { d, x, y, t }); return;
     }
+    if (pinch.mode === 'twist') { turnView(-bend(pinch.t) / 0.008, 0); pinch.t = t; return; }
     if (pinch.mode === 'turn') { turnView(x - pinch.x, y - pinch.y); Object.assign(pinch, { d, x, y }); return; }
     { zoomBy(pinch.d / d, pinch.p); slide(x - pinch.x, y - pinch.y); follow(); Object.assign(pinch, { d, x, y }); } return; }
   if (!drag) return;
@@ -750,6 +751,12 @@ $('kinds').onclick = e => { const b = e.target.closest('button'); if (b) { const
 $('catcard').onclick = e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-pressed') !== 'true') changeCat(b.dataset); };
 $('undo').onclick = () => travel(-1); $('redo').onclick = () => travel(1);
 $('left').onclick = () => orbit(-1); $('right').onclick = () => orbit(1);
+// 回すバー。横になぞると部屋が回り、縦になぞると見下ろす角度が変わる
+const dial = $('dial'); let dialAt = null;
+dial.onpointerdown = e => { if (e.button || dialAt) return; try { dial.setPointerCapture(e.pointerId); } catch {} dialAt = [e.pointerId, e.clientX, e.clientY]; };
+dial.onpointermove = e => { if (dialAt?.[0] !== e.pointerId) return; const dx = e.clientX - dialAt[1], dy = e.clientY - dialAt[2]; if (dx || dy) dial.classList.add('used'); turnView(dx * 1.4, dy * 0.8); dialAt = [e.pointerId, e.clientX, e.clientY]; };
+dial.onpointerup = dial.onpointercancel = dial.onlostpointercapture = e => { if (dialAt?.[0] === e.pointerId) dialAt = null; };
+dial.onkeydown = e => { const s = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); turnView(...s); } };
 $('turn').onclick = () => turnItem(byId(selected)); $('copy').onclick = () => copyItem(byId(selected)); $('del').onclick = () => removeItem(byId(selected));
 $('outside').onclick = () => { select(null); openTab('room'); document.querySelector('[data-tab=room]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('roomset').scrollTop = 0; $('views').querySelector('[aria-pressed=true]')?.focus(); };
 $('lamp').onclick = () => { const it = byId(selected); it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
@@ -1001,7 +1008,7 @@ function placeCamera() {
   camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
 }
 function drawNow() {
-  placeCamera();
+  placeCamera(); $('dial').style.setProperty('--at', (-cam.az * 90).toFixed(1) + 'px'); $('dial').setAttribute('aria-valuenow', Math.round(((cam.az * 57.3) % 360 + 360) % 360));
   for (const n in walls) walls[n].visible = wallShown(n);
   for (const it of S.items) if (it.wall) views.get(it.id).visible = walls[it.wall].visible;
   const sel = selected && byId(selected); if (sel?.wall) mark.visible = walls[sel.wall].visible;

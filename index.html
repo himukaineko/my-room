@@ -49,11 +49,15 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 .acts [data-act=drop]{color:#b3203a}
 .round{position:absolute;bottom:16px;width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;z-index:2}
 #left{left:20px}#right{right:20px}
-#whole{position:absolute;bottom:20px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2}
-.near #hint,.bytouch{display:none}
-@media(pointer:coarse){.bytouch{display:inline}.bymouse{display:none}}
+#whole{position:absolute;top:12px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2}
+.near #hint{display:none}
+#dial{position:absolute;bottom:18px;left:50%;translate:-50%;width:min(300px,calc(100% - 168px));height:48px;border-radius:24px;background:var(--paper);color:var(--ink);z-index:2;display:grid;place-items:center;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+#dial::before{content:"";position:absolute;inset:15px 0;background:repeating-linear-gradient(90deg,var(--soft) 0 2px,transparent 2px 15px) var(--at,0) 0/15px 100%;opacity:.55;-webkit-mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent);mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent)}
+#dial span{position:relative;background:var(--paper);padding:0 10px;font-size:14px;font-weight:700}
+#dial.used span{display:none}
+#dial.used::after{content:"";position:relative;width:4px;height:26px;border-radius:2px;background:var(--ink)}
 .round svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#hint{position:absolute;left:84px;right:84px;bottom:20px;margin:0;text-align:center;color:var(--on-sky);font-size:15px;pointer-events:none}
+#hint{position:absolute;left:16px;right:16px;bottom:74px;margin:0;text-align:center;color:var(--on-sky);font-size:15px;pointer-events:none}
 #card{position:absolute;left:50%;bottom:12px;translate:-50%;width:min(480px,calc(100% - 168px));background:var(--paper);border-radius:20px;padding:10px 14px;z-index:3;box-shadow:0 6px 0 rgb(40 10 40/.16)}
 #card header{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px}
 #card strong{flex:1 1 auto;font-size:17px}
@@ -69,8 +73,8 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #toast{position:absolute;top:12px;left:50%;translate:-50%;z-index:4;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100% - 32px);background:var(--ink);color:#fff;border-radius:14px;padding:6px 16px;font-size:15px}
 #toastundo{color:var(--accent);padding:0 8px;flex:none}
 .viewing #shelf,.viewing #hint,.viewing #top h1,.viewing #saved,.viewing #looks,.viewing #install,.viewing .set:has(#undo){display:none!important}
-.viewing .tools,.viewing .round,.viewing #whole{transition:opacity .5s}
-.idle .tools:not(:has(:focus-visible)),.idle .round:not(:focus-visible),.idle #whole:not(:focus-visible){opacity:0;pointer-events:none}
+.viewing .tools,.viewing .round,.viewing #dial,.viewing #whole{transition:opacity .5s}
+.idle .tools:not(:has(:focus-visible)),.idle .round:not(:focus-visible),.idle #dial:not(:focus-visible),.idle #whole:not(:focus-visible){opacity:0;pointer-events:none}
 .viewing #view{outline:none;box-shadow:none}
 .idle #view{cursor:none!important}
 #shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
@@ -123,7 +127,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .step{display:flex;align-items:center;background:var(--tint);border-radius:12px;padding-left:12px}
 .step button{width:44px;font-size:20px}
 .step output{min-width:52px;text-align:center}
-@media(max-width:640px){#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
+@media(max-width:640px){#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#hint{bottom:auto;top:12px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#stage:has(#card:not([hidden])) #dial{bottom:auto;top:14px}#stage:has(#card:not([hidden])) #whole{top:72px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
 @media(min-width:960px){#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}.any{margin-left:0}}
 @media(max-height:560px){#goods,#goods.tall,#roomset,#plans{height:128px}#goods img{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
@@ -146,7 +150,8 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   <div id="toast" role="status" hidden><span id="toasttext"></span><button id="toastundo">もどす</button></div>
   <button id="left" class="round" aria-label="部屋を左に回す"><svg viewBox="0 0 24 24"><path d="M4 12a8 5 0 1 0 8-5H6M9 3.5 5.5 7 9 10.500"/></svg></button>
   <button id="right" class="round" aria-label="部屋を右に回す"><svg viewBox="0 0 24 24"><path d="M20 12a8 5 0 1 1-8-5h6M15 3.500 18.500 7 15 10.500"/></svg></button>
-  <p id="hint">家具も部屋も、つかんで動かせます。<span class="bymouse">右ドラッグ</span><span class="bytouch">指2本</span>で回転</p>
+  <div id="dial" role="slider" tabindex="0" aria-label="なぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>なぞって回す</span></div>
+  <p id="hint">家具も部屋も、つかんで動かせます</p>
   <button id="whole" hidden>全体を見る</button>
   <div id="card" role="group" aria-label="選んだ家具" hidden>
     <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button></header>
