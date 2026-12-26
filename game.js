@@ -66,10 +66,10 @@ const REAL_TIMES = {
 };
 const timeNow = () => (REAL ? REAL_TIMES : TIMES)[S.time];
 // 天板の下に半分まで入れてよい組み合わせ
-const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable'], LOW = ['low', 'kotatsu', 'mcoffee', 'jchabu', 'jdesk'];
+const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable'], LOW = ['low', 'kotatsu', 'dkotatsu', 'mcoffee', 'jchabu', 'jdesk'];
 const TUCK = { chair: TABLES, stool: TABLES, mchair: TABLES, mshell: TABLES, cchair: TABLES, rstool: TABLES, floorcushion: [...TABLES, ...LOW], jzabu: LOW, jzaisu: LOW };
 
-const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'mtv', 'xtree', 'nkado', 'ttana', 'cattower', 'aguitar'];
+const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'mtv', 'xtree', 'nkado', 'ttana', 'cattower', 'aguitar', 'dmonstera'];
 
 // 写真の番号。l: で始まる物は、このブラウザの中だけにある写真
 const isPhotoId = v => typeof v === 'string' && /^(l:)?[\w-]{1,80}$/.test(v), ALBUM = 60;
