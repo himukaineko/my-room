@@ -258,7 +258,7 @@ function buildRoom() {
 }
 // リアルモードの箱。窓のところは本当に穴をあけて、光を通す
 let holesNow = '';
-const openOf = it => it.open || 0, seeOut = it => !!defOf(it).hole && (!defOf(it).slide || openOf(it) > 0); // 障子は、閉めていると外が見えない
+const openOf = it => it.open || 0, seeOut = it => !!defOf(it).hole && (!defOf(it).slide || defOf(it).sheer || openOf(it) > 0); // 障子やカーテンは、閉めていると外が見えない(レースは見える)
 const holeList = () => S.items.filter(i => defOf(i).hole).map(i => [i.wall, i.u, i.y, i.t, seeOut(i)].join()).join('|');
 function buildRealRoom(own) {
   const T = 0.12, H = WALL_H; holesNow = holeList();
@@ -273,7 +273,7 @@ function buildRealRoom(own) {
       const x0 = Math.max(u - a, -L + 0.02), x1 = Math.min(u + a, L - 0.02), y0 = Math.max(it.y - b, 0.01), y1 = Math.min(it.y + b, H - 0.02);
       const rim = def.round ? Array.from({ length: 72 }, (_, i) => [clamp(u + Math.sin(i * Math.PI / 36) * a, x0, x1), clamp(it.y + Math.cos(i * Math.PI / 36) * b, y0, y1)]) : [[x0, y0], [x0, y1], [x1, y1], [x1, y0]];
       shape.holes.push(new THREE.Path(rim.map(p => new THREE.Vector2(...p))));
-      if (seeOut(it)) hangView(g, S.view, S.time, [x0, x1, y0, y1], 'nesw'.indexOf(n), seen++, T);
+      if (seeOut(it)) hangView(g, S.view, S.time, [x0, x1, y0, y1], 'nesw'.indexOf(n), seen++, T); if (def.deck && seeOut(it)) hangDeck(g, def.deck, [x0, x1, y0], T);
     }
     const wall = own(new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }), surface(S.paper, S.wallc)); wall.position.z = -T; wall.castShadow = wall.receiveShadow = true; g.add(wall); house.add(g); walls[n] = g;
   }
@@ -285,7 +285,7 @@ const wallShown = n => ({ n: camera.position.z > -S.d / 2, s: camera.position.z 
 function setTime() {
   const t = timeNow(), root = document.documentElement.style;
   root.setProperty('--sky', t.bg); root.setProperty('--on-sky', t.fg);
-  sun.color.set(t.sun); sun.intensity = t.sunI; sunAt.set(...t.pos);
+  sun.color.set(t.sun); sun.intensity = t.sunI; sunAt.set(...t.pos); deckTone(S.time);
   hemi.color.set(t.sky); hemi.groundColor.set(t.gnd || t.sky); if (REAL) hemi.groundColor.multiplyScalar(0.55); hemi.intensity = t.hemi || 0;
   skyLight.visible = lampLight.visible = realGround.visible = REAL; ground.visible = !REAL; setLens();
   sun.shadow.normalBias = REAL ? 0.012 : 0.025; skyLight.color.set(t.sky); scene.environment = REAL ? scene.userData.env || (scene.userData.env = studio(renderer)) : null;

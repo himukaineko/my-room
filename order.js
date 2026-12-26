@@ -10,7 +10,7 @@ const KIND_ORDER = {
   small: { 猫: 'cat cattower catsteps catstep', 大きな植物: 'plant dmonstera mtree', 鉢植え: 'sprout dpeperomia', サボテン: 'cactus dcactus', 盆栽: 'jbonsai', 花: 'mvase cbasket cjug jikebana', つぼと香り: 'mpot mdiffuser', 本: 'stack dbooks mbook', カップ: 'mug dmug mcup', お茶: 'cteapot jtea', おやつとパン: 'rsoda cbread', ぬいぐるみ: 'bear dbear', 写真と絵: 'pstand ceasel', 楽器: 'guitar aguitar', びょうぶ: 'jbyobu' },
   season: { クリスマス: 'xtree xgift', お正月: 'nkagami nkado', '春から夏': 'hhina kkoi ttana', 秋: 'tsukimi hghost hpump' },
   rug: { 四角いラグ: 'rug bigrug mrug cplaid rrug', まるいラグ: 'roundrug mshag crug', ござ: 'jgoza', 玄関マット: 'mat' },
-  wall: { ドア: 'door mdoor mglassdoor cdoor jfusuma rdoor jnoren', 窓: 'window bigwindow mwindow mtall cwindow jshoji jmaru', 絵: 'picture poster mart mline psquare pcanvas rposter jkake', 時計: 'clock mclock rclock', 鏡: 'mirror mmirror', 棚: 'wallshelf mledge cpeg', かざり: 'cwreath cplates' },
+  wall: { ドア: 'door mdoor mglassdoor cdoor jfusuma rdoor jnoren', 窓: 'window bigwindow mwindow mtall cwindow', 床までの窓: 'dsash dlace dfrench', 障子: 'jshoji jmaru dshoji dshoji4', 絵: 'picture poster mart mline psquare pcanvas rposter jkake', 時計: 'clock mclock rclock', 鏡: 'mirror mmirror', 棚: 'wallshelf mledge cpeg', かざり: 'cwreath cplates' },
 };
 const KIND_RANK = {};
 for (const [group, kinds] of Object.entries(KIND_ORDER)) Object.values(kinds).forEach((ids, k) => ids.split(' ').forEach((t, i) => { KIND_RANK[t] = [k, i]; if (CATALOG[t]?.group !== group) console.warn('order.js: 種類の場所が違います', t); }));

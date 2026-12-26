@@ -109,3 +109,34 @@ function toyScene(x, name, time) { // 512 × 512
   if (!CUTOUT[name]) { const c = document.createElement('canvas'); [c.width, c.height] = PANO; scenery(c.getContext('2d'), ...PANO, name, time); return x.drawImage(c, 900, 90, 780, 780, 0, 0, 512, 512); }
   const A = AIR[time], g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, A.sky[0]); g.addColorStop(1, A.sky[1]); x.fillStyle = g; x.fillRect(0, 0, 512, 512); x.scale(0.5, 0.5); foliage(x, name, c => blend(c, A.tint, A.k * 0.75));
 }
+
+// ---------- 床までの窓の外に見える、ベランダと縁側 ----------
+// 昼の色で1回だけ描いて、時間帯の色は材質の色でかぶせる
+const DECK_H = 1.3, DECK_TONE = { morning: '#fff0e0', noon: '#ffffff', evening: '#eeb596', night: '#46527c' }, decks = []; let deckTime = 'noon';
+const deckColor = m => m.color.set(DECK_TONE[deckTime]).multiplyScalar(REAL ? AIR[deckTime].glow * 0.54 : 1);
+const deckTone = time => { deckTime = time; decks.forEach(deckColor); };
+const deckPaint = (kind, w) => cached(matCache, ['deck', kind, w.toFixed(2)].join(), () => {
+  const s = 640, m = new THREE.MeshBasicMaterial({ map: canvasTexture(Math.round(w * s), DECK_H * s, (x, W, H) => drawDeck(x, W, H, s, kind)), transparent: true, depthWrite: false });
+  m.map.wrapS = m.map.wrapT = THREE.ClampToEdgeWrapping; decks.push(m); deckColor(m); return m;
+});
+function drawDeck(x, W, H, s, kind) {
+  const wood = kind === 'engawa', far = 0.38, k = 0.8, mid = W / 2, Y = y => H - y * s, rise = t => far * t * (1 + (1 - k) / k) / (1 + t * (1 - k) / k), shrink = t => 1 - (1 - k) * rise(t) / far; // t は奥行き(0が窓、1が手すり)
+  const X = (px, t) => mid + (px - mid) * shrink(t), quad = (a, b, t0, t1, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(X(a, t0), Y(rise(t0))); x.lineTo(X(b, t0), Y(rise(t0))); x.lineTo(X(b, t1), Y(rise(t1))); x.lineTo(X(a, t1), Y(rise(t1))); x.fill(); };
+  x.clearRect(0, 0, W, H); const cols = wood ? ['#b58a5e', '#a97e54', '#bd9367', '#b0855a'] : ['#a89a88', '#9c8e7d', '#b0a391', '#a19382'], n = wood ? 7 : 9, L = -W * 0.4, R = W * 1.4;
+  x.fillStyle = wood ? '#5a4029' : '#5d554b'; x.fillRect(0, Y(far), W, far * s);
+  for (let r = 0; r < n; r++) for (let a = L - rnd(r + 3) * s, i = 0; a < R; i++) { // 板は壁と平行。つなぎ目を1列ごとにずらす
+    const len = s * (wood ? 1.8 : 0.9), t0 = (r + 0.05) / n, t1 = (r + 0.95) / n, c = cols[Math.floor(rnd(r * 7 + i) * 4)]; quad(a + 2, a + len - 2, t0, t1, c);
+    for (let g = 0; g < 7; g++) { const t = t0 + (t1 - t0) * rnd(r * 31 + i * 7 + g), u = a + rnd(r + i * 3 + g * 1.7) * len * 0.6; quad(u, u + len * 0.35, t, t + 0.006, 'rgba(60,42,26,.13)'); } a += len; }
+  for (let i = -4; i < 26; i++) quad(i * s * 0.115 + s * 0.02, i * s * 0.115 + s * 0.034, 0.45, 1, 'rgba(40,34,40,.1)'); // 手すりの影
+  const sh = x.createLinearGradient(0, Y(0), 0, Y(far)); sh.addColorStop(0, 'rgba(40,34,40,.4)'); sh.addColorStop(0.5, 'rgba(40,34,40,.08)'); sh.addColorStop(1, 'rgba(40,34,40,0)'); x.fillStyle = sh; x.fillRect(0, Y(far), W, far * s);
+  const bar = (px, y, bw, bh, c) => { x.fillStyle = c; x.fillRect(px, Y(y + bh), bw, bh * s); x.fillStyle = 'rgba(255,255,255,.22)'; if (bw > bh * s) x.fillRect(px, Y(y + bh), bw, Math.max(2, bh * s * 0.2)); else x.fillRect(px, Y(y + bh), bw * 0.28, bh * s); };
+  if (wood) {
+    bar(0, far - 0.012, W, 0.03, '#8a6440'); for (let p = mid - s * 1.72; p < W; p += s * 0.86) bar(p - s * 0.024, far + 0.01, s * 0.048, 0.6, '#835d3a');
+    bar(0, far + 0.2, W, 0.028, '#8f6843'); bar(0, far + 0.4, W, 0.028, '#8f6843'); bar(0, far + 0.59, W, 0.048, '#946c46');
+  } else {
+    bar(0, far - 0.01, W, 0.05, '#b9b4ab'); for (let i = -14; i <= 14; i++) bar(mid + (i + 0.5) * s * 0.094 - s * 0.006, far + 0.09, s * 0.012, 0.72, '#34343a');
+    bar(0, far + 0.085, W, 0.02, '#2f2f35'); for (const p of [-1.5, -0.5, 0.5, 1.5]) bar(mid + p * s * 1.316 - s * 0.013, far + 0.03, s * 0.026, 0.79, '#2b2b31'); bar(0, far + 0.8, W, 0.034, '#2b2b31');
+  }
+}
+const deckPlane = w => cached(geoCache, 'deck' + w.toFixed(2), () => new THREE.PlaneGeometry(w, DECK_H));
+function hangDeck(g, kind, [x0, x1, y0], depth) { const w = x1 - x0, m = new THREE.Mesh(deckPlane(w), deckPaint(kind, w)); m.position.set((x0 + x1) / 2, y0 + DECK_H / 2, -depth - 0.003); g.add(m); }
