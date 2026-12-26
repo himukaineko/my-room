@@ -187,6 +187,14 @@ const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.
 const quadMat = frag => new THREE.ShaderMaterial({ uniforms: { a: { value: null }, b: { value: null }, k: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D a,b;uniform float k;varying vec2 p;' + frag });
 const plainMat = quadMat('void main(){vec4 c=texture2D(a,p);if(c.a<.001){gl_FragColor=vec4(0.);return;}vec3 x=clamp(c.rgb/c.a,0.,1.);x=mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));gl_FragColor=vec4(x*c.a,c.a);}');
 const tameMat = quadMat('void main(){gl_FragColor=mix(texture2D(a,p),min(texture2D(b,p),vec4(2.5)),k);}'); // ぼかすとき、強く光る点がつぶつぶに残らないようにする
+// ぼかすときに重ねる1枚。重ねる枚数には限りがあるので、そのままだと絵と絵のすきまがつぶつぶに見える。奥行きを見て、すきまの分だけ1枚ずつやわらかくしておく
+if (renderer.capabilities.isWebGL2) oneRT.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+const fillMat = quadMat(`uniform sampler2D d;uniform vec2 px;uniform float near,far,focus,size,turn;
+float ring(vec2 q){float z=near*far/(far-(far-near)*texture2D(d,q).x);return min(size*abs(1./z-1./focus),40.);}
+void main(){float r=ring(p);vec4 s=min(texture2D(b,p),vec4(2.5));float n=1.;
+if(r>.4)for(int i=0;i<16;i++){float l=sqrt((float(i)+.5)/16.)*r,a=float(i)*2.399963+turn;vec2 q=p+vec2(cos(a),sin(a))*l*px;float w=smoothstep(l-1.,l,ring(q));s+=min(texture2D(b,q),vec4(2.5))*w;n+=w;}
+gl_FragColor=mix(texture2D(a,p),s/n,k);}`);
+Object.assign(fillMat.uniforms, { d: { value: oneRT.depthTexture }, px: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 1 }, focus: { value: 1 }, size: { value: 0 }, turn: { value: 0 } });
 const mixMat = quadMat('void main(){gl_FragColor=mix(texture2D(a,p),texture2D(b,p),k);}');
 const showMat = quadMat(`vec3 film(vec3 x){x*=1.02;vec3 y=x*(1.+x/7.)/(1.+x*.62);return mix(vec3(dot(y,vec3(.2126,.7152,.0722))),y,.96);}
 void main(){vec4 c=mix(texture2D(a,p),texture2D(b,p),k);if(c.a<.001){gl_FragColor=vec4(0.);return;}vec3 x=clamp(film(max(c.rgb/c.a,0.)),0.,1.);x=mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));gl_FragColor=vec4(x*c.a,c.a);}`);
@@ -218,7 +226,8 @@ function oneMore(i, W, H, x, y) {
     eyeAt.copy(camera.position); eyeX.setFromMatrixColumn(camera.matrixWorld, 0); eyeY.setFromMatrixColumn(camera.matrixWorld, 1); camera.position.addScaledVector(eyeX, u).addScaledVector(eyeY, v); x -= u * px; y += v * px;
   }
   camera.setViewOffset(W, H, x, y, W, H); renderer.setRenderTarget(oneRT); renderer.render(scene, camera); camera.clearViewOffset(); if (r) { camera.position.copy(eyeAt); camera.updateMatrixWorld(); }
-  pass(r ? tameMat : mixMat, sumRT, oneRT, 1 / layers, nextRT); [sumRT, nextRT] = [nextRT, sumRT];
+  if (r) { const u = fillMat.uniforms; u.px.value.set(1 / W, 1 / H); u.near.value = camera.near; u.far.value = camera.far; u.focus.value = shot.far; u.turn.value = i * 1.7; u.size.value = r * H / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.7 / Math.sqrt(clamp(i + 1, 16, LAYERS)); }
+  pass(r ? oneRT.depthTexture ? fillMat : tameMat : mixMat, sumRT, oneRT, 1 / layers, nextRT); [sumRT, nextRT] = [nextRT, sumRT];
 }
 function drawToy() { // かわいいモードを重ねて描く。写真モードだけで使う
   const i = layers++; if (!i) focusNow(); oneMore(i, oneRT.width, oneRT.height, frac(i * 0.7548777) - 0.5, frac(i * 0.5698403) - 0.5);
@@ -647,8 +656,8 @@ function middle() {
 function focusNow() {
   if (!shot.on || !shot.blur) { shot.radius = 0; return; }
   let p = shot.focus || middle();
-  const tall = 2 * Math.tan(camera.fov * Math.PI / 360), f = shot.far = Math.max(0.3, p.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()))), o = 0.4 * tall * f;
-  shot.radius = shot.blur * (shot.inside ? 0.014 : 0.03) * tall * f * (f + o) / o; if (shot.inside) shot.radius = Math.min(shot.radius, 0.12 * shot.blur);
+  const tall = 2 * Math.tan(camera.fov * Math.PI / 360), f = shot.far = Math.max(0.3, p.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()))), o = 0.4 * tall * f, much = Math.pow(shot.blur, 2.2); // 弱いほうを細かく選べるようにする
+  shot.radius = much * (shot.inside ? 0.014 : 0.03) * tall * f * (f + o) / o; if (shot.inside) shot.radius = Math.min(shot.radius, 0.12 * much);
 }
 function drawSnap() {
   for (const b of $('snapshape').children) b.setAttribute('aria-pressed', b.dataset.shape === shot.shape); for (const b of $('snaplens').children) b.setAttribute('aria-pressed', (b.dataset.lens === 'in') === shot.inside);
