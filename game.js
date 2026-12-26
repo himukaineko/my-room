@@ -99,7 +99,7 @@ function clean(raw, lk) {
     if (def.slide && num(i.open, 0, 1, 0)) it.open = clamp(i.open, 0, 1);
     if (def.light) it.lit = i.lit !== false;
     if (def.cat) { it.pose = Object.hasOwn(POSES, i.pose) ? i.pose : 'sit'; it.coat = Object.hasOwn(COATS, i.coat) ? i.coat : 'kiji'; if (hex(i.collar)) it.collar = i.collar; }
-    if (def.forms) it.pose = Object.hasOwn(def.forms, i.pose) ? i.pose : 'heap';
+    if (def.forms) it.pose = Object.hasOwn(def.forms, i.pose) ? i.pose : firstForm(def);
     out.items.push(it); out.next = Math.max(out.next, i.id + 1);
   }
   for (const it of out.items) if (it.p) { const c = CATALOG[out.items.find(o => o.id === it.p)?.t]; if (!c?.top && !c?.steps) delete it.p; if (it.s && !(it.p && c.steps?.[it.s])) delete it.s; }
@@ -108,6 +108,7 @@ function clean(raw, lk) {
 
 // 天井から吊るす物。コードの長さと、かさの下端の高さ
 const longest = def => def.flush ? 0 : WALL_H - def.h - 0.4, lenOf = it => it.len ?? CATALOG[it.t].len, lowOf = it => WALL_H - lenOf(it) - CATALOG[it.t].h;
+const firstForm = def => def.forms.heap ? 'heap' : Object.keys(def.forms)[0];
 const firstColor = (def, real) => real ? def.rc || KINDS[def.m].pal[0] : def.pal[0];
 
 // 部屋は「かわいい」「リアル」で1つずつ。S は今見えているほう
@@ -540,7 +541,7 @@ function buttons() { $('undo').disabled = cursor <= 0; $('redo').disabled = curs
 
 function addItem(t) {
   const def = CATALOG[t], it = { id: S.next, t, c: firstColor(def, REAL) };
-  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; }
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.plush) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; }
   if (!it.p && !findSpot(it)) return toast(def.wall ? 'かべに空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
   S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit();
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
@@ -593,7 +594,7 @@ function showCard() {
   $('hangwrap').hidden = !def.ceil || !!def.flush; if (!$('hangwrap').hidden) Object.assign($('hang'), { min: -longest(def), max: -0.1, value: -lenOf(it) });
   $('openwrap').hidden = !def.slide; $('open').value = openOf(it); $('outside').hidden = !seeOut(it); drawPhotoCard(it);
   const texOn = drawTex('item'); $('kinds').hidden = texOn || !!def.dyed || part === 2 || part === 3 || !!def.cat; $('colors').hidden = texOn || part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
-  $('forms').hidden = !def.forms; if (def.forms) $('forms').innerHTML = Object.entries(def.forms).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
+  $('forms').hidden = !def.forms; if (def.forms) $('forms').setAttribute('aria-label', def.plush ? '種類' : '置き方'); if (def.forms) $('forms').innerHTML = Object.entries(def.forms).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
   const now = part === 2 || part === 3 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : part === 4 ? def.three[2] : def.pal;
   const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真', def.three?.[0]];
   $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 4, 2].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
@@ -616,8 +617,9 @@ function drawCatCard(it) {
 function changeCat(d) {
   const it = byId(selected), old = { ...it }; let moved = false, lay = false;
   if (d.pose) { // 大きさが変わるので、入らなければ向きを変え、それでもだめなら別の場所へ
-    it.pose = d.pose; const at = { x: it.x, z: it.z, r: it.r, p: it.p, s: it.s }; lay = !!defOf(it).over && !it.p; const tries = !lay && !defOf(it).reach && [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it, it.s)) return false; keepIn(it); return fits(it); });
-    if (!tries) { Object.assign(it, at); moved = findSpot(it); if (!moved) { for (const k in it) delete it[k]; Object.assign(it, old); return toast(old.pose && d.pose === 'drape' ? 'かけられる家具がありません。ソファや椅子、ベッドを置いてください' : defOf(it).forms ? 'この置き方で置ける場所がありません' : 'このポーズで置ける場所がありません'); } }
+    const was = defOf(it); it.pose = d.pose; if (was.plush && it.c === firstColor(was, REAL)) it.c = firstColor(defOf(it), REAL); // ぬいぐるみは、色を選んでいなければ、その種類の色になる
+    const at = { x: it.x, z: it.z, r: it.r, p: it.p, s: it.s }; lay = !!defOf(it).over && !it.p; const tries = !lay && !defOf(it).reach && [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it, it.s)) return false; keepIn(it); return fits(it); });
+    if (!tries) { Object.assign(it, at); moved = findSpot(it); if (!moved) { for (const k in it) delete it[k]; Object.assign(it, old); return toast(old.pose && d.pose === 'drape' ? 'かけられる家具がありません。ソファや椅子、ベッドを置いてください' : defOf(it).plush ? 'この大きさで置ける場所がありません' : defOf(it).forms ? 'この置き方で置ける場所がありません' : 'このポーズで置ける場所がありません'); } }
     if (!it.p) delete it.p; if (!it.s) delete it.s;
   } else if (d.coat) it.coat = d.coat; else if (d.collar) it.collar = d.collar; else delete it.collar;
   buildView(it); if (d.pose) pop(it); showCard(); commit(); if (moved && !defOf(it).reach) toast(lay ? `${defOf(byId(it.p)).name}にかけました` : 'ここには入らないので、別の場所へ移りました', true);
@@ -947,7 +949,7 @@ function openTab(id) {
   if (id === 'plans') return drawPlans();
   if (id === 'room') return drawRoomTab();
 const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps || (d.taste || 'basic') === taste)).sort(byKind);
-  $('goods').innerHTML = list.map(([t, d]) => `<button data-add="${t}"><img ${thumbs[look + t] ? `src="${thumbs[look + t]}"` : `data-thumb="${t}"`} alt="" width="88" height="88" draggable="false"><span>${d.name}</span></button>`).join('');
+  $('goods').innerHTML = list.map(([t, d]) => `<button data-add="${t}"><img ${thumbs[look + t] ? `src="${thumbs[look + t]}"` : `data-thumb="${t}"`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span></button>`).join('');
   document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
   $('goods').scrollLeft = 0;
 }

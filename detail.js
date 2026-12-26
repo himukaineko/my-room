@@ -203,7 +203,10 @@ function teddy(k) {
   // 糸でぬった鼻と口
   for (let i = 0; i < 9; i++) { const y = 0.2955 - i * 0.0018, w = 0.0135 * Math.sqrt(1 - Math.pow(i / 9.6, 2)); k.tube([[-w, y - 0.001, 0.0665], [-w * 0.5, y, 0.0735], [0, y, 0.0755], [w * 0.5, y, 0.0735], [w, y - 0.001, 0.0665]].map(p => p.map(v => +v.toFixed(5))), 0.0012, dark); }
   k.tube([[0, 0.281, 0.0745], [0, 0.273, 0.0752], [0, 0.265, 0.0738]], 0.001, dark); for (const s of [-1, 1]) k.tube([[0, 0.265, 0.0738], [s * 0.007, 0.2595, 0.0712], [s * 0.015, 0.2605, 0.0672], [s * 0.02, 0.265, 0.0635]], 0.001, dark);
-  // 首のリボン
+  plushBow(k);
+}
+// 首のリボン
+function plushBow(k) {
   const rib = bothSides(k.c2), add = (key, fn, nu, nv) => k.add(sheet('bearbow' + key, fn, nu, nv, 0.03, 0.12), rib, 0, 0, 0);
   add('ring', (u, v) => { const a = v * 6.28319, c = 0.001 * Math.sin(a * 5); return [Math.sin(a) * (0.0665 + c), 0.2145 + (u - 0.5) * 0.013 - Math.cos(a) * 0.005, -0.038 + Math.cos(a) * (0.062 + c)]; }, 3, 60);
   for (const s of [-1, 1]) {
