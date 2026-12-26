@@ -133,3 +133,31 @@ const DECKS = {
 };
 for (const [t, deck] of Object.entries(DECKS)) Object.assign(CATALOG[t], { deck, top: deck[4] });
 Object.assign(CATALOG.bed, { top: 0.49, pillow: [-0.58, 0.565] }); Object.assign(CATALOG.dbed, { top: 0.49, pillow: [-0.58, 0.565] }); Object.assign(CATALOG.mbed, { top: 0.435, pillow: [-0.65, 0.57] }); Object.assign(CATALOG.cbed, { top: 0.51, pillow: [-0.64, 0.6] }); Object.assign(CATALOG.jfuton, { top: 0.18, pillow: [-0.62, 0.2] });
+
+// ---------- キャットタワー ----------
+// steps は猫が乗れる段。[幅, 奥行, 中心x, 中心z, 高さ, 頭の上のすきま]。並び順は保存データで使うので変えない
+const ropePost = (k, x, y0, y1, z, r) => k.add(cached(geoCache, ['rope', y1 - y0, r].join(), () => { // 麻ひもを巻いた、つめとぎの柱
+  const n = Math.round((y1 - y0) / 0.015), pts = []; for (let i = 0; i <= n; i++) { const y = (y1 - y0) * i / n; pts.push(new THREE.Vector2(r * 0.93, y)); if (i < n) pts.push(new THREE.Vector2(r, y + (y1 - y0) / n / 2)); }
+  const g = new THREE.LatheGeometry(pts, 24), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6.283 * r, uv.getY(i) * (y1 - y0)); return g;
+}), paint(k.c3), x, y0, z);
+const catCushion = (k, w, d, x, y, z) => k.puff(w, 0.036, d, x, y, z, k.c2, { r: 0.017, dep: 0.004, soft: 0.003 });
+function catShelf(k, w, x, y) { // 壁に付ける段。y は板の下
+  k.box(w, 0.022, 0.31, x, y, 0.155, k.c, 0.006); catCushion(k, w - 0.03, 0.285, x, y + 0.021, 0.158);
+  for (const s of [-1, 1]) { const X = x + s * (w / 2 - 0.07); k.box(0.024, 0.1, 0.008, X, y - 0.1, 0.004, IRON, 0.002); k.rod([X, y - 0.09, 0.01], [X, y - 0.003, 0.22], 0.006, IRON); k.box(0.024, 0.006, 0.25, X, y - 0.005, 0.127, IRON, 0.002); }
+}
+const TOWER_PARTS = { m: 'wood', rc: '#d9b88c', two: ['木', 'クッション', M('boucle', '#efe9dd'), FABRIC] };
+const TOWERS = {
+  cattower: { ...TOWER_PARTS, group: 'small', name: 'キャットタワー', w: 1, d: 0.5, h: 1.31, three: ['つめとぎ', M('fabric', '#c8a878'), FABRIC],
+    steps: [[0.36, 0.32, 0.27, 0.03, 0.413], [0.5, 0.38, -0.25, 0, 0.815], [0.36, 0.36, 0.16, 0, 1.248], [0.34, 0.34, 0.27, 0, 0.064, 0.3]], build: k => {
+      k.box(1, 0.03, 0.5, 0, 0, 0, k.c, 0.01);
+      for (const s of [-1, 1]) k.box(0.014, 0.33, 0.37, 0.27 + s * 0.193, 0.03, 0, k.c, 0.003); k.box(0.4, 0.33, 0.014, 0.27, 0.03, -0.178, k.c, 0.003); // 丸い入口のおうち
+      k.add(cached(geoCache, 'cathouse', () => { const s = new THREE.Shape([[-0.2, 0], [0.2, 0], [0.2, 0.33], [-0.2, 0.33]].map(p => new THREE.Vector2(...p))), q = new THREE.Path(); q.absarc(0, 0.175, 0.128, 0, Math.PI * 2, true); s.holes.push(q); return meterUV(new THREE.ExtrudeGeometry(s, { depth: 0.014, bevelEnabled: false, curveSegments: 48 })); }), paint(k.c), 0.27, 0.03, 0.18);
+      catCushion(k, 0.365, 0.34, 0.27, 0.029, 0); k.box(0.41, 0.018, 0.42, 0.27, 0.36, 0, shade(k.c, 0.03), 0.005); catCushion(k, 0.385, 0.33, 0.27, 0.377, 0.035);
+      ropePost(k, -0.25, 0.03, 0.76, 0, 0.045); ropePost(k, 0.03, 0.03, 1.2, -0.155, 0.034); ropePost(k, 0.3, 0.378, 1.2, -0.165, 0.028);
+      k.box(0.49, 0.022, 0.42, -0.25, 0.758, 0, k.c, 0.008); catCushion(k, 0.47, 0.4, -0.25, 0.779, 0);
+      k.cyl(0.19, 0.19, 0.022, 0.16, 1.198, 0); k.lathe([[0.001, 0], [0.17, 0], [0.218, 0.025], [0.234, 0.065], [0.225, 0.088], [0.207, 0.08], [0.185, 0.046], [0.13, 0.03], [0.001, 0.028]], k.c2, 0.16, 1.219, 0);
+      k.rod([-0.43, 0.76, 0.17], [-0.43, 0.6, 0.17], 0.0018, KINARI); k.ball(0.028, -0.43, 0.575, 0.17, M('boucle', '#d07a5c')); } },
+  catsteps: { ...TOWER_PARTS, group: 'small', name: 'キャットステップ', wall: true, w: 1.625, h: 0.95, d: 0.32, y: 1.375, steps: [-1, 0, 1].map(i => [0.5, 0.3, i * 0.5625, 0.165, i * 0.36 + 0.057]), build: k => { for (const i of [-1, 0, 1]) catShelf(k, 0.5, i * 0.5625, i * 0.36); } },
+  catstep: { ...TOWER_PARTS, group: 'small', name: 'キャットステップ・1段', wall: true, w: 0.5, h: 0.2, d: 0.32, y: 1.5, steps: [[0.5, 0.3, 0, 0.165, 0.057]], build: k => catShelf(k, 0.5, 0, 0) },
+};
+for (const [t, d] of Object.entries(TOWERS)) { d.first = true; d.pal = [d.rc, ...WOOD]; CATALOG[t] = d; }
