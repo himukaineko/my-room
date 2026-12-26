@@ -768,7 +768,7 @@ function drawSnap() {
 function useLens(inside) {
   shot.inside = inside; document.body.classList.toggle('inside', inside); shot.focus = null; shot.radius = 0; Object.assign(goal, inside ? { x: 0, y: 1, z: 0, zoom: 0.62 } : { ...shot.back, el: Math.max(shot.back.el, 0) }); Object.assign(cam, goal); setLens(); keepView(); drawSnap();
 }
-function openSnap() { setViewing(true); shot.on = true; shot.back = { ...goal }; wake(); document.body.classList.add('shooting'); $('snapbar').hidden = false; $('snapopen').hidden = true; useLens(false); layout(); }
+function openSnap() { loadMincho(); setViewing(true); shot.on = true; shot.back = { ...goal }; wake(); document.body.classList.add('shooting'); $('snapbar').hidden = false; $('snapopen').hidden = true; useLens(false); layout(); }
 function closeSnap() {
   const back = shot.back; shot.on = shot.inside = false; shot.focus = null; shot.radius = 0; Object.assign(goal, back); Object.assign(cam, back); document.body.classList.remove('shooting', 'inside'); $('snapbar').hidden = true; $('snapopen').hidden = false; $('toast').hidden = true; paintSky(); setLens(); keepView();
 }
@@ -788,12 +788,25 @@ function develop() { // 1コマに数枚ずつ重ねて、画面を止めない
 }
 let shotFile = null, shotPng = null, saver = null, posted = false; // posted = 写真をコピーしたのに、Xの画面だけ開けなかった
 const POST = { text: '#あの子の部屋', url: 'https://himukaineko.github.io/my-room/' }; $('shotx').href = 'https://x.com/intent/post?' + Object.entries(POST).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+// 写真に入れる名前とアドレス。字の形は、写真モードを開いた時に使う分だけ読む。読めなければ手元の明朝体で書く
+const SIGN = ['あの子の部屋', POST.url.replace(/^https:\/\/|\/$/g, '')], MINCHO = '"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
+let mincho = null;
+function loadMincho() {
+  return mincho ||= new Promise(ok => {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@400;500&display=swap&text=' + encodeURIComponent(SIGN.join(''));
+    l.onload = () => Promise.all([500, 400].map((w, i) => document.fonts.load(`${w} 20px "Zen Old Mincho"`, SIGN[i]))).then(ok, ok); l.onerror = ok; setTimeout(ok, 3000); document.head.append(l);
+  });
+}
+async function signShot(c) { // 下の真ん中に、題名のように入れる。後ろが明るければ濃い字、暗ければ白い字
+  await loadMincho(); const x = c.getContext('2d'), u = Math.min(c.width, c.height) / 1000, y = c.height - 36 * u;
+  const lines = [[SIGN[0], 500, 27 * u, 15 * u, y - 25 * u, 0.92], [SIGN[1], 400, 13.5 * u, 2 * u, y, 0.66]].map(([t, weight, size, gap, py, a]) => { const font = `${weight} ${size}px ${MINCHO}`; x.font = font; const each = [...t].map(ch => x.measureText(ch).width + gap); return { t, font, each, py, a, w: each.reduce((p, q) => p + q, -gap) }; });
+  const w = Math.max(...lines.map(l => l.w)), q = x.getImageData(Math.round((c.width - w) / 2), Math.round(y - 52 * u), Math.round(w), Math.round(56 * u)).data; let sum = 0; for (let i = 0; i < q.length; i += 4) sum += q[i] * 0.3 + q[i + 1] * 0.59 + q[i + 2] * 0.11;
+  const dark = sum / (q.length / 4) > 140; x.save(); x.shadowColor = dark ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.45)'; x.shadowBlur = 7 * u;
+  for (const l of lines) { x.font = l.font; x.fillStyle = `rgba(${dark ? '38,28,30' : '255,255,255'},${l.a})`; let px = (c.width - l.w) / 2; [...l.t].forEach((ch, i) => { x.fillText(ch, px, l.py); px += l.each[i]; }); }
+  x.restore();
+}
 async function showShot(c) {
-  if (shot.name) { // 右下に小さく名前を入れる。後ろが明るければ濃い字、暗ければ白い字
-    const x = c.getContext('2d'), s = Math.round(Math.min(c.width, c.height) * 0.027), font = `900 ${s}px ${getComputedStyle(document.querySelector('h1')).fontFamily}`, name = 'あの子の部屋'; try { await document.fonts.load(font, name); } catch {}
-    x.font = font; const w = Math.ceil(x.measureText(name).width), px = c.width - w - Math.round(s * 1.2), py = c.height - Math.round(s * 1.2), q = x.getImageData(px, py - s, w, s).data; let sum = 0; for (let i = 0; i < q.length; i += 4) sum += q[i] * 0.3 + q[i + 1] * 0.59 + q[i + 2] * 0.11;
-    x.fillStyle = sum / (q.length / 4) > 140 ? 'rgba(38,28,30,.72)' : 'rgba(255,255,255,.85)'; x.fillText(name, px, py);
-  }
+  if (shot.name) await signShot(c);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95)); if (!blob) return toast('写真を作れませんでした。もう一度撮ってみてください');
   const n = new Date(), z = v => String(v).padStart(2, '0'); shotFile = new File([blob], `あの子の部屋-${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}-${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}.jpg`, { type: 'image/jpeg' });
   $('shotpic').src = c.toDataURL('image/jpeg', 0.95); $('shotpic').style.aspectRatio = c.width / c.height; const inClaude = !!window.claude?.use; $('shotsave').hidden = inClaude && !saver;
