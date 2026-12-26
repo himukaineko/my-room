@@ -542,7 +542,7 @@ function addItem(t) {
   const def = CATALOG[t], it = { id: S.next, t, c: firstColor(def, REAL) };
   if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; }
   if (!it.p && !findSpot(it)) return toast(def.wall ? 'かべに空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
-  S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); select(it.id); commit();
+  S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit();
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
 }
 function turnItem(it) {
@@ -655,7 +655,7 @@ function setViewing(on) {
 }
 $('preview').onclick = () => setViewing(!viewing);
 // 下のアイテム欄をしまって、部屋を大きく見ながら配置を考えられるようにする
-function stow(on) { document.body.classList.toggle('stowed', on); layout(); $(on ? 'unstow' : 'stow').focus({ preventScroll: true }); }
+function stow(on) { document.body.classList.toggle('stowed', on); if (on) fold(true); layout(); $(on ? 'unstow' : 'stow').focus({ preventScroll: true }); }
 $('stow').onclick = () => stow(true); $('unstow').onclick = () => stow(false);
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
 
@@ -673,8 +673,8 @@ if (window.claude?.use) $('aboutsave').textContent = '部屋と、入れた画�
 // 写真の形に合わせて画面を切りとり、撮るときは大きな絵を何枚も重ねて仕上げる
 const SHAPES = { square: ['正方形', 1600, 1600], tall: ['たて', 1440, 1800], wide: ['よこ', 1920, 1080] };
 const shot = { on: false, shape: 'square', inside: false, eye: 1.3, blur: 0, name: true, focus: null, core: new THREE.Box3(), far: 1, radius: 0, busy: null };
-const setLens = () => { const inside = shot.on && shot.inside; camera.fov = inside ? shot.shape === 'wide' ? 48 : 62 : REAL ? 15 : 26; camera.near = inside ? 0.05 : 0.5; camera.updateProjectionMatrix(); };
-// 部屋の中から撮るときだけ見える天井。光はさえぎらない
+const plainFov = () => REAL ? 15 : 26, setLens = () => { const inside = shot.on && shot.inside; camera.fov = inside ? shot.shape === 'wide' ? 48 : 62 : plainFov(); camera.near = inside ? 0.05 : 0.5; camera.updateProjectionMatrix(); };
+// 部屋の中から撮るときと、見上げたときだけ見える天井。光はさえぎらない
 const CEILING = { morning: ['#cbc4ba', '#fff4e6'], noon: ['#d2cec7', '#fffaf2'], evening: ['#a98d7a', '#ffdcc0'], night: ['#332f2d', '#5a5680'] };
 const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()); ceiling.rotation.x = Math.PI / 2; ceiling.position.y = WALL_H; ceiling.visible = false; scene.add(ceiling);
 // カメラが中に入ってしまう家具は隠す
@@ -706,7 +706,7 @@ function drawSnap() {
   Object.assign($('snapeye'), shot.inside ? { min: 0.15, max: 2.3 } : { min: 0, max: 1.45 }); $('snapeye').value = shot.inside ? shot.eye : goal.el; $('snapblur').value = shot.blur; $('snapname').checked = shot.name;
 }
 function useLens(inside) {
-  shot.inside = inside; document.body.classList.toggle('inside', inside); shot.focus = null; shot.radius = 0; Object.assign(goal, inside ? { x: 0, y: 1, z: 0, zoom: 0.62 } : shot.back); Object.assign(cam, goal); setLens(); keepView(); drawSnap();
+  shot.inside = inside; document.body.classList.toggle('inside', inside); shot.focus = null; shot.radius = 0; Object.assign(goal, inside ? { x: 0, y: 1, z: 0, zoom: 0.62 } : { ...shot.back, el: Math.max(shot.back.el, 0) }); Object.assign(cam, goal); setLens(); keepView(); drawSnap();
 }
 function openSnap() { setViewing(true); shot.on = true; shot.back = { ...goal }; wake(); document.body.classList.add('shooting'); $('snapbar').hidden = false; $('snapopen').hidden = true; useLens(false); layout(); }
 function closeSnap() {
@@ -793,11 +793,18 @@ function haul(e, last, p) {
   if (h) { goal.x += p.x - h.x; goal.z += p.z - h.z; keepView(); } else slide(e.clientX - last[0], e.clientY - last[1]);
   follow();
 }
-function turnView(dx, dy) { goal.az = cam.az -= dx * 0.008; if (shot.on && shot.inside) goal.y = cam.y = clamp(cam.y + dy * 0.008, 0, WALL_H); else goal.el = cam.el = clamp(cam.el + dy * 0.006, shot.on ? 0 : 0.15, 1.45); redraw(); }
+// 見下ろす角度が EL_LOW より下がったら、カメラが床の近くへ降りて部屋に寄り、天井のほうを見上げる。0 はふつう、1 はいちばん見上げた所
+const EL_LOW = 0.15, EL_UP = -0.45, rise = () => shot.on ? 0 : clamp((EL_LOW - cam.el) / (EL_LOW - EL_UP), 0, 1), mix = (a, b, k) => a + (b - a) * k;
+function turnView(dx, dy) { goal.az = cam.az -= dx * 0.008; if (shot.on && shot.inside) goal.y = cam.y = clamp(cam.y + dy * 0.008, 0, WALL_H); else goal.el = cam.el = clamp(cam.el + dy * 0.006, shot.on ? 0 : EL_UP, 1.45); redraw(); }
 function comeClose(p) { Object.assign(goal, { x: p.x, y: p.y, z: p.z, zoom: Math.min(goal.zoom, 0.4) }); keepView(); }
 function seeAll() { Object.assign(goal, HOME, { zoom: 1 }); keepView(); }
 $('whole').onclick = () => { seeAll(); canvas.focus({ preventScroll: true }); };
 
+// つかんだ物を動かす先。見上げていて床や棚の面をうまく指せないときは、横の動きを左右、縦の動きを奥と手前にする
+function under(y) {
+  const f = drag.flat; if (!f) return onPlane(0, 1, 0, y);
+  const a = (ptr.x - f.x) * f.k * camera.aspect, b = (ptr.y - f.y) * f.k * (y > camera.position.y && f.ceil ? -2 : 2), s = Math.sin(cam.az), c = Math.cos(cam.az); return spot.set(f.p.x + c * a - s * b, y, f.p.z - s * a - c * b);
+}
 const onPlane = (nx, ny, nz, c) => { plane.normal.set(nx, ny, nz); plane.constant = -c; return ray.ray.intersectPlane(plane, spot); };
 
 function dragItem(it) {
@@ -816,13 +823,13 @@ function dragItem(it) {
     let best = null;
     for (const p of S.items) for (const s of seatsOf(p)) {
       if (p.wall && !wallShown(p.wall) || !canHold(p, it, s)) continue; const { steps, top } = defOf(p);
-      const h = onPlane(0, 1, 0, steps ? frameOf(p).y + steps[s][4] : top); if (!h || !inside(h.x, h.z, deckOf(p, s))) continue;
-      const far = h.distanceTo(camera.position); if (!best || far < best.far) best = { far, p: p.id, s, x: h.x, z: h.z };
+      const h = under(steps ? frameOf(p).y + steps[s][4] : top); if (!h || !inside(h.x, h.z, deckOf(p, s))) continue;
+      const far = drag.flat ? Math.abs(h.clone().project(camera).y - ptr.y) : h.distanceTo(camera.position); if (!best || far < best.far) best = { far, p: p.id, s, x: h.x, z: h.z };
     }
-    if (best) seat(it, best.p, best.s); else { delete it.p; delete it.s; const h = onPlane(0, 1, 0, 0); if (!h) return; best = { x: h.x, z: h.z }; }
+    if (best) seat(it, best.p, best.s); else { delete it.p; delete it.s; const h = under(0); if (!h) return; best = { x: h.x, z: h.z }; }
     const claw = def.reach && clawSpot(it, best.x, best.z, 0.45, true); if (claw) Object.assign(it, claw); else { it.x = snap(best.x, 0.0625); it.z = snap(best.z, 0.0625); keepIn(it); }
   } else {
-    const h = onPlane(0, 1, 0, drag.y); if (!h) return;
+    const h = under(drag.y); if (!h) return;
     const x0 = it.x, z0 = it.z; it.x = snap(h.x - drag.dx, 0.125); it.z = snap(h.z - drag.dz, 0.125); keepIn(it);
     kids(it).forEach(k => { k.x += it.x - x0; k.z += it.z - z0; placeView(k); });
   }
@@ -841,6 +848,7 @@ canvas.addEventListener('pointerdown', e => {
   if (hit) {
     const { it, point } = hit, g = views.get(it.id).position;
     Object.assign(drag, { it, before: JSON.stringify(S), from: { ...it }, y: point.y, dx: it.wall ? (it.wall === 'n' || it.wall === 's' ? point.x - g.x : point.z - g.z) : point.x - g.x, dz: point.z - g.z, dy: point.y - g.y });
+    if (rise() && !it.wall && (Math.abs(ray.ray.direction.y) < 0.22 || !defOf(it).ceil && camera.position.y < point.y + 0.3)) drag.flat = { ceil: defOf(it).ceil, x: ptr.x, y: ptr.y, p: (defOf(it).small ? g : point).clone(), k: Math.tan(camera.fov * Math.PI / 360) * point.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3())) };
     select(it.id);
   }
 });
@@ -858,13 +866,13 @@ canvas.addEventListener('pointermove', e => {
   if (!drag) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y0) < 5) return;
   drag.moved = true; canvas.style.cursor = 'grabbing';
-  if (drag.it) { aim(e); dragItem(drag.it); }
+  if (drag.it) { document.body.classList.add('moving'); aim(e); dragItem(drag.it); }
   else if (!drag.turn) haul(e, last, drag.at);
   else turnView(e.clientX - last[0], e.clientY - last[1]);
 });
 function cancelDrag() { S = JSON.parse(drag.before); S.items.forEach(placeView); touchUp(); setLamps(); showCard(); }
 function release(e) {
-  if (!pointers.delete(e.pointerId)) return; pinch = null; canvas.style.cursor = 'grab';
+  if (!pointers.delete(e.pointerId)) return; pinch = null; canvas.style.cursor = 'grab'; if (!pointers.size) { document.body.classList.remove('moving'); makeRoom(); }
   const d = drag; if (!d || pointers.size) return;
   if (d.moved || e.type !== 'pointerup' || e.button) tap = null;
   else if (tap && e.timeStamp - tap.t < 380 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 24) { // 2回押した場所をアップにする
@@ -1002,16 +1010,24 @@ $('lamp').onclick = () => { const it = byId(selected);
   if (roomOff() && isLamp(defOf(it))) { it.lit = true; setOff(false); showCard(); commit(); return toast('部屋の明かりをつけました', true); } // まとめて消しているとき
   it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
 // 吊るす高さ。下の物に当たる所までで止める
-$('hang').oninput = () => { const it = byId(selected); if (!it) return; $('card').classList.add('peek'); // せまい画面では、動かしている間だけカードを透かして部屋を見せる
+$('hang').oninput = () => { const it = byId(selected); if (!it) return;
   it.len = clamp(-$('hang').value, 0.1, longest(defOf(it))); while (!fits(it) && it.len > 0.1) it.len = Math.max(0.1, +(it.len - 0.05).toFixed(2)); buildView(it); setLamps(); drawMark(it, fits(it)); };
-for (const t of ['pointerup', 'pointercancel', 'blur', 'change']) $('hang').addEventListener(t, () => $('card').classList.remove('peek'));
 $('hang').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
-// 広い画面のカードは中がスクロールするので、スライダーを名前のすぐ下に置く。せまい画面では、動かす間に部屋を隠さないように下に置く
+// 広い画面のカードは中がスクロールするので、スライダーを名前のすぐ下に置く
 const wide = matchMedia('(min-width:960px)'), putSliders = () => { for (const w of [$('hangwrap'), $('openwrap')]) if (wide.matches) $('card').querySelector('header').after(w); else $('card').append(w); };
 wide.addEventListener('change', putSliders); putSliders();
+// せまい画面のカードは、ふだんは名前とボタンだけの細い帯。「変える」を押すとアイテム欄の場所に開き、その高さだけ部屋を上に詰めるので、部屋は隠れない
+let folded = true;
+function fold(on) {
+  folded = on; $('card').classList.toggle('folded', on); $('more').setAttribute('aria-expanded', !on); $('more').lastChild.textContent = on ? '変える' : 'たたむ'; if (!on) showCard(); makeRoom();
+}
+function makeRoom() { // つかんでいる間は、指の下で部屋の大きさが変わらないように待つ
+  if (pointers.size) return; const h = wide.matches || folded || $('card').hidden ? '' : $('card').offsetHeight + 'px'; if ($('shelf').style.minHeight !== h) { $('shelf').style.minHeight = h; layout(); }
+}
+new ResizeObserver(makeRoom).observe($('card')); wide.addEventListener('change', makeRoom); fold(true);
+$('more').onclick = () => fold(!folded); $('cardclose').onclick = () => { select(null); canvas.focus({ preventScroll: true }); };
 // 障子の開けぐあい
-$('open').oninput = () => { const it = byId(selected); if (!it) return; $('card').classList.add('peek'); if (+$('open').value) it.open = +$('open').value; else delete it.open; buildView(it); redraw(); };
-for (const t of ['pointerup', 'pointercancel', 'blur', 'change']) $('open').addEventListener(t, () => $('card').classList.remove('peek'));
+$('open').oninput = () => { const it = byId(selected); if (!it) return; if (+$('open').value) it.open = +$('open').value; else delete it.open; buildView(it); redraw(); };
 $('open').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
 $('swatches').onclick = $('usedlist').onclick = e => { const b = e.target.closest('button'); if (b) recolor(b.dataset.c, true); };
 $('anycolor').oninput = e => recolor(e.target.value); $('anycolor').onchange = e => recolor(e.target.value, true);
@@ -1221,9 +1237,8 @@ for (const [key, T] of Object.entries(TEX)) {
     if (d.do === 'flip') T.set(imgKind(q.id, q.size, !q.flip)); else if (q) T.set(imgOf(texBase[T.key()]) ? null : texBase[T.key()]);
     texOpen = ''; T.draw(); if (q) commit();
   };
-  box.oninput = e => { const q = imgOf(T.get()); if (!q || e.target.type !== 'range') return; const v = size(e); if (key === 'item') $('card').classList.add('peek', 'tx'); T.set(imgKind(q.id, v, q.flip)); box.querySelector('output').textContent = texName(v); e.target.setAttribute('aria-valuetext', texName(v)); };
+  box.oninput = e => { const q = imgOf(T.get()); if (!q || e.target.type !== 'range') return; const v = size(e); T.set(imgKind(q.id, v, q.flip)); box.querySelector('output').textContent = texName(v); e.target.setAttribute('aria-valuetext', texName(v)); };
   box.onchange = e => { if (e.target.type === 'range') commit(); };
-  for (const t of ['pointerup', 'pointercancel', 'focusout', 'change']) box.addEventListener(t, () => $('card').classList.remove('peek', 'tx'));
 }
 $('pick').onclick = () => { $('file').value = ''; $('file').click(); };
 $('file').onchange = () => addPhoto($('file').files[0]);
@@ -1314,9 +1329,14 @@ function frame(now) {
   drawNow();
 }
 function placeCamera() {
+  const up = rise(), fov = mix(plainFov(), 55, up), near = up ? 0.05 : 0.5; if (!(shot.on && shot.inside) && (camera.fov !== fov || camera.near !== near)) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
   const dist = distOf(cam.zoom);
   if (shot.on && shot.inside) { // 壁の外へは出ない
     const m = 0.12 + shot.radius, W = S.w / 2 - m, D = S.d / 2 - m; camera.position.set(clamp(cam.x + Math.sin(cam.az) * dist, -W, W), shot.eye, clamp(cam.z + Math.cos(cam.az) * dist, -D, D)); camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld(); return;
+  }
+  if (up) {
+    const far = dist * Math.cos(EL_LOW) * mix(1, 0.85, up);
+    camera.position.set(cam.x + Math.sin(cam.az) * far, mix(cam.y + Math.sin(EL_LOW) * dist, 0.3, up), cam.z + Math.cos(cam.az) * far); camera.lookAt(cam.x, mix(cam.y, WALL_H * mix(1, 0.72, Math.min(cam.zoom, 1)), up), cam.z); camera.updateMatrixWorld(); return;
   }
   camera.position.set(cam.x + Math.sin(cam.az) * Math.cos(cam.el) * dist, cam.y + Math.sin(cam.el) * dist, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * dist);
   camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
@@ -1325,7 +1345,7 @@ function drawNow() {
   layers = 0; placeCamera(); $('dial').style.setProperty('--at', (-cam.az * 90).toFixed(1) + 'px'); $('dial').setAttribute('aria-valuenow', Math.round(((cam.az * 57.3) % 360 + 360) % 360));
   for (const n in walls) walls[n].visible = wallShown(n);
   const wallOf = it => it.wall || it.p && byId(it.p)?.wall; // 壁の段に乗った猫は、壁と一緒に隠す
-  const inside = shot.on && shot.inside; ceiling.visible = inside; if (inside) { ceiling.scale.set(S.w, S.d, 1); ceiling.material.color.set(CEILING[S.time][REAL ? 0 : 1]); }
+  const inside = shot.on && shot.inside || rise() > 0; ceiling.visible = inside; if (inside) { ceiling.scale.set(S.w, S.d, 1); ceiling.material.color.set(CEILING[S.time][REAL ? 0 : 1]); }
   if (shot.on && !shot.inside && document.activeElement !== $('snapeye')) $('snapeye').value = cam.el;
   for (const it of S.items) views.get(it.id).visible = (!wallOf(it) || walls[wallOf(it)].visible) && !(inside && blocking(it));
   const sel = selected && byId(selected); if (sel && wallOf(sel)) mark.visible = walls[wallOf(sel)].visible;
