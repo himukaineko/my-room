@@ -190,8 +190,8 @@ const MODERN = {
     k.add(arch(0.6, 1.5, 0.03), paint(k.c), 0, 0, 0.002); k.add(arch(0.565, 1.465, 0.002), REAL ? cached(matCache, 'mirror', () => { const m = new THREE.MeshStandardMaterial({ color: '#e8ecec', metalness: 1, roughness: 0.04 }); m.userData.env = 1; m.envMapIntensity = envPower; realMats.push(m); return m; }) : paint('#d8e8ee'), 0, 0, 0.031); } },
 };
 const glassToy = () => cached(matCache, 'toyglass', () => new THREE.MeshStandardMaterial({ color: '#bfe0e8', transparent: true, opacity: 0.45, roughness: 0.3, side: THREE.DoubleSide, depthWrite: false }));
-function ironWindow(k, w, h, nx, ny) {
-  if (REAL) outdoors(k, w, h); else k.add(skyPane(w, h), SKY, 0, 0, 0.012);
+function ironWindow(k, w, h, nx, ny, haze) {
+  if (haze) hazePane(k, w, h); else if (REAL) outdoors(k, w, h); else k.add(skyPane(w, h), SKY, 0, 0, 0.012);
   const z = REAL ? -0.03 : 0.03, t = 0.1; for (const s of [-1, 1]) { k.box(w, 0.04, t, 0, s * (h / 2 - 0.02) - 0.02, z, k.c, 0.004); k.box(0.04, h, t, s * (w / 2 - 0.02), -h / 2, z, k.c, 0.004); }
   for (let i = 1; i < nx; i++) k.box(0.03, h - 0.06, 0.045, -w / 2 + w * i / nx, -h / 2 + 0.03, z, k.c, 0.003); for (let i = 1; i < ny; i++) k.box(w - 0.06, 0.03, 0.045, 0, -h / 2 + h * i / ny - 0.015, z, k.c, 0.003);
   if (k.c2) { for (let i = 0; i < 6; i++) k.box(w + 0.02, 0.017, 0.03, 0, h / 2 - 0.045 - i * 0.0195 + 0.02, 0.035 + (i % 2) * 0.003, i % 2 ? k.c2 : shade(k.c2, -0.06), 0.005); k.box(w + 0.02, 0.03, 0.05, 0, h / 2 - 0.005, 0.03, k.c2, 0.004); }

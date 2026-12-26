@@ -140,3 +140,18 @@ function drawDeck(x, W, H, s, kind) {
 }
 const deckPlane = w => cached(geoCache, 'deck' + w.toFixed(2), () => new THREE.PlaneGeometry(w, DECK_H));
 function hangDeck(g, kind, [x0, x1, y0], depth) { const w = x1 - x0, m = new THREE.Mesh(deckPlane(w), deckPaint(kind, w)); m.position.set((x0 + x1) / 2, y0 + DECK_H / 2, -depth - 0.003); g.add(m); }
+
+// ---------- すりガラス ----------
+// 外の景色を大きくぼかして白くまぜる。形は分からず、明るさと色だけが残る
+const HAZE = new THREE.MeshBasicMaterial({ color: '#ffffff' }); let hazeKey = '', hazeNow = ['leaf', 'noon'], hazeUsed = false;
+function drawHaze(name, time) {
+  hazeNow = [name, time]; if (!hazeUsed) return; HAZE.color.setScalar(REAL ? AIR[time].glow * (time === 'night' ? 0.6 : 0.85) : 1); if (hazeKey === name + time) return; hazeKey = name + time;
+  const page = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; return [c, x]; };
+  const [a, ax] = page(512, 512); ax.save(); toyScene(ax, name, time); ax.restore();
+  let from = a; for (const n of [128, 32, 8, 5, 16, 64]) { const [c, x] = page(n, n); x.drawImage(from, 0, 0, n, n); from = c; } // 小さくしてから、少しずつ戻すとぼける
+  const first = !HAZE.map; HAZE.map?.dispose(); HAZE.map = canvasTexture(512, 1024, (x, w, h) => {
+    x.imageSmoothingQuality = 'high'; x.drawImage(from, 2, 2, 60, 60, 0, 0, w, h); x.fillStyle = time === 'night' ? 'rgba(150,165,205,.16)' : 'rgba(255,255,255,.34)'; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 26000; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(40,50,70,.045)'; x.fillRect(rnd(i) * w, rnd(i + 0.5) * h, 1.6, 1.6); }
+  }); if (first) HAZE.needsUpdate = true;
+}
+function hazePane(k, w, h) { if (!hazeUsed) { hazeUsed = true; drawHaze(...hazeNow); } k.add(plainPlane(w - 0.06, h - 0.06), HAZE, 0, 0, REAL ? -0.03 : 0.012).castShadow = false; }
