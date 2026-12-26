@@ -1,19 +1,19 @@
 // 環境音を鳴らす所と、選ぶ画面。音そのものは sound.js で作る。開いたときは、いつも音なしから始まる
 const Ambient = (() => {
-  const $ = id => document.getElementById(id), KEY = 'my-room-sound', IDS = Object.keys(SOUNDS.list), pct = (v, d) => typeof v === 'number' && v >= 0 && v <= 1 ? v : d;
+  const $ = id => document.getElementById(id), KEY = 'my-room-sound2', SOFT = 0.45, IDS = Object.keys(SOUNDS.list), pct = (v, d) => typeof v === 'number' && v >= 0 && v <= 1 ? v : d;
   let on = false, auto = true, mix = {}, vol = 0.7, vols = {}, room = null, last = '';
-  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) { auto = j.auto !== false; vol = pct(j.vol, vol); for (const k of IDS) { if (j.vols?.[k] != null) vols[k] = pct(j.vols[k], 0.7); if (j.mix?.[k] != null) mix[k] = pct(j.mix[k], 0.7); } if (!Object.keys(mix).length) auto = true; } } catch {}
+  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) { auto = j.auto !== false; vol = pct(j.vol, vol); for (const k of IDS) { if (j.vols?.[k] != null) vols[k] = pct(j.vols[k], SOFT); if (j.mix?.[k] != null) mix[k] = pct(j.mix[k], SOFT); } if (!Object.keys(mix).length) auto = true; } } catch {}
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ auto, vol, vols, mix })); } catch {} };
 
   // ---------- おまかせ。窓の景色、時間帯、火のついた暖房から決める ----------
   function guess(S) {
     const t = S.time, v = S.view, dark = t === 'night', out = {}, burning = id => S.items.some(i => i.t === id && i.lit);
-    if (v === 'sea') { out.waves = 0.7; if (dark) out.suzu = 0.3; else if (t === 'morning') out.birds = 0.3; }
-    else if (v === 'snow') out.wind = 0.6;
-    else if (dark) Object.assign(out, v === 'sakura' ? { wind: 0.4 } : v === 'city' ? { suzu: 0.4 } : { night: 0.6, suzu: 0.4 });
-    else if (t === 'evening') Object.assign(out, v === 'sakura' ? { wind: 0.4 } : { night: 0.45 });
-    else Object.assign(out, v === 'sakura' ? { uguisu: 0.6 } : v === 'mountain' ? { uguisu: 0.55, wind: 0.3 } : v === 'city' ? { birds: 0.35 } : { birds: 0.55 });
-    if (burning('cstove')) out.stove = 0.7; else if (burning('jhibachi')) out.ember = 0.6;
+    if (v === 'sea') { out.waves = 0.45; if (dark) out.suzu = 0.25; else if (t === 'morning') out.birds = 0.25; }
+    else if (v === 'snow') out.wind = 0.4;
+    else if (dark) Object.assign(out, v === 'sakura' ? { wind: 0.3 } : v === 'city' ? { suzu: 0.3 } : { night: 0.35, suzu: 0.3 });
+    else if (t === 'evening') Object.assign(out, v === 'sakura' ? { wind: 0.3 } : { night: 0.3 });
+    else Object.assign(out, v === 'sakura' ? { uguisu: 0.4 } : v === 'mountain' ? { uguisu: 0.4, wind: 0.25 } : v === 'city' ? { birds: 0.25 } : { birds: 0.35 });
+    if (burning('cstove')) out.stove = 0.45; else if (burning('jhibachi')) out.ember = 0.4;
     return out;
   }
   const wanted = () => !on ? {} : auto && room ? guess(room) : mix;
@@ -66,7 +66,7 @@ const Ambient = (() => {
   $('soundauto').onclick = () => { if (on && auto) on = false; else on = auto = true; keep(); play(); };
   $('soundlist').onclick = e => {
     const k = e.target.closest('button')?.dataset.sound; if (!k) return; const now = { ...wanted() };
-    if (k in now) delete now[k]; else now[k] = vols[k] ?? 0.7; on = !!Object.keys(now).length; mix = now; auto = !on; keep(); play();
+    if (k in now) delete now[k]; else now[k] = vols[k] ?? SOFT; on = !!Object.keys(now).length; mix = now; auto = !on; keep(); play();
   };
   $('soundmix').oninput = e => { const k = e.target.dataset.sound, v = +e.target.value; mix = { ...wanted(), [k]: v }; vols[k] = v; auto = false; keep(); play(); };
   $('soundvol').oninput = () => { vol = +$('soundvol').value; keep(); if (ctx) glide(main.gain, loud(vol) / 1.8, 0.05); };

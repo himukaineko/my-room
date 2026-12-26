@@ -74,16 +74,19 @@ const SOUNDS = (() => {
   }
   function cricket(out, r, start, f, loud, pan, count, gap) { // コロコロ、または リリリ
     for (let i = 0; i < count; i++) drop(out, start + i * gap, gap * 0.8, pan, t => { const e = pulse(t, gap * 0.2, gap * 0.78); return Math.sin(TAU * f * (1 - 0.012 * t / gap) * t) * e * loud * Math.min(1, 0.4 + i * 0.2); }); }
+  // どちらも、静かな間のほうがずっと長い。時々思い出したように鳴く
   function suzu() {
-    const r = dice(41), T = 26, out = blank(len(T)); let t = 1.6; while (t < T - 3.8) t = bell(out, r, t, 4180, 0.30, -0.35, 4 + Math.floor(r() * 3)) + 1.1 + r() * 1.4; t = 4; while (t < T - 1.5) t = bell(out, r, t, 4390, 0.12, 0.6, 4 + Math.floor(r() * 2)) + 2.2 + r() * 2.4;
+    const r = dice(41), T = 48, out = blank(len(T));
+    for (const [at, reps] of [[2.5, 3], [15.5, 4], [31, 2], [39.5, 3]]) bell(out, r, at + r(), 4180, 0.30, -0.35, reps);
+    for (const [at, reps] of [[9, 2], [25.5, 3]]) bell(out, r, at + r(), 4390, 0.11, 0.6, reps); // 遠くのもう1匹
     out.forEach(x => mix(x, sieve(hiss(x.length, r), 'low', 500), 0.012)); return level(echo(out, 0.35, 1.1, 0.6), 0.06);
   }
-  function night() { // 草むらで、いろいろな虫が静かに鳴く
-    const r = dice(42), T = 28, out = blank(len(T));
-    for (const [f, g, p, c, gap, rest] of [[3950, 0.20, -0.6, 7, 0.048, 0.95], [4650, 0.11, 0.7, 3, 0.034, 0.42], [3300, 0.10, 0.25, 12, 0.055, 1.9]]) { let t = r(); while (t < T - 1) { cricket(out, r, t, f * (1 + (r() - 0.5) * 0.004), g * (0.8 + r() * 0.4), p, c, gap); t += c * gap + rest * (0.75 + r() * 0.6); } }
-    let t = 5; while (t < T - 5) t = bell(out, r, t, 4240, 0.07, -0.15, 4) + 4 + r() * 3;
-    const trill = sway(r, [2, 3]); out.forEach((x, c) => { const f = c ? 5210 : 5160, n = x.length, k = Math.round(f * T) / T, b = Math.round(58 * T) / T; for (let i = 0; i < n; i++) { const s = i / RATE; x[i] += Math.sin(TAU * k * s) * (0.5 - 0.5 * Math.cos(TAU * b * s)) * 0.010 * trill(i / n); } mix(x, sieve(hiss(n, r), 'low', 420), 0.02); });
-    return level(echo(out, 0.4, 0.9, 0.55), 0.055);
+  function night() { // 草むらのあちこちで、かわるがわる鳴く
+    const r = dice(42), T = 52, out = blank(len(T));
+    for (const [f, g, p, c, gap, rest, times] of [[3950, 0.18, -0.6, 6, 0.048, 1.0, [[1.5, 3], [19, 2], [36, 3]]], [4650, 0.09, 0.7, 3, 0.034, 0.55, [[8, 4], [29, 3], [45, 4]]], [3300, 0.09, 0.25, 10, 0.055, 1.9, [[13, 1], [33, 1]]]])
+      for (const [at, n] of times) { let t = at + r() * 1.5; for (let i = 0; i < n; i++) { cricket(out, r, t, f * (1 + (r() - 0.5) * 0.004), g * (0.75 + r() * 0.35), p, c, gap); t += c * gap + rest * (0.8 + r() * 0.5); } }
+    bell(out, r, 24.5, 4240, 0.07, -0.15, 3);
+    out.forEach(x => mix(x, sieve(hiss(x.length, r), 'low', 420), 0.02)); return level(echo(out, 0.4, 0.9, 0.55), 0.055);
   }
   // ---------- 鳥 ----------
   // 高さを点で書いて、なめらかにつないだ口笛のような音。[時間の割合, 高さHz]
