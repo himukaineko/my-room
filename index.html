@@ -355,5 +355,14 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 <script src="ambient.js?v=53e73a3b"></script>
 <script src="order.js?v=521dd8cd"></script>
 <script src="game.js?v=813a7b16"></script>
+<script>
+// 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
+(() => {
+  if (location.hostname !== 'himukaineko.github.io') return;
+  const s = document.createElement('script');
+  s.dataset.goatcounter = 'https://anoko-room.goatcounter.com/count'; s.dataset.goatcounterSettings = '{"path":"/my-room/"}';
+  s.async = true; s.src = 'https://gc.zgo.at/count.js'; document.head.append(s);
+})();
+</script>
 </body>
 </html>
