@@ -1090,10 +1090,10 @@ $('hang').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
 // 広い画面のカードは中がスクロールするので、スライダーを名前のすぐ下に置く
 const wide = matchMedia('(min-width:960px)'), putSliders = () => { for (const w of [$('hangwrap'), $('openwrap')]) if (wide.matches) $('card').querySelector('header').after(w); else $('card').append(w); };
 wide.addEventListener('change', putSliders); putSliders();
-// せまい画面のカードは、ふだんは名前とボタンだけの細い帯。「変える」を押すとアイテム欄の場所に開き、その高さだけ部屋を上に詰めるので、部屋は隠れない
+// せまい画面のカードは、ふだんは名前とボタンだけの細い帯。「デザイン」を押すとアイテム欄の場所に開き、その高さだけ部屋を上に詰めるので、部屋は隠れない
 let folded = true;
 function fold(on) {
-  folded = on; $('card').classList.toggle('folded', on && !lying.matches); $('more').setAttribute('aria-expanded', !on); $('more').lastChild.textContent = on ? '変える' : 'たたむ'; if (!on) showCard(); makeRoom();
+  folded = on; $('card').classList.toggle('folded', on && !lying.matches); $('more').setAttribute('aria-expanded', !on); $('more').lastChild.textContent = on ? 'デザイン' : 'たたむ'; if (!on) showCard(); makeRoom();
 }
 function makeRoom() { // つかんでいる間は、指の下で部屋の大きさが変わらないように待つ
   if (pointers.size) return; const body = document.body, on = compact.matches && !viewing && !$('card').hidden; let moved = false;
