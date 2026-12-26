@@ -293,7 +293,7 @@ function setTime() {
   document.querySelectorAll('#times button').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === S.time));
   document.querySelectorAll('#looks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === look));
   if (builtOff !== roomOff()) { builtOff = roomOff(); S.items.forEach(i => { if (i.lit && isLamp(defOf(i))) buildView(i); }); if (selected) showCard(); }
-  drawGlow(); setLamps();
+  drawGlow(); setLamps(); Ambient.room(S);
 }
 function skyTexture(t) {
   SKY.map?.dispose();
@@ -473,11 +473,11 @@ function findSpot(it) {
 // ---------- 操作 ----------
 function commit() {
   if (!$('toastundo').hidden) $('toast').hidden = true; // 古い「もどす」で別の操作を取り消さないように
-  history = history.slice(0, cursor + 1).slice(-79); history.push(JSON.stringify(S)); cursor = history.length - 1; buttons(); save();
+  history = history.slice(0, cursor + 1).slice(-79); history.push(JSON.stringify(S)); cursor = history.length - 1; buttons(); save(); Ambient.room(S);
 }
 function travel(step) {
   if (!history[cursor + step]) return;
-  cursor += step; S = JSON.parse(history[cursor]); rebuild(); drawRoomTab(); buttons(); save();
+  cursor += step; S = JSON.parse(history[cursor]); rebuild(); drawRoomTab(); buttons(); save(); Ambient.room(S);
 }
 function buttons() { $('undo').disabled = cursor <= 0; $('redo').disabled = cursor >= history.length - 1; }
 
@@ -521,6 +521,7 @@ function nudge(it, dx, dz) {
 let part = 0; // 0:本体 1:もう一つの部分 2:中身 3:写真
 const isScreen = def => !!def.screen;
 function select(id) {
+  if (id) Ambient.close();
   if (id !== selected) {
     part = id && defOf(byId(id)).photo ? 3 : 0; dropArmed = false; if (texOpen === 'item') texOpen = ''; const g = id && views.get(id); // 右のほうの物を選んだら、隠れないようにカードを左に出す
     if (g) $('card').classList.toggle('flip', (g.position.clone().project(camera).x + 1) / 2 * stage.clientWidth > stage.clientWidth - 420);
@@ -588,7 +589,7 @@ function setKind(m) {
 // ---------- プレビュー ----------
 // 棚やカードを隠して、部屋だけを眺める。家具は動かせず、少し触らずにいるとボタンも消える
 let viewing = false, idleTimer;
-function wake() { clearTimeout(idleTimer); document.body.classList.remove('idle'); if (viewing && !shot.on) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500); }
+function wake() { clearTimeout(idleTimer); document.body.classList.remove('idle'); if (viewing && !shot.on && !Ambient.open) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500); }
 function setViewing(on) {
   if (!on && shot.on) closeSnap(); viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on);
   $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'grab'; wake(); layout();
