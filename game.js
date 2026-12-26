@@ -387,6 +387,7 @@ function placeView(it) {
   } else {
     const parent = it.p && byId(it.p);
     g.position.set(it.x, def.ceil ? WALL_H : parent ? topAt(parent, it) + onCloth(it) : def.rug ? 0.003 + S.items.filter(i => defOf(i).rug).indexOf(it) * 0.006 : 0, it.z);
+    if (def.reach) { const [x, z] = TURN[it.r](0, reachOf(it) || 0); g.position.x += x; g.position.z += z; }
     g.rotation.y = it.r * Math.PI / 2; if (def.over && g.userData.cloth !== clothKey(it)) reshape();
   }
   redraw();
@@ -394,7 +395,7 @@ function placeView(it) {
 function pop(it) { if (!CALM) anims.set(it.id, performance.now()); redraw(); }
 function rebuild() {
   views.forEach(dropView); views.clear(); anims.clear();
-  builtOff = roomOff(); thumbLook(); buildRoom(); S.items.forEach(buildView); setTime();
+  builtOff = roomOff(); thumbLook(); buildRoom(); S.items.forEach(buildView); touchUp(); setTime();
   if (selected && !byId(selected)) selected = null;
   keepView(); showCard();
 }
@@ -454,10 +455,38 @@ function keepIn(it) {
     it.x = clamp(it.x, b[0] + w / 2, Math.max(b[0] + w / 2, b[1] - w / 2)); it.z = clamp(it.z, b[2] + d / 2, Math.max(b[2] + d / 2, b[3] - d / 2));
   }
 }
-const canHold = (parent, it, s = 0) => { const { top, steps } = defOf(parent); if (!(top || steps) || parent.id === it.id || steps && defOf(it).cozy || defOf(it).h > steps?.[s][5]) return false; const [w, d] = defOf(it).over ? [0.32, 0.32] : size(it), a = deckOf(parent, s), q = over(it) * 2; return w <= a[1] - a[0] + q && d <= a[3] - a[2] + q; };
+const canHold = (parent, it, s = 0) => { const { top, steps } = defOf(parent); if (!(top || steps) || parent.id === it.id || defOf(it).reach || steps && defOf(it).cozy || defOf(it).h > steps?.[s][5]) return false; const [w, d] = defOf(it).over ? [0.32, 0.32] : size(it), a = deckOf(parent, s), q = over(it) * 2; return w <= a[1] - a[0] + q && d <= a[3] - a[2] + q; };
 const fitsAll = it => fits(it) && kids(it).every(fits);
 
+// 爪とぎの猫。手の先から、すぐ前にある家具や壁の表面までの距離を測る。前に何もなければ null
+const clawRay = new THREE.Raycaster();
+function reachOf(it) {
+  const [fx, fz] = TURN[it.r](0, 1), [sx, sz] = TURN[it.r](1, 0), front = defOf(it).d / 2, n = fx ? fx > 0 ? 'e' : 'w' : fz > 0 ? 's' : 'n', wall = (fx ? S.w : S.d) / 2 - (it.x * fx + it.z * fz) - front, near = wall < 0.03;
+  const xs = [-0.01, 0.03].flatMap(k => [-0.04, 0.04].map(s => [it.x + fx * (front + k) + sx * s, it.z + fz * (front + k) + sz * s])), strip = [Math.min(...xs.map(p => p[0])), Math.max(...xs.map(p => p[0])), Math.min(...xs.map(p => p[1])), Math.max(...xs.map(p => p[1]))];
+  const list = S.items.filter(o => o.id !== it.id && !o.p && (o.wall ? near && o.wall === n : !defOf(o).cat && !defOf(o).rug && !defOf(o).ceil && hits(strip, area(o), -0.002))).map(o => views.get(o.id)).filter(Boolean); list.forEach(v => v.updateMatrixWorld(true));
+  const gaps = [-0.032, 0.032].map(s => { clawRay.set(new THREE.Vector3(it.x + sx * s, 0.44, it.z + sz * s), new THREE.Vector3(fx, 0, fz)); clawRay.far = front + 0.24; const h = clawRay.intersectObjects(list, true).find(q => q.object.visible); return h ? h.distance - front : near ? wall : null; });
+  return gaps.includes(null) || Math.abs(gaps[0] - gaps[1]) > 0.035 ? null : Math.min(...gaps);
+}
+// 爪とぎできる場所。(x, z) に近い所を選ぶ。any でなければ、つめとぎの柱、ソファ、ほかの家具、壁の順に選びやすくする
+function clawSpot(it, x, z, max, any) {
+  const d = defOf(it).d / 2, list = [], add = (rank, r, a, posts) => { // a の外側から、向き r で手をかける
+    const alongZ = r % 2, [lo, hi] = alongZ ? [a[2], a[3]] : [a[0], a[1]], want = alongZ ? z : x, mid = (lo + hi) / 2, edge = [a[2] - d, a[0] - d, a[3] + d, a[1] + d][r];
+    const us = posts || (hi - lo < 0.24 ? [mid] : [clamp(snap(want, 0.0625), lo + 0.1, hi - 0.1), ...any ? [] : [mid, mid + (hi - lo) / 4, mid - (hi - lo) / 4]]);
+    for (const u of us) { const p = alongZ ? { x: edge, z: u, r } : { x: u, z: edge, r }, far = Math.hypot(p.x - x, p.z - z); if (far <= max) list.push([far + (any ? 0 : rank), p]); }
+  };
+  for (const o of S.items) {
+    const def = defOf(o); if (o.p || o.wall || def.rug || def.ceil || !def.posts && !['rest', 'store', 'desk'].includes(def.group)) continue;
+    for (let r = 0; r < 4; r++) add(def.posts ? 0 : def.group === 'rest' ? 1.5 : 3, r, area(o), def.posts?.map(q => { const [px, pz] = TURN[o.r](...q); return r % 2 ? o.z + pz : o.x + px; }));
+  }
+  const W = S.w / 2, D = S.d / 2; for (const [n, r, a] of [['s', 0, [-W, W, D, D]], ['e', 1, [W, W, -D, D]], ['n', 2, [-W, W, -D, -D]], ['w', 3, [-W, -W, -D, D]]]) if (wallShown(n)) add(5, r, a);
+  for (const [, p] of list.sort((a, b) => a[0] - b[0])) { const t = { ...it, ...p }; delete t.p; delete t.s; if (fits(t) && reachOf(t) !== null) return p; }
+  return null;
+}
+// ほかの家具が動いたあと、爪とぎの猫の手を合わせ直す
+const touchUp = () => S.items.forEach(i => { if (defOf(i).reach) placeView(i); });
+
 function findSpot(it) {
+  if (defOf(it).reach) { const p = clawSpot(it, it.x, it.z, Infinity); if (p) { Object.assign(it, p); delete it.p; delete it.s; return true; } }
   const def = defOf(it), spots = (a, step) => {
     const list = []; for (let x = a[0]; x <= a[1] + 1e-6; x += step) for (let z = a[2]; z <= a[3] + 1e-6; z += step) list.push([x, z]);
     const cx = (a[0] + a[1]) / 2, cz = (a[2] + a[3]) / 2; return list.sort((p, q) => Math.hypot(p[0] - cx, p[1] - cz) - Math.hypot(q[0] - cx, q[1] - cz));
@@ -499,6 +528,7 @@ function findSpot(it) {
 
 // ---------- 操作 ----------
 function commit() {
+  touchUp();
   if (!$('toastundo').hidden) $('toast').hidden = true; // 古い「もどす」で別の操作を取り消さないように
   history = history.slice(0, cursor + 1).slice(-79); history.push(JSON.stringify(S)); cursor = history.length - 1; buttons(); save(); Ambient.room(S);
 }
@@ -581,15 +611,16 @@ function drawCatCard(it) {
   $('catcoats').innerHTML = Object.entries(COATS).map(([k, [n, c]]) => `<button class="chip" data-coat="${k}" aria-pressed="${it.coat === k}"><i style="background:linear-gradient(90deg,${c.map((v, i) => `${v} ${i / c.length * 100}% ${(i + 1) / c.length * 100}%`).join()})"></i>${n}</button>`).join('');
   $('catcollars').innerHTML = `<button class="mix" data-collar="" aria-pressed="${!it.collar}">なし</button>` + COLLARS.map(c => `<button style="--c:${c}" data-collar="${c}" aria-label="首輪の色 ${c}" aria-pressed="${c === it.collar}"></button>`).join('');
   $('catneck').hidden = !CATS[it.pose]().neck;
+  for (const row of [$('catposes'), $('catcoats')]) { const b = row.querySelector('[aria-pressed=true]'); if (b) row.scrollLeft += b.getBoundingClientRect().right - row.getBoundingClientRect().right + 24; } // スマホでは横に並ぶので、選んだ物を見える所に出す
 }
 function changeCat(d) {
   const it = byId(selected), old = { ...it }; let moved = false, lay = false;
   if (d.pose) { // 大きさが変わるので、入らなければ向きを変え、それでもだめなら別の場所へ
-    it.pose = d.pose; const at = { x: it.x, z: it.z, r: it.r, p: it.p, s: it.s }; lay = !!defOf(it).over && !it.p; const tries = !lay && [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it, it.s)) return false; keepIn(it); return fits(it); });
+    it.pose = d.pose; const at = { x: it.x, z: it.z, r: it.r, p: it.p, s: it.s }; lay = !!defOf(it).over && !it.p; const tries = !lay && !defOf(it).reach && [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it, it.s)) return false; keepIn(it); return fits(it); });
     if (!tries) { Object.assign(it, at); moved = findSpot(it); if (!moved) { for (const k in it) delete it[k]; Object.assign(it, old); return toast(old.pose && d.pose === 'drape' ? 'かけられる家具がありません。ソファや椅子、ベッドを置いてください' : defOf(it).forms ? 'この置き方で置ける場所がありません' : 'このポーズで置ける場所がありません'); } }
     if (!it.p) delete it.p; if (!it.s) delete it.s;
   } else if (d.coat) it.coat = d.coat; else if (d.collar) it.collar = d.collar; else delete it.collar;
-  buildView(it); if (d.pose) pop(it); showCard(); commit(); if (moved) toast(lay ? `${defOf(byId(it.p)).name}にかけました` : 'ここには入らないので、別の場所へ移りました', true);
+  buildView(it); if (d.pose) pop(it); showCard(); commit(); if (moved && !defOf(it).reach) toast(lay ? `${defOf(byId(it.p)).name}にかけました` : 'ここには入らないので、別の場所へ移りました', true);
 }
 function drawMark(it, ok) {
   const def = defOf(it), g = views.get(it.id);
@@ -623,6 +654,9 @@ function setViewing(on) {
   $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'grab'; wake(); layout();
 }
 $('preview').onclick = () => setViewing(!viewing);
+// 下のアイテム欄をしまって、部屋を大きく見ながら配置を考えられるようにする
+function stow(on) { document.body.classList.toggle('stowed', on); layout(); $(on ? 'unstow' : 'stow').focus({ preventScroll: true }); }
+$('stow').onclick = () => stow(true); $('unstow').onclick = () => stow(false);
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
 
 // ---------- 「？」 使い方、写真の利用、作った人 ----------
@@ -786,7 +820,7 @@ function dragItem(it) {
       const far = h.distanceTo(camera.position); if (!best || far < best.far) best = { far, p: p.id, s, x: h.x, z: h.z };
     }
     if (best) seat(it, best.p, best.s); else { delete it.p; delete it.s; const h = onPlane(0, 1, 0, 0); if (!h) return; best = { x: h.x, z: h.z }; }
-    it.x = snap(best.x, 0.0625); it.z = snap(best.z, 0.0625); keepIn(it);
+    const claw = def.reach && clawSpot(it, best.x, best.z, 0.45, true); if (claw) Object.assign(it, claw); else { it.x = snap(best.x, 0.0625); it.z = snap(best.z, 0.0625); keepIn(it); }
   } else {
     const h = onPlane(0, 1, 0, drag.y); if (!h) return;
     const x0 = it.x, z0 = it.z; it.x = snap(h.x - drag.dx, 0.125); it.z = snap(h.z - drag.dz, 0.125); keepIn(it);
@@ -828,7 +862,7 @@ canvas.addEventListener('pointermove', e => {
   else if (!drag.turn) haul(e, last, drag.at);
   else turnView(e.clientX - last[0], e.clientY - last[1]);
 });
-function cancelDrag() { S = JSON.parse(drag.before); S.items.forEach(placeView); setLamps(); showCard(); }
+function cancelDrag() { S = JSON.parse(drag.before); S.items.forEach(placeView); touchUp(); setLamps(); showCard(); }
 function release(e) {
   if (!pointers.delete(e.pointerId)) return; pinch = null; canvas.style.cursor = 'grab';
   const d = drag; if (!d || pointers.size) return;

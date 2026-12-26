@@ -111,7 +111,10 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #shotpic{display:block;max-width:min(860px,calc(100vw - 56px));max-height:calc(100dvh - 170px);border-radius:12px;margin:auto}
 #shotnote{margin:8px 0 0;min-height:1.5em;font-size:14px;color:var(--soft)}#shot .row{display:flex;justify-content:center;gap:8px;margin-top:4px}#shot button{padding:0 22px;background:var(--tint)}#shotsave{background:var(--accent)!important;color:var(--on-accent)}
 #shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
-#tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 14px 0}
+#tabrow{display:flex;align-items:center}#stow,#unstow{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:700}#stow{flex:none;align-self:flex-start;margin:8px 16px 0 4px;min-height:40px;padding:0 14px 0 8px;border-radius:20px;background:var(--tint);font-size:14px}#unstow{display:none;width:100%;min-height:48px;padding:0 16px env(safe-area-inset-bottom);font-size:15px;border-radius:24px 24px 0 0}
+#stow svg,#unstow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#stow:hover,#unstow:hover{background:var(--accent);color:var(--on-accent)}
+.stowed #shelf>*{display:none!important}.stowed #unstow{display:flex!important}
+#tabs{flex:1;min-width:0;display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 14px 0}
 #tabs button{flex:none;padding:0 14px;color:var(--soft);border-radius:0;border-bottom:4px solid transparent}
 #tabs button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}
 #tastes,#plankinds{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:8px 20px 0}
@@ -267,7 +270,8 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   <div class="row"><button id="shotsave">保存する</button><button id="shotshare">共有</button><button id="shotclose">とじる</button></div>
 </dialog>
 <div id="shelf">
-  <div id="tabs" role="tablist" aria-label="家具の種類"></div>
+  <button id="unstow" aria-expanded="false" aria-controls="shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>アイテムを出す</button>
+  <div id="tabrow"><div id="tabs" role="tablist" aria-label="家具の種類"></div><button id="stow" aria-expanded="true" aria-controls="shelf" aria-label="アイテム欄を下に隠す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>隠す</button></div>
   <div id="tastes" role="group" aria-label="家具のテイスト"></div>
   <div id="goods"></div>
   <div id="plankinds" role="group" aria-label="レイアウトの種類" hidden></div>
