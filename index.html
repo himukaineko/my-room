@@ -29,13 +29,15 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 #saved{margin:2px 0 0;font-size:13px}
 .name{display:flex;align-items:center;gap:10px}
 #help{position:relative;width:30px;height:30px;min-height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--paper);color:var(--ink);font-size:16px;line-height:1}#help::after{content:"";position:absolute;inset:-8px}
-#about{border:0;border-radius:24px;padding:14px 22px 18px;background:var(--paper);color:var(--ink);width:min(580px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow-y:auto}#about::backdrop{background:rgb(20 12 16/.6)}
-#about header{display:flex;align-items:center}#about h2{flex:1;margin:0;font-size:20px;font-weight:900}#aboutclose{padding:0 8px;color:var(--soft)}
-#abouttabs{display:flex;gap:6px;margin:4px 0 14px}#abouttabs button{flex:1;padding:0 6px;background:var(--tint);font-size:15px}#abouttabs button[aria-selected=true]{background:var(--accent);color:var(--on-accent)}
-#aboutbody{display:grid}#aboutbody>section{grid-area:1/1;visibility:hidden}#aboutbody>.on{visibility:visible}
-#about dl{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0;font-size:15px;line-height:1.55}#about dt{font-weight:900;white-space:nowrap}#about dd{margin:0}#about :is(dd,li,p){text-wrap:pretty}
-#about ul{margin:0;padding:0 0 0 1.2em;font-size:15px;line-height:1.6}#about li{margin:0 0 7px}#about p{margin:0 0 10px;font-size:15px;line-height:1.7}#about .small{margin:14px 0 0;font-size:13px;color:var(--soft)}
-#about #maker{font-size:26px;font-weight:900;line-height:1.3}#maker small{margin-left:10px;font-size:14px;font-weight:700;color:var(--soft)}#about a{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:22px;background:var(--accent);color:var(--on-accent);font-weight:700;text-decoration:none}
+#about{--pop:#ffc93c;border:0;border-radius:28px;padding:0;background:var(--paper);color:var(--ink);width:min(700px,calc(100vw - 24px));height:min(660px,calc(100dvh - 24px));max-height:none;overflow:hidden auto}#about[open]{display:flex;flex-direction:column}#about::backdrop{background:rgb(20 12 16/.6)}
+:root[data-look=real] #about{--pop:#dcb58c}
+#about header{flex:none;display:flex;align-items:center;padding:6px 10px 0 14px}#abouttabs{flex:1;display:flex}#abouttabs button{padding:0 12px;font-size:16px;color:var(--soft);border-radius:0;border-bottom:4px solid transparent}#abouttabs button:focus-visible{outline-offset:-5px}#abouttabs button[aria-selected=true]{color:var(--ink);font-weight:900;border-color:var(--accent)}
+#about svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#about .f{fill:var(--pop)}#about .p{fill:var(--paper)}#aboutclose{width:44px;padding:0;display:grid;place-items:center}#aboutclose svg{width:26px}
+#aboutpic{position:relative;flex:1 0 130px;overflow:hidden;container-type:size;background:#eebb98}#aboutpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;visibility:hidden}#aboutpic .on{visibility:visible}
+#plate{--s:max(.10753cqh,.07353cqw);position:absolute;left:calc(50% + 133*var(--s));bottom:calc(350*var(--s));translate:-50%;width:calc(134*var(--s));height:calc(250*var(--s));display:none;place-items:center;writing-mode:vertical-rl;font-size:calc(88*var(--s));font-weight:900;line-height:1;letter-spacing:.08em;color:#3a2416;background:linear-gradient(100deg,#e6bd86,#d3a267);border-radius:calc(12*var(--s));box-shadow:inset 0 calc(4*var(--s)) 0 #f2d3a4,0 calc(8*var(--s)) 0 #a97a48,0 calc(20*var(--s)) calc(20*var(--s)) rgb(70 30 20/.35)}[data-pic=maker].on~#plate{display:grid}
+#about section{flex:none;display:none;padding:18px 24px 20px}#about .on{display:block}#about dl{display:grid;gap:12px;margin:0;font-size:15px;line-height:1.5}#about dl div{display:grid;grid-template-columns:116px 1fr;align-items:center}#about dt{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:900;white-space:nowrap}#about dt svg{flex:none;width:32px}#about dd{margin:0}#about :is(dd,p){text-wrap:pretty}
+#p-photo dl{gap:16px}#p-photo dl div{grid-template-columns:134px 1fr}#p-photo dt svg{width:36px;stroke-width:4}.ok svg{color:#2f9384}.ask svg{color:#e2a013}.no svg{color:#d9503c}
+#about p{margin:0 0 12px;font-size:16px;line-height:1.7}#about .small{margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--soft)}#about a{display:inline-flex;align-items:center;min-height:46px;padding:0 24px;border-radius:23px;background:var(--accent);color:var(--on-accent);font-weight:900;text-decoration:none}
 #top .tools{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .set{display:flex;background:var(--paper);color:var(--ink);border-radius:14px;padding:0 4px}
 .set button{padding:0 12px;border-radius:10px}
@@ -166,7 +168,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .step button{width:44px;font-size:20px}
 .step output{min-width:52px;text-align:center}
 @media(max-width:959px){#card.peek{background:none;box-shadow:none!important}#card.peek>:not(#hangwrap,#openwrap){visibility:hidden}#card.peek.tx *{visibility:hidden}#card.peek.tx .txsize,#card.peek.tx .txsize *{visibility:visible}#card.peek.tx .txsize{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}#card.peek #hangwrap,#card.peek #openwrap{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}}
-@media(max-width:640px){#about{padding:10px 16px 14px}#abouttabs button{font-size:14px}#about dl,#about ul,#about p:not(#maker,.small){font-size:14px}#about dl{gap:8px 12px}#soundbox{right:12px;top:6px;max-height:calc(100% - 10px);padding:8px 14px 6px}#soundbox .chip{padding:0 11px}#soundbox.fine{max-height:calc(100% + 150px)}#soundsets .chip{padding:0 4px;font-size:14px;min-height:42px}#soundlist .chip{min-height:36px;font-size:13px;padding:0 10px}#soundlist{gap:5px 12px}#soundbox label{min-height:38px}#snapbar{gap:4px 12px;padding:10px 12px}#snapbar label:not(.check){flex:1 1 40%;font-size:14px;gap:8px}#snapbar input[type=range]{width:auto;flex:1}#snapbar .set button{padding:0 8px;font-size:14px}#snapgo{flex:1}#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#hint{bottom:auto;top:12px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#stage:has(#card:not([hidden])) #dial{bottom:auto;top:14px}#stage:has(#card:not([hidden])) #whole{top:72px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
+@media(max-width:640px){#about header{padding:4px 4px 0 6px}#abouttabs button{padding:0 9px;font-size:15px}#about section{padding:14px 16px 16px}#about dl{gap:10px;font-size:14px}#about dl div{grid-template-columns:104px 1fr}#about dt{gap:9px;font-size:16px}#p-photo dl div{grid-template-columns:116px 1fr}#p-photo dt svg{width:30px}#about p{font-size:15px}#soundbox{right:12px;top:6px;max-height:calc(100% - 10px);padding:8px 14px 6px}#soundbox .chip{padding:0 11px}#soundbox.fine{max-height:calc(100% + 150px)}#soundsets .chip{padding:0 4px;font-size:14px;min-height:42px}#soundlist .chip{min-height:36px;font-size:13px;padding:0 10px}#soundlist{gap:5px 12px}#soundbox label{min-height:38px}#snapbar{gap:4px 12px;padding:10px 12px}#snapbar label:not(.check){flex:1 1 40%;font-size:14px;gap:8px}#snapbar input[type=range]{width:auto;flex:1}#snapbar .set button{padding:0 8px;font-size:14px}#snapgo{flex:1}#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#hint{bottom:auto;top:12px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#stage:has(#card:not([hidden])) #dial{bottom:auto;top:14px}#stage:has(#card:not([hidden])) #whole{top:72px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
 @media(min-width:960px){.colors>#used{order:1}#colors .any{order:2}#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin;background:linear-gradient(var(--paper) 30%,transparent) 0 0/100% 40px local no-repeat,linear-gradient(transparent,var(--paper) 70%) 0 100%/100% 40px local no-repeat,linear-gradient(rgb(40 20 30/.2),transparent) 0 0/100% 12px no-repeat,linear-gradient(transparent,rgb(40 20 30/.2)) 0 100%/100% 12px no-repeat,var(--paper)}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}.any{margin-left:0}}
 @media(max-height:560px){#goods,#goods.tall,#roomset,#plans{height:128px}#goods img{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
@@ -231,38 +233,32 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   <label class="check"><input type="checkbox" id="snapname">名前を入れる</label>
   <button id="snapgo">撮る</button>
 </div>
-<dialog id="about" aria-labelledby="abouthead">
-  <header><h2 id="abouthead">あの子の部屋について</h2><button id="aboutclose">とじる</button></header>
-  <div id="abouttabs" role="tablist" aria-label="説明の種類"><button role="tab" id="t-use" aria-controls="p-use">使い方</button><button role="tab" id="t-rule" aria-controls="p-rule">写真の利用</button><button role="tab" id="t-who" aria-controls="p-who">作った人</button></div>
-  <div id="aboutbody">
-    <section role="tabpanel" id="p-use" aria-labelledby="t-use">
+<dialog id="about" aria-label="あの子の部屋について">
+  <header><div id="abouttabs" role="tablist" aria-label="説明の種類"><button role="tab" id="t-use" aria-controls="p-use">使い方</button><button role="tab" id="t-photo" aria-controls="p-photo">写真の利用</button><button role="tab" id="t-maker" aria-controls="p-maker">作った人</button></div><button id="aboutclose" aria-label="とじる"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 8l16 16M24 8L8 24"/></svg></button></header>
+  <div id="aboutpic"><img alt="" data-pic="use"><img alt="" data-pic="photo"><img alt="" data-pic="maker"><b id="plate" aria-hidden="true">日向</b></div>
+  <section role="tabpanel" id="p-use" aria-labelledby="t-use">
       <dl>
-        <dt>置く</dt><dd>下の棚から選んで押すと、部屋に入ります。「レイアウト」から、できあがった部屋で始めることもできます</dd>
-        <dt>動かす</dt><dd>家具をつかんでドラッグします</dd>
-        <dt>変える</dt><dd>家具を押すと、色や素材、向きを変えられます。壁や床、窓の外は、棚の「部屋」で変えられます</dd>
-        <dt>眺める</dt><dd>「なぞって回す」で部屋が回ります。空いた所をつかむと見る場所がずれて、ホイールか指2本でアップになります</dd>
-        <dt>残す</dt><dd>「写真」で撮って保存できます。作った部屋は「レイアウト」に取っておけます</dd>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 15v-5a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5"/><path class="f" d="M4 17a3 3 0 0 1 6 0v2h12v-2a3 3 0 0 1 6 0v8H4z"/><path d="M8 25v3M24 25v3"/></svg>置く</dt><dd>下の棚から選んで押すと、部屋に入ります</dd></div>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M4 16h24M12 8l4-4 4 4M12 24l4 4 4-4M8 12l-4 4 4 4M24 12l4 4-4 4"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>動かす</dt><dd>家具をつかんでドラッグします</dd></div>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="11" r="7"/><circle cx="10.5" cy="20.5" r="7"/><circle cx="21.5" cy="20.5" r="7"/></svg>変える</dt><dd>家具を押すと、色や素材、向きを選べます。壁や床は棚の「部屋」から</dd></div>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 16a11 11 0 1 1-3.5-8M24 2.5V8h-5.5"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>眺める</dt><dd>「なぞって回す」で回ります。ホイールか指2本でアップに</dd></div>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 9l2-4h6l2 4"/><rect class="f" x="4" y="9" width="24" height="17" rx="4"/><circle class="p" cx="16" cy="17.5" r="5"/></svg>残す</dt><dd>「写真」で撮って保存。部屋は「レイアウト」に取っておけます</dd></div>
       </dl>
       <p class="small" id="aboutsave">部屋と、入れた画像は、このブラウザの中にだけ自動で保存されます。ブラウザのデータを消すと、部屋も消えます。</p>
-    </section>
-    <section role="tabpanel" id="p-rule" aria-labelledby="t-rule">
-      <p>撮った写真や、画面を録画した動画（音も）は、自由に使えます。</p>
-      <ul>
-        <li>SNSへの投稿や、動画、配信に使えます</li>
-        <li>イラストや動画の背景、参考資料にも使えます</li>
-        <li>個人なら、商用でも使えます。企業で使いたいときは、Xでご連絡ください</li>
-        <li>クレジットは、なくても大丈夫です。「#あの子の部屋」をつけてもらえると嬉しいです</li>
-        <li>自分で入れた画像は、その画像の決まりを守って使ってください</li>
-        <li>アプリそのものを、自分の作品として配るのはご遠慮ください</li>
-      </ul>
-    </section>
-    <section role="tabpanel" id="p-who" aria-labelledby="t-who">
-      <p id="maker">日向<small>ひむかい</small></p>
-      <p>感想や、うまく動かない所は、Xで教えてください。</p>
+  </section>
+  <section role="tabpanel" id="p-photo" aria-labelledby="t-photo">
+      <dl>
+        <div class="ok"><dt><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/></svg>ご自由に</dt><dd>撮った写真や、録画した動画と音を、SNSや配信、イラストの背景や資料に。個人なら商用でも使えます</dd></div>
+        <div class="ask"><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5l12 21H4z"/></svg>ご連絡を</dt><dd>企業で使うときは、Xで声をかけてください</dd></div>
+        <div class="no"><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 6l20 20M26 6L6 26"/></svg>ご遠慮を</dt><dd>アプリそのものを、自分の作品として配ること</dd></div>
+      </dl>
+      <p class="small">クレジットは任意です。「#あの子の部屋」をつけてもらえると嬉しいです。自分で入れた画像は、その画像の決まりを守って使ってください。</p>
+  </section>
+  <section role="tabpanel" id="p-maker" aria-labelledby="t-maker">
+      <p>日向（ひむかい）が作っています。<br>感想や、うまく動かない所は、Xで教えてください。</p>
       <a href="https://x.com/himukai_an" target="_blank" rel="noopener">X @himukai_an</a>
       <p class="small">最終更新 2026年12月26日</p>
-    </section>
-  </div>
+  </section>
 </dialog>
 <dialog id="shot" aria-label="撮った写真">
   <img id="shotpic" alt="撮った部屋の写真">
