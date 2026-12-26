@@ -659,6 +659,15 @@ $('preview').onclick = () => setViewing(!viewing);
 // 下のアイテム欄をしまって、部屋を大きく見ながら配置を考えられるようにする
 function stow(on) { document.body.classList.toggle('stowed', on); if (on) fold(true); layout(); $(on ? 'unstow' : 'stow').focus({ preventScroll: true }); }
 $('stow').onclick = () => stow(true); $('unstow').onclick = () => stow(false);
+// アイテム欄を、部屋の下に出すか横に出すか。スマホは横に出すと部屋がせまくなるので、いつも下
+const DOCKKEY = 'my-room-dock', roomy = matchMedia('(min-width:960px)'); let dockSide = false; try { dockSide = localStorage.getItem(DOCKKEY) === 'side'; } catch {}
+const beside = () => dockSide && roomy.matches;
+function setDock() {
+  const on = beside(); document.body.classList.toggle('side', on); $('dock').lastElementChild.textContent = on ? '下に出す' : '横に出す'; $('dock').setAttribute('aria-label', on ? 'アイテム欄を下に出す' : 'アイテム欄を横に出す');
+  $('dock').querySelector('.in').setAttribute('d', on ? 'M4 14h16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' : 'M4 7a2 2 0 0 1 2-2h4v14H6a2 2 0 0 1-2-2z'); document.querySelector('#tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+$('dock').onclick = () => { dockSide = !dockSide; try { localStorage.setItem(DOCKKEY, dockSide ? 'side' : 'bottom'); } catch {} setDock(); placeCard(); layout(); };
+roomy.addEventListener('change', () => { setDock(); layout(); }); setDock();
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
 
 // ---------- 「？」 使い方、写真の利用、作った人 ----------
@@ -992,7 +1001,7 @@ function openTab(id) {
 const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps && !d.split || (d.taste || 'basic') === taste)).sort(byKind);
   $('goods').innerHTML = list.map(([t, d]) => `<button data-add="${t}"><img ${thumbs[look + t] ? `src="${thumbs[look + t]}"` : `data-thumb="${t}"`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span></button>`).join('');
   document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
-  $('goods').scrollLeft = 0;
+  $('goods').scrollLeft = $('goods').scrollTop = 0;
 }
 function drawRoomTab() {
   drawGlow();
@@ -1023,7 +1032,7 @@ $('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['countr
 $('tastes').onclick = e => { const b = e.target.closest('button'); if (b) { taste = b.dataset.taste; openTab(tab); } };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.tab); };
 $('goods').onclick = e => { const b = e.target.closest('button'); if (b) addItem(b.dataset.add); };
-$('goods').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('goods').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+$('goods').addEventListener('wheel', e => { if (!beside() && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('goods').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 $('roomset').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.closest('.tex')) return; const d = b.dataset;
   if (d.tex) return openTex(d.tex); texOpen = '';
@@ -1073,6 +1082,18 @@ function makeRoom() { // つかんでいる間は、指の下で部屋の大き�
   if (pointers.size) return; const h = wide.matches || folded || $('card').hidden ? '' : $('card').offsetHeight + 'px'; if ($('shelf').style.minHeight !== h) { $('shelf').style.minHeight = h; layout(); }
 }
 new ResizeObserver(makeRoom).observe($('card')); wide.addEventListener('change', makeRoom); fold(true);
+// 広い画面では、カードの上のほうをつかんで好きな所へ動かせる。ダブルクリックで、おまかせの場所に戻る。場所は、アイテム欄を下に出す時と横に出す時で別々に覚える
+const CARDKEY = 'my-room-card'; const cardSpots = {}, spotKey = () => beside() ? 'side' : 'bottom'; let cardGrab = null; try { const j = JSON.parse(localStorage.getItem(CARDKEY)); for (const k of ['side', 'bottom']) if (Number.isFinite(j?.[k]?.x) && Number.isFinite(j[k].y)) cardSpots[k] = { x: j[k].x, y: j[k].y }; } catch {}
+function placeCard() { // 覚えた場所のうち、部屋の画面からはみ出さない所に置く
+  const c = $('card'), s = c.style, at = cardSpots[spotKey()]; if (!wide.matches || !at) { s.left = s.top = s.right = s.bottom = ''; return; } if (c.hidden) return;
+  s.right = s.bottom = 'auto'; s.left = clamp(at.x, 8, Math.max(8, stage.clientWidth - c.offsetWidth - 8)) + 'px'; s.top = clamp(at.y, 8, Math.max(8, stage.clientHeight - c.offsetHeight - 8)) + 'px';
+}
+const cardHead = $('card').querySelector('header'), keepCard = () => { try { localStorage.setItem(CARDKEY, JSON.stringify(cardSpots)); } catch {} };
+cardHead.addEventListener('pointerdown', e => { if (!wide.matches || e.button || e.target.closest('button')) return; const c = $('card'); cardGrab = { id: e.pointerId, dx: e.clientX - c.offsetLeft, dy: e.clientY - c.offsetTop, x: e.clientX, y: e.clientY, on: false }; cardHead.setPointerCapture(e.pointerId); });
+cardHead.addEventListener('pointermove', e => { const g = cardGrab; if (!g || g.id !== e.pointerId) return; if (!g.on && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 4) return; g.on = true; $('card').classList.add('held'); cardSpots[spotKey()] = { x: e.clientX - g.dx, y: e.clientY - g.dy }; placeCard(); });
+for (const t of ['pointerup', 'pointercancel']) cardHead.addEventListener(t, () => { if (cardGrab?.on) { cardSpots[spotKey()] = { x: $('card').offsetLeft, y: $('card').offsetTop }; keepCard(); } cardGrab = null; $('card').classList.remove('held'); });
+cardHead.addEventListener('dblclick', e => { if (e.target.closest('button')) return; delete cardSpots[spotKey()]; keepCard(); placeCard(); });
+const cardWatch = new ResizeObserver(placeCard); cardWatch.observe($('card')); cardWatch.observe(stage); wide.addEventListener('change', placeCard);
 $('more').onclick = () => fold(!folded); $('cardclose').onclick = () => { select(null); canvas.focus({ preventScroll: true }); };
 // 障子の開けぐあい
 $('open').oninput = () => { const it = byId(selected); if (!it) return; if (+$('open').value) it.open = +$('open').value; else delete it.open; buildView(it); redraw(); };
@@ -1164,7 +1185,7 @@ $('plans').onclick = e => {
 };
 $('plans').addEventListener('keydown', e => { if (e.target.id !== 'planname' || e.isComposing) return; if (e.key === 'Enter') endNaming(true); if (e.key === 'Escape') endNaming(false); });
 $('plans').addEventListener('focusout', e => { if (e.target.id === 'planname' && !e.relatedTarget?.dataset?.act) endNaming(true); });
-$('plans').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('plans').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+$('plans').addEventListener('wheel', e => { if (!beside() && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('plans').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 
 // ---------- 写真 ----------
 // 写真は小さくしてから、claude.ai のこのゲーム専用の置き場所(なければこのブラウザの中)に入れ、家具には番号だけを持たせる
