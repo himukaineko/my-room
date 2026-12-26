@@ -16,7 +16,9 @@ const SOUNDS = (() => {
     }
     return o;
   }
-  const mix = (to, x, g) => { const n = to.length, f = typeof g === 'function'; for (let i = 0; i < n; i++) to[i] += x[i] * (f ? g(i / n) : g); };
+  // g が関数なら、大きさを64コマごとに計算して、間は直線でつなぐ(毎コマ計算すると、とても遅い)
+  const mix = (to, x, g) => { const n = to.length; if (typeof g !== 'function') { for (let i = 0; i < n; i++) to[i] += x[i] * g; return; }
+    let v = g(0); for (let s = 0; s < n; s += 64) { const e = Math.min(n, s + 64), d = (g(e / n) - v) / (e - s); for (let i = s; i < e; i++) { to[i] += x[i] * v; v += d; } } };
   const place = p => [Math.cos((p + 1) * Math.PI / 4), Math.sin((p + 1) * Math.PI / 4)]; // -1が左、1が右
   // 短い音を1つ置く。終わりをはみ出した分は、始めに回す
   function drop(out, at, secs, pan, f) { const n = out[0].length, m = len(secs), s = Math.floor(at * RATE), [l, r] = place(pan); for (let i = 0; i < m; i++) { const v = f(i / RATE, i / m), j = (s + i) % n; out[0][j] += v * l; out[1][j] += v * r; } }
@@ -49,10 +51,27 @@ const SOUNDS = (() => {
     drops(out, r, 120, 450, 2200, 0.10, 0.006); drops(out, r, 9, 220, 480, 0.20, 0.018); return level(echo(out, 0.35, 0.35, 0.35), 0.064);
   }
   // ---------- 風 ----------
-  function wind() {
-    const r = dice(21), n = len(30), out = blank(n), gust = sway(r, [2, 3, 5, 8]), fine = sway(r, [11, 17, 23]), push = t => gust(t) ** 1.8 * (0.8 + 0.4 * fine(t));
-    for (const x of out) { const w = hiss(n, r), own = sway(r, [2, 7, 9]); mix(x, sieve(hiss(n, r), 'low', 260, 0.5), t => 0.12 + 0.16 * push(t)); mix(x, sieve(w, 'band', t => 230 + 420 * push(t) + 60 * own(t), 1.3), t => 0.10 + 0.9 * push(t)); mix(x, sieve(w, 'band', t => 620 + 520 * push(t), 7), t => 0.30 * push(t) ** 1.6); mix(x, sieve(sieve(w, 'high', 2200), 'low', 6000), t => 0.10 * push(t) * (0.5 + own(t))); }
-    return level(echo(out, 0.2, 0.8, 0.3), 0.085);
+  // 弱い風。ふわっと来て、すっと止む。低いうなり、ヒューという響き、速い強弱を入れると嵐に聞こえるので使わない
+  const puffs = (T, list) => t => { let v = 0; for (const [at, up, down, g] of list) { let d = t * T - at; d -= Math.round((d - (down - up) / 2) / T) * T; if (d > -up && d < down) { const k = 0.5 + 0.5 * Math.cos(Math.PI * (d < 0 ? d / up : d / down)); v = Math.max(v, g * k * k * (3 - 2 * k)); } } return v; };
+  const CALM = [[5, 3.5, 5, 0.8], [17, 4, 6, 1], [29.5, 3, 4.5, 0.6], [39.5, 4, 5.5, 0.9]];
+  function rustle(out, r, T, list, many, loud) { // 葉がさらさら。枝ごとに、風の届く時間が少しずつちがう
+    const n = out[0].length; for (let k = 0; k < many; k++) { const late = r() * 1.6 - 0.4, p = puffs(T, list.map(([a, u, d, g]) => [a + late + r() * 0.5, u, d, g * (0.6 + r() * 0.5)])), f = 2300 + r() * 1500, w = fan(sieve(sieve(hiss(n, r), 'high', f, 0.5), 'low', f * 1.7, 0.5), gust(n, r, 1.6 + r(), 0.22)), [l, g] = place(-0.8 + 1.6 * (k + 0.5) / many); mix(out[0], w, t => l * loud * p(t)); mix(out[1], w, t => g * loud * p(t)); } }
+  function breeze() { // 窓から入る、やわらかい空気
+    const r = dice(81), T = 46, n = len(T), out = blank(n), p = puffs(T, CALM);
+    for (const x of out) mix(x, sieve(sieve(sieve(hiss(n, r), 'high', 380, 0.5), 'low', t => 650 + 450 * p(t), 0.5), 'low', 1800, 0.5), t => 0.03 + 0.5 * p(t));
+    rustle(out, r, T, CALM, 4, 0.05); return level(out, 0.02);
+  }
+  function leafy() { const r = dice(82), T = 46, out = blank(len(T)); rustle(out, r, T, CALM, 7, 0.2); return level(echo(out, 0.15, 0.4, 0.4), 0.018); }
+  function far() { // 冬の外を、遠くで弱く吹く風
+    const r = dice(83), T = 48, n = len(T), out = blank(n), p = puffs(T, [[7, 4.5, 6.5, 0.8], [25, 5, 7, 1], [40, 4, 5, 0.55]]);
+    for (const x of out) mix(x, sieve(sieve(sieve(hiss(n, r), 'band', t => 400 + 130 * p(t), 3), 'high', 260, 0.5), 'low', 1100, 0.5), t => 0.02 + 0.5 * p(t));
+    return level(echo(out, 0.5, 1.6, 0.25), 0.02);
+  }
+  function chime() { // 風鈴。風が来たときだけ、チリンと鳴る
+    const r = dice(84), T = 46, out = blank(len(T)); rustle(out, r, T, CALM, 4, 0.012);
+    const ring = (at, g) => { const hit = 0.7 + r() * 0.5; for (const [k, a, d] of [[1, 1, 1.5], [2.41, 0.38 * hit, 0.75], [4.18, 0.16 * hit, 0.32]]) for (const [cents, b] of [[0, 0.7], [1.1, 0.4]]) { const f = 2280 * k + cents * (1 + k * 0.6); drop(out, at, d * 4, 0.35, t => Math.sin(TAU * f * t) * Math.exp(-t / d) * Math.min(1, t * 1500) * a * b * g); } };
+    for (const [a, u, d, g] of CALM) { let t = a - u * 0.35 + r() * 0.8; const m = 2 + Math.floor(r() * 3 * g); for (let i = 0; i < m; i++) { ring(t, g * 0.2 * (0.35 + r() * 0.65)); t += 0.28 + r() * r() * 1.9; } }
+    return level(echo(out, 0.18, 0.8, 0.5), 0.03);
   }
   // ---------- 波 ----------
   function waves() {
@@ -128,10 +147,13 @@ const SOUNDS = (() => {
   const fire = () => hearth(62, { roar: 0.55, dull: 520, air: 0.012, fine: 26, gap: 0.55, pops: 5, crack: 1, bright: 7000, loud: 0.075 });
   const stove = () => hearth(63, { roar: 1, dull: 300, air: 0.003, fine: 9, gap: 1.1, pops: 4, crack: 0.8, bright: 2600, loud: 0.075 });
   const ember = () => hearth(64, { roar: 0.22, dull: 420, air: 0.007, fine: 14, gap: 1.0, pops: 2, crack: 0.8, bright: 5200, loud: 0.07 });
+  // [種類, 短い名前, 名前, 説明, 作り方]
   const list = {
-    rain: ['雨・しとしと', 'こまかい雨が、葉や地面に落ちる音', rain], roof: ['雨・本降り', '屋根や窓を打つ雨を、部屋の中で聞く音', roof], wind: ['風', '強くなったり弱くなったりする、木枯らしのような音', wind], waves: ['波', '寄せてくずれて、さーっと引いていく音', waves],
-    suzu: ['虫・鈴虫', 'リーン、リーンと鳴く声', suzu], night: ['虫・草むら', 'いろいろな虫が、あちこちで静かに鳴く声', night], birds: ['鳥・朝の小鳥', '庭で何羽かの小鳥が鳴く声', birds], uguisu: ['鳥・うぐいす', '間をあけて、ホーホケキョと鳴く声', uguisu], stove: ['暖炉', '低くこもった炎と、ひかえめにはぜる薪の音', stove], ember: ['暖炉・静か', '火が落ち着いたころの、たまにパチッと鳴る音', ember], fire: ['たき火・外で', '目の前で燃える、パチパチが多めのたき火', fire] };
-  return { RATE, list, make: id => list[id][2]() };
+    rain: ['雨', 'しとしと', 'しとしと雨', 'こまかい雨が、葉や地面に落ちる音', rain], roof: ['雨', '本降り', '本降りの雨', '屋根や窓を打つ雨を、部屋の中で聞く音', roof], waves: ['海', '波', '波', '寄せてくずれて、さーっと引いていく音', waves],
+    breeze: ['風', 'そよ風', 'そよ風', '窓からふわっと入って、すっと止む風', breeze], leafy: ['風', 'さらさら', '木の葉', '弱い風のたびに、葉が少しだけゆれる音', leafy], far: ['風', '遠くの風', '遠くの風', '冬の外で、遠く弱く吹く風', far], chime: ['風', '風鈴', '風鈴', '弱い風が来たときだけ、チリンと鳴る音', chime],
+    suzu: ['虫', '鈴虫', '鈴虫', 'リーン、リーンと時々鳴く声', suzu], night: ['虫', '草むら', '草むらの虫', 'いろいろな虫が、かわるがわる鳴く声', night], birds: ['鳥', '朝の小鳥', '朝の小鳥', '庭で何羽かの小鳥が鳴く声', birds], uguisu: ['鳥', 'うぐいす', 'うぐいす', '間をあけて、ホーホケキョと鳴く声', uguisu],
+    stove: ['火', '暖炉', '暖炉', '低くこもった炎と、ひかえめにはぜる薪の音', stove], ember: ['火', '静かな暖炉', '静かな暖炉', '火が落ち着いたころの、たまにパチッと鳴る音', ember], fire: ['火', 'たき火', 'たき火', '目の前で燃える、パチパチが多めのたき火', fire] };
+  return { RATE, list, make: id => list[id][4]() };
 })();
 if (typeof importScripts === 'function') onmessage = e => { const w = SOUNDS.make(e.data); postMessage([e.data, ...w], w.map(x => x.buffer)); }; // ambient.js から、別の処理として呼ばれたとき
 if (typeof module !== 'undefined') module.exports = SOUNDS;
