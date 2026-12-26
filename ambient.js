@@ -30,7 +30,7 @@ const Ambient = (() => {
   function wave(id) {
     return asked[id] || (asked[id] = new Promise(done => {
       const here = () => setTimeout(() => done(SOUNDS.make(id)), 30);
-      if (maker === undefined) { try { maker = new Worker('sound.js'); maker.jobs = {}; maker.onmessage = e => { const [k, l, r] = e.data; maker.jobs[k]?.done([l, r]); delete maker.jobs[k]; }; maker.onerror = e => { e.preventDefault?.(); const j = maker.jobs; maker = null; Object.values(j).forEach(q => q.here()); }; } catch { maker = null; } }
+      if (maker === undefined) { try { maker = new Worker(document.querySelector('script[src^="sound.js"]').src); maker.jobs = {}; maker.onmessage = e => { const [k, l, r] = e.data; maker.jobs[k]?.done([l, r]); delete maker.jobs[k]; }; maker.onerror = e => { e.preventDefault?.(); const j = maker.jobs; maker = null; Object.values(j).forEach(q => q.here()); }; } catch { maker = null; } }
       if (!maker) return here(); maker.jobs[id] = { done, here }; maker.postMessage(id);
     }).then(w => { delete asked[id]; const b = ctx.createBuffer(2, w[0].length, SOUNDS.RATE); w.forEach((x, c) => b.getChannelData(c).set(x)); return sheets[id] = b; }));
   }
