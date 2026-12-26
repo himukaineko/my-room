@@ -57,7 +57,7 @@ function imgPaint({ m, c, e }, glow) {
 // 画像がどの面でも正しい向きに見えるように、面の向きごとに貼りなおす
 function imgUV(g) {
   const list = [], box = new THREE.Box3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), made = []; g.updateMatrixWorld(true);
-  g.traverse(o => { if (o.isMesh && o.material.userData?.img) list.push(o); }); if (!list.length) return made;
+  g.traverse(o => { if (o.isMesh && o.material.userData?.img && !o.geometry.userData.flat) list.push(o); }); if (!list.length) return made;
   for (const o of list) box.expandByObject(o); const mid = box.getCenter(new THREE.Vector3());
   for (const o of list) {
     const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), p = q.attributes.position, uv = new Float32Array(p.count * 2);

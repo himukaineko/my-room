@@ -39,6 +39,7 @@ const PATTERN = {
   leather: { size: [0.3, 0.3], px: [512, 512], n: 2.2, at: (u, v) => { const [a, b] = cells(u * 44, v * 44, 44, 3), e = ramp(0, 0.28, b - a), f = fbm(u * 4, v * 4, 4, 4, 3, 60); return { c: 0.8 + 0.1 * e + 0.16 * (f - 0.3), h: e * 0.6 + f * 0.5, r: 1.15 - 0.3 * e }; } },
   fabric: { size: [0.32, 0.32], px: [512, 512], n: 3, at: (u, v) => { const k = 56, x = u * k, y = v * k, over = (Math.floor(x) + Math.floor(y)) % 2, s = Math.sin(Math.PI * mod(over ? x : y, 1)), t = Math.sin(Math.PI * mod(over ? y : x, 1)); const f = vnoise(over ? u * 8 : u * k, over ? v * k : v * 8, over ? 8 : k, over ? k : 8, 70); return { c: 0.62 + 0.16 * s + 0.3 * f, h: s * (0.6 + 0.4 * t), r: 1 }; } },
   boucle: { size: [0.42, 0.42], px: [512, 512], n: 3.2, at: (u, v) => { const x = u * 24 + (fbm(u * 24, v * 24, 24, 24, 2, 80) - 0.5) * 1.2, y = v * 24 + (fbm(u * 24, v * 24, 24, 24, 2, 84) - 0.5) * 1.2, [a] = cells(x, y, 24, 9), f = vnoise(u * 150, v * 150, 150, 150, 88), l = 1 - Math.min(1, a * 1.15); return { c: 0.78 + 0.2 * l + 0.08 * (f - 0.5), h: Math.sqrt(l) + f * 0.12, r: 1 }; } },
+  knit: { size: [0.144, 0.144], px: [512, 512], n: 3.4, at: (u, v) => { const fx = mod(u * 20, 1), x = Math.abs(fx - 0.5) * 2, y = mod(v * 26 + x * 0.62, 1), l = Math.pow(Math.sin(Math.PI * y), 0.6) * Math.pow(Math.sin(Math.PI * Math.min(1, x * 0.86 + 0.07)), 0.5), f = vnoise(u * 180, v * 60, 180, 60, 94); return { c: 0.5 + 0.44 * l + 0.14 * (f - 0.4), h: l + f * 0.1, r: 1 }; } },
   velvet: { size: [0.9, 0.9], px: [256, 256], n: 0.8, at: (u, v) => { const f = fbm(u * 4, v * 4, 4, 4, 5, 90); return { c: 0.68 + 0.5 * (f - 0.2), h: f, r: 1 }; } },
   concrete: { size: [2.6, 2.6], px: [1024, 1024], n: 1.3, at: (u, v) => {
     const big = fbm(u * 3, v * 3, 3, 3, 6, 100), mid = fbm(u * 14 + big * 2, v * 9, 14, 9, 4, 110), sand = vnoise(u * 420, v * 420, 420, 420, 116), pit = ramp(0.955, 0.985, vnoise(u * 90, v * 90, 90, 90, 118)), sweep = fbm(u * 5 + big * 3, v * 30, 5, 30, 3, 122);
@@ -134,6 +135,7 @@ const KINDS = {
   leather: { name: '革', r: 0.6, pal: ['#1c1b1d', '#7a4527', '#b98a5c', '#e3dccf', '#4b5140', '#5d2027'] },
   fabric: { name: '布', r: 1, pal: ['#4a4a4e', '#cfc8bb', '#8d8f92', '#6f7a66', '#7f8fa0', '#b0694c'] },
   boucle: { name: 'もこもこ', r: 1, pal: ['#efe9dd', '#b9b0a3', '#55524f', '#c9a88b', '#97a08d', '#2b2a2c'] },
+  knit: { name: 'ニット', r: 1, pal: ['#d9cbb2', '#7b8a76', '#a2543c', '#4a5568', '#efe8da', '#8a6a7a'] },
   velvet: { name: 'ベルベット', r: 0.9, sheen: 1, pal: ['#2f4a42', '#26324e', '#6d2633', '#a5673a', '#8b7f94', '#3a393c'] },
   concrete: { name: 'コンクリート', r: 1.1, pal: ['#a9a8a4', '#7c7b79', '#d2cfc8', '#4c4b4b', '#b7a595', '#94a09f'] },
   marble: { name: '大理石', r: 0.2, coat: 0.6, pal: ['#f1efeb', '#3a3a3d', '#c9b8a4', '#5e6f66', '#b6b3b0', '#7a5a50'] },
