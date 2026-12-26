@@ -120,8 +120,8 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .albumrow{display:flex;align-items:center;gap:10px}.strip{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}.strip button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}.strip button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.strip img{display:block;width:100%;height:100%;object-fit:cover}.drop{flex:none;padding:0 4px;font-size:13px;color:#b3203a}
 #roomset .tex{flex:1 1 100%;max-width:560px;background:none}
 #photonote{margin:6px 0 0;color:var(--soft)}
-#poswrap,#hangwrap{display:flex;align-items:center;gap:10px;min-height:40px}
-#poswrap input,#hangwrap input{flex:1;accent-color:var(--ink)}
+#poswrap,#hangwrap,#openwrap{display:flex;align-items:center;gap:10px;min-height:40px}
+#poswrap input,#hangwrap input,#openwrap input{flex:1;accent-color:var(--ink)}
 #album{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}
 #album button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}
 #album button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
@@ -134,7 +134,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .step{display:flex;align-items:center;background:var(--tint);border-radius:12px;padding-left:12px}
 .step button{width:44px;font-size:20px}
 .step output{min-width:52px;text-align:center}
-@media(max-width:959px){#card.peek{background:none;box-shadow:none!important}#card.peek>:not(#hangwrap){visibility:hidden}#card.peek.tx *{visibility:hidden}#card.peek.tx .txsize,#card.peek.tx .txsize *{visibility:visible}#card.peek.tx .txsize{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}#card.peek #hangwrap{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}}
+@media(max-width:959px){#card.peek{background:none;box-shadow:none!important}#card.peek>:not(#hangwrap,#openwrap){visibility:hidden}#card.peek.tx *{visibility:hidden}#card.peek.tx .txsize,#card.peek.tx .txsize *{visibility:visible}#card.peek.tx .txsize{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}#card.peek #hangwrap,#card.peek #openwrap{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}}
 @media(max-width:640px){#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#hint{bottom:auto;top:12px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#stage:has(#card:not([hidden])) #dial{bottom:auto;top:14px}#stage:has(#card:not([hidden])) #whole{top:72px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
 @media(min-width:960px){.colors>#used{order:1}#colors .any{order:2}#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}.any{margin-left:0}}
 @media(max-height:560px){#goods,#goods.tall,#roomset,#plans{height:128px}#goods img{width:60px;height:60px}}
@@ -180,6 +180,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
     </div>
     <div class="colors" id="colors"><div id="swatches"></div><label class="any"><input type="color" id="anycolor">好きな色</label><div id="used" role="group" aria-label="部屋で使っている色"><span>部屋の色</span><div id="usedlist"></div></div></div>
     <label id="hangwrap" hidden>吊るす高さ<input type="range" id="hang" step="0.05"></label>
+    <label id="openwrap" hidden>開けぐあい<input type="range" id="open" min="0" max="1" step="0.05"></label>
   </div>
   <input type="file" id="texfile" accept="image/*" aria-label="素材にする画像のファイル" hidden>
 </main>

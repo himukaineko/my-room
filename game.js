@@ -96,6 +96,7 @@ function clean(raw, lk) {
     else Object.assign(it, { x: num(i.x, -4, 4, 0), z: num(i.z, -4, 4, 0), r: ((i.r | 0) % 4 + 4) % 4 });
     if (def.small && Number.isInteger(i.p)) it.p = i.p;
     if (def.ceil && !def.flush) it.len = num(i.len, 0.1, longest(def), def.len);
+    if (def.slide && num(i.open, 0, 1, 0)) it.open = clamp(i.open, 0, 1);
     if (def.light) it.lit = i.lit !== false;
     if (def.cat) { it.pose = Object.hasOwn(POSES, i.pose) ? i.pose : 'sit'; it.coat = Object.hasOwn(COATS, i.coat) ? i.coat : 'kiji'; if (hex(i.collar)) it.collar = i.collar; }
     out.items.push(it); out.next = Math.max(out.next, i.id + 1);
@@ -154,7 +155,9 @@ const bounce = new THREE.HemisphereLight('#ffe0bd', '#c99c74', 0); scene.add(bou
 const house = new THREE.Group(), furniture = new THREE.Group(); scene.add(house, furniture);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.2, color: '#2a0f2a' }));
 ground.rotation.x = -Math.PI / 2; ground.position.y = -0.2; ground.receiveShadow = true; scene.add(ground);
-const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthTest: false }));
+const mark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthTest: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+// 選んだ印の形。窓のときは、外の景色が白くかすまないように、ふちだけにする
+const markPlane = mark.geometry, markFrame = (() => { const s = new THREE.Shape([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]].map(p => new THREE.Vector2(...p))); s.holes.push(new THREE.Path([[-0.46, -0.46], [-0.46, 0.46], [0.46, 0.46], [0.46, -0.46]].map(p => new THREE.Vector2(...p)))); return new THREE.ShapeGeometry(s); })(), markRing = new THREE.RingGeometry(0.46, 0.5, 72), markDisc = new THREE.CircleGeometry(0.5, 72);
 mark.renderOrder = 5; mark.visible = false; scene.add(mark);
 
 
@@ -239,7 +242,8 @@ function buildRoom() {
 }
 // リアルモードの箱。窓のところは本当に穴をあけて、光を通す
 let holesNow = '';
-const holeList = () => S.items.filter(i => defOf(i).hole).map(i => [i.wall, i.u, i.y, i.t].join()).join('|');
+const openOf = it => it.open || 0, seeOut = it => !!defOf(it).hole && (!defOf(it).slide || openOf(it) > 0); // 障子は、閉めていると外が見えない
+const holeList = () => S.items.filter(i => defOf(i).hole).map(i => [i.wall, i.u, i.y, i.t, seeOut(i)].join()).join('|');
 function buildRealRoom(own) {
   const T = 0.12, H = WALL_H; holesNow = holeList();
   const slab = own(meterUV(new THREE.BoxGeometry(S.w + T * 2, 0.15, S.d + T * 2)), S.paper === 'board' || S.paper === 'brick' ? surface('concrete', '#a9a8a4') : imgOf(S.paper) ? surface('matte', '#dcd8d0') : surface(S.paper, S.wallc));
@@ -251,8 +255,9 @@ function buildRealRoom(own) {
     for (const it of [...S.items].sort((a, b) => a.u - b.u)) {
       const def = defOf(it); if (!def.hole || it.wall !== n) continue; const u = n === 's' || n === 'w' ? -it.u : it.u, a = def.w / 2 - def.hole, b = def.h / 2 - def.hole;
       const x0 = Math.max(u - a, -L + 0.02), x1 = Math.min(u + a, L - 0.02), y0 = Math.max(it.y - b, 0.01), y1 = Math.min(it.y + b, H - 0.02);
-      shape.holes.push(new THREE.Path([[x0, y0], [x0, y1], [x1, y1], [x1, y0]].map(p => new THREE.Vector2(...p))));
-      if (it.t !== 'jshoji') hangView(g, S.view, S.time, [x0, x1, y0, y1], 'nesw'.indexOf(n), seen++, T);
+      const rim = def.round ? Array.from({ length: 72 }, (_, i) => [clamp(u + Math.sin(i * Math.PI / 36) * a, x0, x1), clamp(it.y + Math.cos(i * Math.PI / 36) * b, y0, y1)]) : [[x0, y0], [x0, y1], [x1, y1], [x1, y0]];
+      shape.holes.push(new THREE.Path(rim.map(p => new THREE.Vector2(...p))));
+      if (seeOut(it)) hangView(g, S.view, S.time, [x0, x1, y0, y1], 'nesw'.indexOf(n), seen++, T);
     }
     const wall = own(new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }), surface(S.paper, S.wallc)); wall.position.z = -T; wall.castShadow = wall.receiveShadow = true; g.add(wall); house.add(g); walls[n] = g;
   }
@@ -306,7 +311,7 @@ const KEYS = { 0: ['c', 'm'], 1: ['c2', 'm2'], 2: ['fc'], 4: ['c3', 'm3'] };
 const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const first = n === 1 ? def.two[2] : def.three[1], d = REAL ? realOf(first) : { c: hexOf(first) }, [c, m] = KEYS[n]; return { c: it[c] || d.c, m: it[m] || d.m }; };
 const kitFor = (g, def, it) => {
   const f = n => { const p = partOf(def, it, n); return REAL || imgOf(p.m) ? p : p.c; }, k = new Kit(g, f(0), it.id ? litNow(it) : it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
-  if (def.ceil) k.len = it.len ?? def.len; k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
+  if (def.ceil) k.len = it.len ?? def.len; if (def.slide) k.open = it.id ? openOf(it) : def.slide; k.fc = def.fill && it.fc; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; } return k;
 };
 // 同じ素材の部品を1つの形にまとめる(描く回数を減らして軽くする)
 function fuse(g) {
@@ -449,7 +454,7 @@ function buttons() { $('undo').disabled = cursor <= 0; $('redo').disabled = curs
 
 function addItem(t) {
   const def = CATALOG[t], it = { id: S.next, t, c: firstColor(def, REAL) };
-  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' });
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' });
   if (!findSpot(it)) return toast(def.wall ? 'かべに空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
   S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); select(it.id); commit();
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
@@ -498,7 +503,7 @@ function showCard() {
   const def = defOf(it);
   $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = litNow(it) ? '消す' : 'つける';
   $('hangwrap').hidden = !def.ceil || !!def.flush; if (!$('hangwrap').hidden) Object.assign($('hang'), { min: -longest(def), max: -0.1, value: -lenOf(it) });
-  $('outside').hidden = !def.hole || it.t === 'jshoji'; drawPhotoCard(it);
+  $('openwrap').hidden = !def.slide; $('open').value = openOf(it); $('outside').hidden = !seeOut(it); drawPhotoCard(it);
   const texOn = drawTex('item'); $('kinds').hidden = texOn || !!def.dyed || part === 2 || part === 3 || !!def.cat; $('colors').hidden = texOn || part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
   const now = part === 2 || part === 3 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : part === 4 ? def.three[2] : def.pal;
   const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真', def.three?.[0]];
@@ -531,6 +536,7 @@ function drawMark(it, ok) {
   const def = defOf(it), g = views.get(it.id);
   mark.material.color.set(ok ? '#ffffff' : '#ff2d3f'); mark.material.opacity = ok ? 0.4 : 0.6;
   mark.position.copy(g.position); mark.rotation.set(0, g.rotation.y, 0);
+  mark.geometry = def.round ? ok ? markRing : markDisc : def.hole && ok ? markFrame : markPlane;
   if (def.wall) mark.scale.set(def.w + 0.08, def.h + 0.08, 1);
   else { mark.rotation.set(-Math.PI / 2, 0, 0); const [w, d] = size(it); mark.scale.set(w + 0.08, d + 0.08, 1); mark.position.y = def.ceil ? 0.02 : mark.position.y + 0.012; }
   mark.material.depthTest = !!ok && !def.ceil; redraw();
@@ -811,6 +817,10 @@ $('hang').oninput = () => { const it = byId(selected); if (!it) return; $('card'
   it.len = clamp(-$('hang').value, 0.1, longest(defOf(it))); while (!fits(it) && it.len > 0.1) it.len = Math.max(0.1, +(it.len - 0.05).toFixed(2)); buildView(it); setLamps(); drawMark(it, fits(it)); };
 for (const t of ['pointerup', 'pointercancel', 'blur', 'change']) $('hang').addEventListener(t, () => $('card').classList.remove('peek'));
 $('hang').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
+// 障子の開けぐあい
+$('open').oninput = () => { const it = byId(selected); if (!it) return; $('card').classList.add('peek'); if (+$('open').value) it.open = +$('open').value; else delete it.open; buildView(it); redraw(); };
+for (const t of ['pointerup', 'pointercancel', 'blur', 'change']) $('open').addEventListener(t, () => $('card').classList.remove('peek'));
+$('open').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
 $('swatches').onclick = $('usedlist').onclick = e => { const b = e.target.closest('button'); if (b) recolor(b.dataset.c, true); };
 $('anycolor').oninput = e => recolor(e.target.value); $('anycolor').onchange = e => recolor(e.target.value, true);
 

@@ -16,6 +16,32 @@ Object.assign(ART, {
   },
 });
 
+// 引き違いの障子。k.open は開けぐあい(0〜1)で、右の1枚が左の前へすべる。かわいいモードは壁に穴がないので、全体を手前に出す
+function shoji(k) {
+  const z0 = REAL ? 0 : 0.028, o = k.open || 0;
+  if (o) { if (REAL) k.add(cached(geoCache, 'shojiglass', () => new THREE.PlaneGeometry(1.44, 1.44)), GLASS, 0, 0, -0.05).castShadow = false; else k.add(skyPane(1.5, 1.5), SKY, 0, 0, 0.003); }
+  for (const s of [-1, 1]) {
+    k.box(1.5, 0.05, 0.1, 0, s * 0.725 - 0.025, -0.01 + z0, k.c, 0.004); k.box(0.05, 1.5, 0.1, s * 0.725, -0.75, -0.01 + z0, k.c, 0.004);
+    const x = s * 0.35 - (s > 0 ? o * 0.68 : 0), z = (s > 0 ? 0.016 : -0.012) + z0;
+    k.add(cached(geoCache, 'shoji', () => new THREE.PlaneGeometry(0.69, 1.4)), washiPaint(), x, 0, z - 0.007).castShadow = false;
+    for (const t of [-1, 1]) { k.box(0.035, 1.4, 0.022, x + t * 0.335, -0.7, z, k.c, 0.003); k.box(0.7, t > 0 ? 0.04 : 0.06, 0.022, x, t > 0 ? 0.66 : -0.7, z, k.c, 0.003); }
+    for (let i = 1; i < 4; i++) k.box(0.01, 1.32, 0.012, x - 0.335 + i * 0.1675, -0.66, z, k.c, 0.001); for (let i = 1; i < 7; i++) k.box(0.66, 0.01, 0.012, x, -0.66 + i * 0.19, z, k.c, 0.001);
+  }
+}
+// 丸窓。左右の障子が、壁の中へ引きこまれる。丸からはみ出す所は切りおとす
+function roundWindow(k) {
+  const R = 0.585, z0 = REAL ? 0 : 0.05, gap = (k.open || 0) * R, z = -0.03 + z0, half = v => Math.sqrt(Math.max(0, R * R - v * v));
+  k.add(cached(geoCache, 'maruwaku', () => { const s = new THREE.Shape(); s.absarc(0, 0, 0.625, 0, Math.PI * 2); const q = new THREE.Path(); q.absarc(0, 0, 0.58, 0, Math.PI * 2, true); s.holes.push(q); return new THREE.ExtrudeGeometry(s, { depth: 0.092, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 72 }); }), paint(k.c), 0, 0, -0.058 + z0);
+  if (gap) k.add(cached(geoCache, 'marupane', () => new THREE.CircleGeometry(R, 64)), REAL ? GLASS : SKY, 0, 0, REAL ? -0.05 : 0.003).castShadow = false;
+  if (gap > R - 0.03) return;
+  for (const s of [-1, 1]) {
+    k.add(cached(geoCache, ['marukami', s, gap.toFixed(3)].join(), () => { const a = Math.acos(gap / R), c = s > 0 ? 0 : Math.PI, q = new THREE.Shape(); q.absarc(0, 0, R, c - a, c + a); q.closePath(); return new THREE.ShapeGeometry(q, 48); }), washiPaint(), 0, 0, z - 0.008).castShadow = false;
+    const post = (x, w, d) => { const h = half(x + w / 2); if (h > 0.02) k.box(w, h * 2, d, s * x, -h, z, k.c2, 0.001); };
+    post(gap + 0.0125, 0.025, 0.022); for (let x = gap + 0.16; x < R; x += 0.1475) post(x, 0.01, 0.012);
+    for (let i = -3; i < 4; i++) { const y = i * 0.155, w = half(Math.abs(y) + 0.005) - gap; if (w > 0.02) k.box(w, 0.01, 0.012, s * (gap + w / 2), y - 0.005, z, k.c2, 0.001); }
+  }
+}
+
 const JAPAN = {
   jfuton: { group: 'rest', name: 'ふとん', w: 1.1, d: 2.1, h: 0.25, m: 'wagara', rc: '#2c3f63', two: ['かけぶとん', 'しきぶとん', KINARI, FABRIC], three: ['まくら', KINARI, FABRIC], build: k => { k.puff(1, 0.1, 2.05, 0, 0, 0, k.c2, { r: 0.045, nx: 2, nz: 4, dep: 0.014, soft: 0.006 }); k.puff(1.1, 0.13, 1.45, 0, 0.055, 0.315, k.c, { r: 0.06, nx: 2, nz: 3, dep: 0.028, soft: 0.016, pow: 0.3 }); k.puff(1.105, 0.135, 0.24, 0, 0.058, -0.42, k.c3, { r: 0.062, dep: 0, soft: 0.01 }); k.puff(0.52, 0.12, 0.32, 0, 0.085, -0.79, k.c3, { r: 0.058, dep: 0.02, soft: 0.01, pow: 0.3 }); } },
   jzaisu: { group: 'rest', name: '座椅子', w: 0.5, d: 0.6, h: 0.6, m: 'wood', rc: '#8a6248', two: ['木', 'ざぶとん', M('wagara', '#7d2a32'), FABRIC], build: k => { const n = 14, s = sheet('zaisu', (u, v) => { const x = u * 2 - 1, t = v, b = ramp(0.45, 0.62, t); return [x * (0.235 - 0.02 * b), 0.02 + 0.52 * Math.max(0, t - 0.5) * 2 * b + x * x * 0.012, 0.27 - 0.44 * Math.min(1, t / 0.55) - 0.11 * Math.max(0, t - 0.55) * 2 + x * x * 0.05 * b]; }, n, 40, 0.5, 1); const m = k.add(s, paint(k.c), 0, 0, 0), q = m.material; m.material = cached(matCache, 'two' + q.uuid, () => { const c = q.clone(); c.side = THREE.DoubleSide; c.onBeforeCompile = q.onBeforeCompile; c.customProgramCacheKey = q.customProgramCacheKey; if (REAL) { c.userData = { ...q.userData }; realMats.push(c); } return c; }); k.puff(0.44, 0.08, 0.42, 0, 0.025, 0.06, k.c2, { r: 0.038, dep: 0.012, soft: 0.006, pow: 0.3 }); } },
@@ -37,7 +63,8 @@ const JAPAN = {
 
   jgoza: { group: 'rug', name: 'ござ', rug: true, w: 2, d: 1.25, h: 0.015, m: 'wagara', rc: '#2c3f63', two: ['ふち', 'ござ', M('tatami', '#c9c08a'), FABRIC], build: k => { const g = cached(geoCache, 'goza', () => { const q = new THREE.BoxGeometry(2, 0.009, 1.09); meterUV(q, 4); const uv = q.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.42, uv.getY(i) * 0.42); return q; }); k.add(g, paint(k.c2), 0, 0.0045, 0); for (const s of [-1, 1]) k.box(2, 0.012, 0.085, 0, 0, s * 0.5825, k.c, 0.003); } },
 
-  jshoji: { group: 'wall', name: '障子の窓', wall: true, hole: 0.03, w: 1.5, h: 1.5, d: 0.08, y: 1.25, m: 'wood', rc: '#a87848', build: k => { const p = k.add(cached(geoCache, 'shoji', () => new THREE.PlaneGeometry(1.44, 1.44)), washiPaint(), 0, 0, -0.03); p.castShadow = false; for (const s of [-1, 1]) { k.box(1.5, 0.05, 0.1, 0, s * 0.725 - 0.025, -0.01, k.c, 0.004); k.box(0.05, 1.5, 0.1, s * 0.725, -0.75, -0.01, k.c, 0.004); const x = s * 0.35, z = s > 0 ? 0.012 : -0.008; for (const t of [-1, 1]) { k.box(0.035, 1.4, 0.022, x + t * 0.335, -0.7, z, k.c, 0.003); k.box(0.7, t > 0 ? 0.04 : 0.06, 0.022, x, t > 0 ? 0.66 : -0.7, z, k.c, 0.003); } for (let i = 1; i < 4; i++) k.box(0.01, 1.32, 0.012, x - 0.335 + i * 0.1675, -0.66, z, k.c, 0.001); for (let i = 1; i < 7; i++) k.box(0.66, 0.01, 0.012, x, -0.66 + i * 0.19, z, k.c, 0.001); } } },
+  jshoji: { group: 'wall', name: '障子の窓', wall: true, slide: 0.35, hole: 0.03, w: 1.5, h: 1.5, d: 0.08, y: 1.25, m: 'wood', rc: '#a87848', build: k => shoji(k) },
+  jmaru: { group: 'wall', name: '丸窓', wall: true, slide: 0.5, round: true, hole: 0.03, w: 1.25, h: 1.25, d: 0.08, y: 1.375, m: 'wood', rc: '#4a3024', two: ['わく', '障子のさん', HINOKI, WOOD], build: k => roundWindow(k) },
   jkake: { photo: true, group: 'wall', name: '掛け軸', wall: true, w: 0.5, h: 1.45, d: 0.05, y: 1.45, m: 'wagara', rc: '#51674f', build: k => { k.box(0.46, 1.3, 0.004, 0, -0.63, 0.008, k.c, 0.001); k.box(0.36, 0.93, 0.002, 0, -0.45, 0.011, KINARI, 0.0005); k.add(cached(geoCache, 'kake', () => new THREE.PlaneGeometry(0.34, 0.88)), k.photo(0.34, 0.88) || picturePaint('sumi', 400, 1035, ART.sumi), 0, 0.012, 0.0145); k.rod([-0.25, -0.65, 0.018], [0.25, -0.65, 0.018], 0.014, KURO); k.rod([-0.235, 0.67, 0.012], [0.235, 0.67, 0.012], 0.007, KURO); k.rod([-0.12, 0.67, 0.01], [0, 0.72, 0.006], 0.0015, KINARI); k.rod([0.12, 0.67, 0.01], [0, 0.72, 0.006], 0.0015, KINARI); } },
   jnoren: { group: 'wall', name: 'のれん', wall: true, w: 1, h: 0.6, d: 0.08, y: 1.75, m: 'wagara', rc: '#7d2a32', build: k => { k.rod([-0.5, 0.27, 0.045], [0.5, 0.27, 0.045], 0.011, HINOKI); for (const s of [-1, 1]) k.box(0.02, 0.03, 0.05, s * 0.46, 0.25, 0.024, HINOKI, 0.004); for (let i = 0; i < 3; i++) { const x = -0.305 + i * 0.305, m = k.add(sheet('noren' + i, (u, v) => [(u - 0.5) * 0.298, -0.27 + v * 0.5, Math.sin(u * 9 + i * 2) * 0.01 * (1 - v)], 18, 8, 0.3, 0.5), REAL ? cached(matCache, 'noren' + paint(k.c).uuid, () => { const q = realPaint(k.c), c = q.clone(); c.side = THREE.DoubleSide; c.onBeforeCompile = q.onBeforeCompile; c.customProgramCacheKey = q.customProgramCacheKey; c.userData = { ...q.userData }; realMats.push(c); return c; }) : paint(k.c), x, 0, 0.045); for (const t of [-0.09, 0.09]) k.box(0.03, 0.06, 0.004, x + t, 0.225, 0.058, k.c, 0.001); } } },
 };
