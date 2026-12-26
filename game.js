@@ -597,6 +597,15 @@ function setViewing(on) {
 $('preview').onclick = () => setViewing(!viewing);
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
 
+// ---------- 「？」 使い方、写真の利用、作った人 ----------
+const aboutTabs = [...$('abouttabs').children];
+function aboutTab(b, move) { for (const t of aboutTabs) { const on = t === b; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $(t.getAttribute('aria-controls')).classList.toggle('on', on); } if (move) b.focus(); }
+$('help').onclick = () => { $('about').showModal(); aboutTab(aboutTabs[0], true); };
+$('abouttabs').onclick = e => { const b = e.target.closest('button'); if (b) aboutTab(b); };
+$('abouttabs').onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) aboutTab(aboutTabs[(aboutTabs.indexOf(document.activeElement) + d + 3) % 3], true); };
+$('aboutclose').onclick = () => $('about').close(); $('about').onclick = e => { if (e.target === $('about')) $('about').close(); };
+if (window.claude?.use) $('aboutsave').textContent = '部屋と、入れた画像は、自動で保存されます。';
+
 // ---------- 写真モード ----------
 // 写真の形に合わせて画面を切りとり、撮るときは大きな絵を何枚も重ねて仕上げる
 const SHAPES = { square: ['正方形', 1600, 1600], tall: ['たて', 1440, 1800], wide: ['よこ', 1920, 1080] };
@@ -807,7 +816,7 @@ canvas.addEventListener('wheel', e => {
 }, { passive: false });
 
 addEventListener('keydown', e => {
-  if (e.target.matches('input') || e.altKey || drag || shot.busy || $('shot').open) return;
+  if (e.target.matches('input') || e.altKey || drag || shot.busy || $('shot').open || $('about').open) return;
   const it = selected && byId(selected), k = e.key.toLowerCase();
   if (!e.ctrlKey && !e.metaKey) { if (k === '+' || k === ';' || k === '=') zoomBy(0.8, it ? views.get(it.id).position : goal); if (k === '-') zoomBy(1.25); if (k === '0') seeAll(); }
   if (viewing) { if (k === 'q' || k === 'arrowleft') orbit(-1); if (k === 'e' || k === 'arrowright') orbit(1); if (k === 'escape') setViewing(false); return; }
