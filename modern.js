@@ -48,14 +48,16 @@ Object.assign(Kit.prototype, {
     if (!mat) { m.material = cached(matCache, 'two' + m.material.uuid, () => { const c = m.material.clone(); c.side = THREE.DoubleSide; c.onBeforeCompile = m.material.onBeforeCompile; c.customProgramCacheKey = m.material.customProgramCacheKey; if (REAL) { c.userData = { ...m.material.userData }; realMats.push(c); } return c; }); }
     return m;
   },
+  // 明かりの色を選んでいるときの、かさの色(かわいいモード)
+  tinted(col) { return this.tint ? '#' + new THREE.Color(hexOf(col)).lerp(new THREE.Color(this.tint), 0.6).getHexString() : col; },
   // 明かりが透けるかさ。柄は残したまま内側から光らせる
-  lampshade(mesh, col, e = 1.3) { if (this.lit) { mesh.material = REAL ? realPaint({ ...realOf(col), e }) : glowPaint(shade(col, 0.1)); mesh.castShadow = false; } return mesh; },
+  lampshade(mesh, col, e = 1.3) { if (this.lit) { mesh.material = REAL ? realPaint({ ...realOf(col), e, g: this.tint && hotOf(this.tint) }) : glowPaint(this.tinted(shade(col, 0.1))); mesh.castShadow = false; } return mesh; },
   // ろくろ脚
   turned(h, r, x, y, z, col) { return this.lathe([[r * 0.45, 0], [r * 0.62, h * 0.06], [r * 0.5, h * 0.12], [r * 0.95, h * 0.42], [r * 0.7, h * 0.62], [r * 0.5, h * 0.68], [r * 1.05, h * 0.74], [r * 0.7, h * 0.8], [r, h * 0.86], [r, h]], col, x, y, z); },
   // 枠のある扉(前面 z、中心 x、下端 y)
   panel(w, h, x, y, z, col, knob) { this.box(w, h, 0.02, x, y, z, col, 0.004); const t = 0.045; for (const s of [-1, 1]) { this.box(t, h, 0.014, x + s * (w - t) / 2, y, z + 0.013, col, 0.004); this.box(w - t, t, 0.014, x, y + (s > 0 ? h - t : 0), z + 0.013, col, 0.004); } if (knob !== undefined) this.ball(0.014, x + knob * (w / 2 - 0.022), y + h * 0.55, z + 0.034, IRON); },
   disc(r, h, x, y, z, col) { const m = this.cyl(r, r, h, x, y - h / 2, z, col); m.rotation.x = Math.PI / 2; return m; },
-  sub(x, y, z, rx = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(rx, ry, 0); this.g.add(g); return new Kit(g, this.c, this.lit, this.c2); },
+  sub(x, y, z, rx = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(rx, ry, 0); this.g.add(g); const k = new Kit(g, this.c, this.lit, this.c2); k.tint = this.tint; return k; },
   star(r, y, col) { for (let i = 0; i < 5; i++) { const a = i * 1.2566, x = Math.sin(a) * r, z = Math.cos(a) * r; this.rod([0, y + 0.035, 0], [x, y, z], 0.014, col); } },
   mutedBooks(x0, x1, y, z, maxH, seed) {
     const cols = ['#e4dfd4', '#23262b', '#8b8375', '#b9a98f', '#4d5652', '#7a4b3a', '#d2cdc4'];

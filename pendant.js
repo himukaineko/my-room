@@ -4,7 +4,7 @@ const OPAL = M('gloss', '#f6f3ec');
 // 天井の丸い座金とコード。かさの上端を原点にした、つづきの道具を返す
 const cord = (k, col = IRON, at = [0]) => { for (const x of at) { k.cyl(0.05, 0.045, 0.022, x, -0.022, 0, col); k.cyl(0.0045, 0.0045, +(k.len - 0.02).toFixed(3), x, -k.len, 0, col).castShadow = false; } const b = k.sub(0, -k.len, 0); b.c3 = k.c3; return b; };
 // 光を通さないかさ。ついている間は外側もほんのり明るくする
-const lampShell = (k, mesh, col) => { if (k.lit) { if (REAL) k.lampshade(mesh, col, 0.16); else mesh.material = glowPaint(shade(col, -0.05)); mesh.castShadow = true; } return mesh; };
+const lampShell = (k, mesh, col) => { if (k.lit) { if (REAL) k.lampshade(mesh, col, 0.16); else mesh.material = glowPaint(k.tinted(shade(col, -0.05))); mesh.castShadow = true; } return mesh; };
 const PENDANT = {
   lpceil: { taste: 'modern', name: 'シーリングライト', flush: true, w: 0.55, d: 0.55, h: 0.13, light: [0.2, 6.5], bulb: 0.22, m: 'wood', rc: '#c99a68', build: k => {
     k.cyl(0.06, 0.06, 0.02, 0, -0.02, 0, k.c); k.glow(k.lathe([[0.001, -0.018], [0.2, -0.022], [0.25, -0.045], [0.258, -0.085], [0.2, -0.115], [0.1, -0.126], [0.001, -0.128]], OPAL, 0, 0, 0), '#fff1da', 1.8); ringTo(k, 0.264, 0.013, -0.066, k.c, 'lp'); } },

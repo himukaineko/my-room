@@ -1,5 +1,8 @@
 // 窓の外の景色。壁の外に1枚の長い絵を置くので、並んだ窓からは続きが見える
 const VIEWS = [['leaf', '木もれび'], ['sakura', '桜'], ['sky', '青空'], ['sea', '海'], ['city', '街'], ['mountain', '山'], ['snow', '雪']];
+// リアルだけの、奥行きのある景色(outlook.js)。3つめは似ている今までの景色で、すりガラスの色、環境音、読み込めないときの代わりに使う
+const DEEP_VIEWS = [['woods', '森の中', 'leaf'], ['avenue', '桜並木', 'sakura'], ['clouds', '雲の上', 'sky'], ['shore', '海辺', 'sea'], ['tower', '高層の街', 'city'], ['highland', '高原', 'mountain'], ['snowwood', '雪の森', 'snow']];
+const viewsFor = real => real ? [...VIEWS, ...DEEP_VIEWS] : VIEWS, plainOf = name => DEEP_VIEWS.find(e => e[0] === name)?.[2] || name;
 const CUTOUT = { leaf: 1, sakura: 1 }; // 切り抜きの絵。すき間から光が差して、床に影が落ちる
 // 時間帯ごとの空の色と、景色にかぶせる色。glow はリアルモードでの明るさ
 const AIR = {
@@ -94,6 +97,7 @@ const nearView = name => { // 葉や花びらに、日が透けるように少�
 };
 // 壁 g の穴 [x0, x1, y0, y1] の外に景色を置く。n は壁の番号、i は何番目の窓か
 function hangView(g, name, time, [x0, x1, y0, y1], n, i, depth) {
+  if (deepNow(name)) return hangDeep(g, name, time, [x0, x1, y0, y1], n, depth); name = plainOf(name);
   if (CUTOUT[name]) hangView(g, 'sky', time, [x0, x1, y0, y1], n, i, depth + 0.05);
   const near = CUTOUT[name], e = near ? 0.1 : 0.02, w = x1 - x0 + e * 2, h = y1 - y0 + e * 2, geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, wide = Math.min(1, w / h * 1.3), high = Math.min(1, h / w * 1.3);
   for (let v = 0; v < uv.count; v++) {
@@ -145,7 +149,7 @@ function hangDeck(g, kind, [x0, x1, y0], depth) { const w = x1 - x0, m = new THR
 // 外の景色を大きくぼかして白くまぜる。形は分からず、明るさと色だけが残る
 const HAZE = new THREE.MeshBasicMaterial({ color: '#ffffff' }); let hazeKey = '', hazeNow = ['leaf', 'noon'], hazeUsed = false;
 function drawHaze(name, time) {
-  hazeNow = [name, time]; if (!hazeUsed) return; HAZE.color.setScalar(REAL ? AIR[time].glow * (time === 'night' ? 0.6 : 0.85) : 1); if (hazeKey === name + time) return; hazeKey = name + time;
+  name = plainOf(name); hazeNow = [name, time]; if (!hazeUsed) return; HAZE.color.setScalar(REAL ? AIR[time].glow * (time === 'night' ? 0.6 : 0.85) : 1); if (hazeKey === name + time) return; hazeKey = name + time;
   const page = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; return [c, x]; };
   const [a, ax] = page(512, 512); ax.save(); toyScene(ax, name, time); ax.restore();
   let from = a; for (const n of [128, 32, 8, 5, 16, 64]) { const [c, x] = page(n, n); x.drawImage(from, 0, 0, n, n); from = c; } // 小さくしてから、少しずつ戻すとぼける

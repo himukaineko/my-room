@@ -46,11 +46,11 @@ function imgMap(m, y = 0.5) {
   const base = cached(imgBase, q.id, () => { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }), t = base.clone(), w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
   t.wrapS = t.wrapT = q.flip ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping; t.repeat.set(1 / q.size, w / h / q.size); t.offset.set(0.5, y); t.needsUpdate = true; return t;
 }
-function imgPaint({ m, c, e }, glow) {
+function imgPaint({ m, c, e, g }, glow) {
   if (!getPhoto(imgOf(m).id).img) return glow ? glowPaint(hexOf(c)) : paint(REAL ? { m: 'matte', c } : c);
-  return cached(matCache, ['img', m, e, glow, REAL].join(), () => {
+  return cached(matCache, ['img', m, e, glow, REAL, g].join(), () => {
     const map = imgMap(m), mat = glow ? new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map, roughness: 0.85 });
-    if (e) { mat.emissive.set('#ffd9a0'); mat.emissiveIntensity = e; mat.side = THREE.DoubleSide; dress(mat, '', e); }
+    if (e) { mat.emissive.set(g || '#ffd9a0'); mat.emissiveIntensity = e; mat.side = THREE.DoubleSide; dress(mat, '', e); }
     mat.userData = { env: 1, img: true }; if (REAL && !glow) { mat.envMapIntensity = envPower; realMats.push(mat); } return mat;
   });
 }
@@ -105,7 +105,7 @@ class Kit {
   legs(w, d, h, col, t = 0.05) {
     for (const x of [-1, 1]) for (const z of [-1, 1]) this.box(t, h, t, x * (w / 2 - t), 0, z * (d / 2 - t), col, 0.012);
   }
-  glow(mesh, on = '#ffe3a1', power = 1.5) { if (this.lit) { mesh.material = glowPaint(on, REAL ? power : 1); mesh.castShadow = mesh.receiveShadow = false; } return mesh; }
+  glow(mesh, on = '#ffe3a1', power = 1.5) { if (this.lit) { mesh.material = glowPaint(this.tint ? hotOf(this.tint) : on, REAL ? power : 1); mesh.castShadow = mesh.receiveShadow = false; } return mesh; }
   books(x0, x1, y, z, maxH, seed) {
     const cols = ['#e8694a', '#f2b33d', '#4c8fb8', '#f4efe6', '#5fa777', '#7b6bb5', '#e79bb0'];
     for (let x = x0, i = seed; x < x1 - 0.05; i++) {
@@ -148,21 +148,19 @@ function windowFrame(k, w, h) {
   for (const s of [-1, 1]) { k.box(w, 0.06, 0.07, 0, s * (h / 2 - 0.03) - 0.03, 0.035, WHITE, 0.012); k.box(0.06, h, 0.07, s * (w / 2 - 0.03), -h / 2, 0.035, WHITE, 0.012); }
   k.box(0.035, h - 0.06, 0.05, 0, -h / 2 + 0.03, 0.035, WHITE, 0.01);
   k.box(w - 0.06, 0.035, 0.05, 0, -0.017, 0.035, WHITE, 0.01);
-  k.cyl(0.014, 0.014, w + 0.2, 0, 0, 0.12, OAK).rotation.z = Math.PI / 2;
-  const rod = k.g.children[k.g.children.length - 1]; rod.position.y = h / 2 + 0.08;
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.box(0.075, h + 0.2, 0.06, s * (w / 2 + 0.06 - i * 0.062), -h / 2 - 0.12, 0.1 + (i % 2) * 0.02, i % 2 ? k.c : shade(k.c, 0.04), 0.03);
+  drawCurtains(k, w, h); // windows.js
 }
 // 窓の外の空(時間帯で絵が変わる。game.js が描く)
 const SKY = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
-const GROUPS = [['rest', 'ねる・くつろぐ'], ['desk', 'つくえ・いす'], ['store', 'しまう'], ['light', 'あかり'], ['tech', 'テレビ・家電'], ['small', '小物・植物'], ['season', '季節'], ['rug', 'ラグ'], ['wall', 'ドア・窓・かべ']];
+const GROUPS = [['rest', '寝る・くつろぐ'], ['desk', '机・椅子'], ['store', '収納'], ['light', '照明'], ['tech', 'テレビ・家電'], ['small', '小物・植物'], ['season', '季節'], ['rug', 'ラグ'], ['wall', 'ドア・窓・壁']];
 
 const CATALOG = {
   bed: { two: ['ふとん', 'フレーム', OAK, WOOD], three: ['シーツ', WHITE, FABRIC], group: 'rest', name: 'シングルベッド', w: 1, d: 2, h: 0.9, top: 0.5, pal: FABRIC, build: k => bed(k, 1, [0]) },
   dbed: { two: ['ふとん', 'フレーム', OAK, WOOD], three: ['シーツ', WHITE, FABRIC], group: 'rest', name: 'ダブルベッド', w: 1.5, d: 2, h: 0.9, top: 0.5, pal: FABRIC, build: k => bed(k, 1.5, [-0.35, 0.35]) },
   sofa: { two: ['クッション', 'あし', OAK, WOOD], group: 'rest', name: 'ソファ', w: 1.75, d: 0.85, h: 0.8, pal: FABRIC, build: k => sofa(k, 1.75, 2) },
   armchair: { two: ['クッション', 'あし', OAK, WOOD], group: 'rest', name: 'ひとりがけソファ', w: 0.9, d: 0.85, h: 0.8, pal: FABRIC, build: k => sofa(k, 0.9, 1) },
-  bean: { group: 'rest', name: 'ビーズクッション', w: 0.75, d: 0.75, h: 0.55, pal: FABRIC, build: k => { k.ball(0.37, 0, 0.2, 0, k.c, 1, 0.56, 1); k.ball(0.28, 0, 0.33, -0.08, shade(k.c, 0.03), 1, 0.75, 0.85); } },
+  bean: { group: 'rest', name: 'ビーズクッション', w: 0.75, d: 0.75, h: 0.52, pal: FABRIC, build: k => beanBag(k) },
   floorcushion: { group: 'rest', name: 'ざぶとん', w: 0.55, d: 0.55, h: 0.1, pal: FABRIC, build: k => { k.box(0.52, 0.1, 0.52, 0, 0, 0, k.c, 0.05); k.ball(0.02, 0, 0.1, 0, WHITE); } },
 
   desk: { group: 'desk', name: 'つくえ', w: 1.25, d: 0.6, h: 0.72, top: 0.72, pal: WOOD, build: k => { k.legs(1.25, 0.6, 0.68, shade(k.c, -0.08)); k.box(1.25, 0.05, 0.6, 0, 0.67, 0); k.box(0.38, 0.32, 0.5, 0.38, 0.35, 0, shade(k.c, 0.05)); for (const y of [0.4, 0.55]) k.ball(0.018, 0.38, y, 0.26, DARK); } },
@@ -201,8 +199,8 @@ const CATALOG = {
   roundrug: { group: 'rug', name: 'まるいラグ', rug: true, w: 1.75, d: 1.75, h: 0.02, pal: FABRIC, build: k => { k.cyl(0.875, 0.875, 0.012, 0, 0, 0); k.cyl(0.74, 0.74, 0.003, 0, 0.012, 0, shade(k.c, 0.1)); k.cyl(0.6, 0.6, 0.003, 0, 0.0145, 0); } },
   mat: { group: 'rug', name: '玄関マット', rug: true, w: 0.75, d: 0.5, h: 0.02, pal: FABRIC, build: k => { k.box(0.75, 0.014, 0.5, 0, 0, 0, k.c, 0.007); k.box(0.62, 0.004, 0.37, 0, 0.0125, 0, shade(k.c, 0.12), 0.002); } },
 
-  window: { hole: 0.03, group: 'wall', name: '窓', wall: true, w: 1, h: 1, d: 0.16, y: 1.5, pal: FABRIC, build: k => windowFrame(k, 1, 1) },
-  bigwindow: { hole: 0.03, group: 'wall', name: '大きな窓', wall: true, w: 1.75, h: 1.75, d: 0.16, y: 1.05, pal: FABRIC, build: k => windowFrame(k, 1.75, 1.75) },
+  window: { slide: 1, ajar: true, hole: 0.03, group: 'wall', name: '窓', wall: true, w: 1, h: 1, d: 0.16, y: 1.5, pal: FABRIC, build: k => windowFrame(k, 1, 1) },
+  bigwindow: { slide: 1, ajar: true, hole: 0.03, group: 'wall', name: '大きな窓', wall: true, w: 1.75, h: 1.75, d: 0.16, y: 1.05, pal: FABRIC, build: k => windowFrame(k, 1.75, 1.75) },
   door: { group: 'wall', name: 'ドア', wall: true, onFloor: true, w: 0.9, h: 2.05, d: 0.08, y: 1.025, pal: WOOD, build: k => { k.box(0.9, 2.05, 0.04, 0, -1.025, 0.02, WHITE, 0.012); k.box(0.78, 1.97, 0.045, 0, -1.02, 0.035, k.c, 0.01); for (const [y, h] of [[-0.87, 0.7], [0.0, 0.8]]) k.box(0.54, h, 0.02, 0, y, 0.055, shade(k.c, 0.07), 0.01); k.ball(0.03, 0.31, -0.08, 0.085, '#e0b45a'); } },
   picture: { photo: true, group: 'wall', name: '風景の絵', wall: true, w: 0.7, h: 0.5, d: 0.05, y: 1.55, pal: WOOD, build: k => { k.box(0.7, 0.5, 0.035, 0, -0.25, 0.018, k.c, 0.012); const p = k.photo(0.6, 0.4); if (p) { k.add(plainPlane(0.6, 0.4), p, 0, 0, 0.037); return; } k.box(0.6, 0.4, 0.01, 0, -0.2, 0.034, '#bfe0e8', 0.003); k.box(0.6, 0.13, 0.006, 0, -0.2, 0.039, '#5fa777', 0.002); k.cyl(0.05, 0.05, 0.006, 0.15, 0.065, 0.04, '#f2b33d').rotation.x = Math.PI / 2; k.box(0.24, 0.09, 0.006, -0.12, -0.07, 0.04, '#7fb98f', 0.003); } },
   poster: { photo: true, group: 'wall', name: 'ポスター', wall: true, w: 0.5, h: 0.7, d: 0.03, y: 1.55, pal: FABRIC, build: k => { k.box(0.5, 0.7, 0.01, 0, -0.35, 0.006, k.c, 0.003); const p = k.photo(0.46, 0.66); if (p) { k.add(plainPlane(0.46, 0.66), p, 0, 0, 0.0125); return; } k.cyl(0.15, 0.15, 0.004, 0, 0.06, 0.012, WHITE).rotation.x = Math.PI / 2; k.box(0.34, 0.03, 0.004, 0, -0.2, 0.012, WHITE, 0.001); k.box(0.22, 0.02, 0.004, 0, -0.255, 0.012, WHITE, 0.001); } },

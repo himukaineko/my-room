@@ -23,7 +23,7 @@ function drape(k, key, a, b, top, h, z, mat, full = 1.25) {
     const g = smooth(sheet(['drape', key, a.toFixed(3), b.toFixed(3), top, h, z].join(), (u, v) => {
       const low = 1 - v, p = u * n * 6.28319 + Math.sin(u * 7 + seed) * 0.5 + Math.sin(low * 3 + u * 9 + seed) * 0.28 * low, pinch = 0.45 + 0.55 * ramp(0, 0.12, low);
       return [a + (b - a) * u + Math.cos(p) * w / n * 0.16 * pinch, top - low * h, z + (Math.sin(p) + Math.sin(p * 2 + seed) * 0.16) * deep * pinch + Math.sin(u * 5 + seed) * 0.006 * low]; }, n * 14, 26, 1, 1).clone()), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) { const v = uv.getX(i), u = uv.getY(i); uv.setXY(i, u * full, v * h); } const p = g.attributes.position, tone = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) tone.fill(0.55 + 0.45 * ramp(-0.95, 0.7, (p.getZ(i) - z) / deep), i * 3, i * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(tone, 3)); return g; }), mat, 0, 0, 0);
+    for (let i = 0; i < uv.count; i++) { const v = uv.getX(i), u = uv.getY(i); uv.setXY(i, u * full, v * h); } const p = g.attributes.position, tone = new Float32Array(p.count * 3), low = key === 'soft' ? 0.8 : 0.55; for (let i = 0; i < p.count; i++) tone.fill(low + (1 - low) * ramp(-0.95, 0.7, (p.getZ(i) - z) / deep), i * 3, i * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(tone, 3)); return g; }), mat, 0, 0, 0);
 }
 // カーテンの布。ひだの谷を暗くする。左右で別の素材にして、1つにまとめられて谷の色が消えるのを防ぐ
 const drapeCloth = (col, side) => cached(matCache, 'drape' + side + bothSides(col).uuid, () => { const q = bothSides(col), m = q.clone(); m.vertexColors = true; m.onBeforeCompile = q.onBeforeCompile; m.customProgramCacheKey = q.customProgramCacheKey; if (REAL) { m.userData = { ...q.userData }; realMats.push(m); } return m; });
@@ -43,6 +43,13 @@ function sashWindow(k, W, H, lace) {
     const m = drape(k, lace ? 'lace' : 'cloth', s * in0, s * end, ry - 0.022, drop, rz, lace ? lacePaint(hexOf(k.c)) : drapeCloth(k.c, s)); if (lace) { m.castShadow = false; m.renderOrder = 2; const key = 'laceuv' + m.geometry.uuid; m.geometry = cached(geoCache, key, () => { const g = m.geometry.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.25, uv.getY(i) / drop); return g; }); }
     for (let i = 0; i < RINGS; i++) k.add(ring, paint(rail), s * (in0 + (end - in0) * (i + 0.5) / RINGS), ry - 0.008, rz);
   }
+}
+// 「窓」「大きな窓」のカーテン。窓より少し外まであり、開けると両わきに寄る
+function drawCurtains(k, w, h) {
+  const o = k.open ?? 1, ry = h / 2 + 0.08, rz = 0.13, in0 = w / 2 + 0.0975, end = o * (w / 2 - 0.16) - (1 - o) * 0.02, drop = h + 0.17, half = w / 2 + 0.13;
+  k.rod([-half, ry, rz], [half, ry, rz], 0.012, OAK); for (const s of [-1, 1]) { k.ball(0.021, s * half, ry, rz, OAK); k.rod([s * (half - 0.018), ry, rz], [s * (half - 0.018), ry, 0], 0.007, OAK); k.cyl(0.02, 0.02, 0.008, s * (half - 0.018), ry, 0.004, OAK).rotation.x = Math.PI / 2; }
+  const ring = cached(geoCache, 'curtainring2', () => new THREE.TorusGeometry(0.0185, 0.0026, 6, 20).rotateY(Math.PI / 2));
+  for (const s of [-1, 1]) { drape(k, REAL ? 'cloth' : 'soft', s * in0, s * end, ry - 0.026, drop, rz, drapeCloth(k.c, s)); for (let i = 0; i < RINGS; i++) k.add(ring, paint(OAK), s * (in0 + (end - in0) * (i + 0.5) / RINGS), ry - 0.009, rz); }
 }
 function frenchWindow(k, W, H) {
   const z0 = REAL ? -0.05 : 0.012, t = 0.06, c = k.c; paneOf(k, W, H); sillOf(k, W, H, c);

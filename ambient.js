@@ -7,7 +7,7 @@ const Ambient = (() => {
 
   // ---------- おまかせ。窓の景色、時間帯、火のついた暖房から決める ----------
   function guess(S) {
-    const t = S.time, v = S.view, dark = t === 'night', dusk = t === 'evening', burning = id => S.items.some(i => i.t === id && i.lit);
+    const t = S.time, v = plainOf(S.view), dark = t === 'night', dusk = t === 'evening', burning = id => S.items.some(i => i.t === id && i.lit);
     const out = v === 'sea' ? { waves: 0.4, ...(dark ? { suzu: 0.25 } : t === 'morning' ? { birds: 0.25 } : { breeze: 0.5 }) }
       : v === 'snow' ? { far: 0.55 } : v === 'sakura' ? (dark || dusk ? { breeze: 0.5 } : { uguisu: 0.4, leafy: 0.5 }) : v === 'city' ? (dark || dusk ? { suzu: 0.3 } : { birds: 0.25 })
       : dark ? { night: 0.35, suzu: 0.3 } : dusk ? { night: 0.3, breeze: 0.45 } : v === 'mountain' ? { uguisu: 0.4, leafy: 0.5 } : v === 'sky' ? { birds: 0.3, breeze: 0.5 } : { birds: 0.35, leafy: 0.5 };

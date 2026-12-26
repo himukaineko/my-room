@@ -133,7 +133,7 @@ const CAT_FORMS = Object.fromEntries(Object.entries(POSES).map(([p, [, w, d, h]]
 // [幅, 奥行, 中心x, 中心z, 高さ]。背もたれとひじかけは入れない
 const DECKS = {
   sofa: [1.36, 0.53, 0, 0.145, 0.44], armchair: [0.54, 0.53, 0, 0.145, 0.44], csofa: [1.32, 0.44, 0, 0.19, 0.485], msofa: [1.7, 0.6, 0, 0.09, 0.43], rsofa: [1.24, 0.5, 0, 0.1, 0.43], mboucle: [0.36, 0.5, 0, 0.13, 0.41], mlounge: [0.58, 0.5, -0.02, 0.11, 0.425], rball: [0.5, 0.48, 0, 0.12, 0.36],
-  crocker: [0.46, 0.36, 0, 0.03, 0.49], bean: [0.42, 0.36, 0, -0.08, 0.505], floorcushion: [0.55, 0.55, 0, 0, 0.1], jzabu: [0.55, 0.55, 0, 0, 0.085], jzaisu: [0.46, 0.42, 0, 0.07, 0.1], chair: [0.48, 0.36, 0, 0.06, 0.47], mshell: [0.42, 0.36, 0, 0.06, 0.42], mchair: [0.44, 0.42, 0, 0.06, 0.5], cchair: [0.42, 0.36, 0, 0.03, 0.46],
+  crocker: [0.46, 0.36, 0, 0.03, 0.49], bean: [0.42, 0.36, 0, -0.05, 0.445], floorcushion: [0.55, 0.55, 0, 0, 0.1], jzabu: [0.55, 0.55, 0, 0, 0.085], jzaisu: [0.46, 0.42, 0, 0.07, 0.1], chair: [0.48, 0.36, 0, 0.06, 0.47], mshell: [0.42, 0.36, 0, 0.06, 0.42], mchair: [0.44, 0.42, 0, 0.06, 0.5], cchair: [0.42, 0.36, 0, 0.03, 0.46],
 };
 for (const [t, deck] of Object.entries(DECKS)) Object.assign(CATALOG[t], { deck, top: deck[4] });
 Object.assign(CATALOG.bed, { top: 0.49, pillow: [-0.58, 0.565] }); Object.assign(CATALOG.dbed, { top: 0.49, pillow: [-0.58, 0.565] }); Object.assign(CATALOG.mbed, { top: 0.435, pillow: [-0.65, 0.57] }); Object.assign(CATALOG.cbed, { top: 0.51, pillow: [-0.64, 0.6] }); Object.assign(CATALOG.jfuton, { top: 0.18, pillow: [-0.62, 0.2] });

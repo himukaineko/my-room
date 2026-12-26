@@ -165,17 +165,17 @@ function dress(mat, kind, lit) {
   const code = (two ? `vec4 tone = texture2D(map, vMapUv); diffuseColor.rgb = mix(mix(${v('#efe9dc')}, diffuseColor.rgb, tone.r) * tone.g, ${v(two)} * tone.g, tone.b);` : '#include <map_fragment>') + (lit ? '\ntotalEmissiveRadiance *= diffuseColor.rgb;' : '');
   mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', code); }; mat.customProgramCacheKey = () => code; return mat;
 }
-// e を付けると、内側から明かりが透けて見える
-function realPaint({ m, c, e }) {
-  if (imgOf(m)) return imgPaint({ m, c, e });
-  return cached(matCache, 'real' + m + c + (e || ''), () => {
+// e を付けると、内側から明かりが透けて見える。g はその明かりの色
+function realPaint({ m, c, e, g }) {
+  if (imgOf(m)) return imgPaint({ m, c, e, g });
+  return cached(matCache, 'real' + m + c + (e || '') + (e && g || ''), () => {
     const K = KINDS[m] || { r: 1 }, leaf = m === 'leaf', T = leaf ? {} : pattern(K.tex || m), rich = K.sheen || K.coat;
     const o = { color: c, roughness: leaf ? 0.55 : Math.min(1, K.r / 0.75), metalness: K.metal || 0, map: T.map || null, normalMap: T.normalMap || null, roughnessMap: T.roughnessMap || null };
     if (leaf) o.side = THREE.DoubleSide;
     if (K.sheen) Object.assign(o, { sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.35) });
     if (K.coat) Object.assign(o, { clearcoat: K.coat, clearcoatRoughness: 0.08 });
     const mat = new THREE[rich ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](o);
-    if (e) { mat.emissive.set('#ffd9a0'); mat.emissiveIntensity = e; mat.side = THREE.DoubleSide; } dress(mat, m, e);
+    if (e) { mat.emissive.set(g || '#ffd9a0'); mat.emissiveIntensity = e; mat.side = THREE.DoubleSide; } dress(mat, m, e);
     mat.userData.env = K.metal ? 1.25 : 1; mat.envMapIntensity = mat.userData.env * envPower; realMats.push(mat); return mat;
   });
 }

@@ -39,7 +39,8 @@ function clothBook(k, w, h, d, y, turn, x, z, col, style) {
 function books(k) {
   const cloth = c => M('fabric', c), list = [[0.232, 0.034, 0.165, 0.02, 0, 0, k.c, 0], [0.218, 0.026, 0.156, -0.09, 0.004, 0.001, k.f(cloth('#8a3b32'), 0), 2], [0.205, 0.031, 0.146, 0.13, -0.003, 0, k.f(cloth('#d9ccae'), 1), 1], [0.19, 0.022, 0.138, -0.05, 0.004, 0.002, k.f(cloth('#4f6350'), 2), 0]];
   let y = 0; list.forEach(([w, h, d, a, x, z, c, s], i) => { const g = clothBook(k, w, h, d, y, a, x, z, c, s); if (i === 3) { g.tube([[0.03, h - 0.004, -0.06], [0.031, h - 0.006, -0.072], [0.034, h - 0.016, -0.079], [0.036, h - 0.03, -0.08]], 0.0011, M('matte', '#a8372c')); } y += h; });
-  // いちばん上に、丸いめがね
+  // いちばん上に、丸いめがね（「めがねなし」のときは本だけ）
+  if (k.pose === 'plain') return;
   const g = k.sub(0.012, y, 0.012, 0, -0.42), rim = cached(geoCache, 'glassrim', () => new THREE.TorusGeometry(0.0205, 0.0012, 8, 40)), wire = M('metal', '#b08a4a');
   for (const s of [-1, 1]) { g.add(rim, paint(wire), s * 0.0262, 0.0215, 0.03); g.add(cached(geoCache, 'glasslens', () => new THREE.CircleGeometry(0.02, 32)), REAL ? GLASS : glassToy(), s * 0.0262, 0.0215, 0.03).castShadow = false; g.tube([[s * 0.0465, 0.026, 0.03], [s * 0.051, 0.027, 0.027], [s * 0.0515, 0.0265, 0.01], [s * 0.05, 0.022, -0.032], [s * 0.048, 0.006, -0.05]], 0.001, wire); }
   g.tube([[-0.0058, 0.024, 0.03], [0, 0.0275, 0.032], [0.0058, 0.024, 0.03]], 0.0011, wire);
@@ -245,7 +246,7 @@ function easel(k) {
 }
 
 joinCatalog({
-  dbooks: { fill: '下の本以外', group: 'small', name: '本とめがね', small: true, w: 0.26, d: 0.2, h: 0.16, m: 'fabric', rc: '#33485c', build: books },
+  dbooks: { fill: '下の本以外', group: 'small', name: '洋書', small: true, w: 0.26, d: 0.2, h: 0.16, m: 'fabric', rc: '#33485c', forms: { glasses: ['めがねあり'], plain: ['めがねなし'] }, build: books },
   dmonstera: { group: 'small', name: 'モンステラ', w: 0.88, d: 0.82, h: 1.13, hit: true, m: 'matte', rc: '#e4ddcf', build: monstera },
   dpeperomia: { group: 'small', name: 'すいかペペロミア', small: true, w: 0.27, d: 0.27, h: 0.27, m: 'concrete', rc: '#b77f65', build: peperomia },
   dcactus: { group: 'small', name: 'サボテンの鉢', small: true, w: 0.22, d: 0.22, h: 0.31, m: 'matte', rc: '#dcd3c2', build: cacti },
@@ -260,3 +261,27 @@ joinCatalog({
   // 前は「木の脚つきテレビ」だった物。置いた部屋がそのまま開けるように、番号は変えない
   ceasel: { photo: true, group: 'small', name: 'イーゼルの絵', w: 0.86, d: 0.6, h: 1.4, m: 'wood', rc: '#c99a68', two: ['イーゼル', '布', M('fabric', '#ece6d8'), FABRIC], build: easel },
 }, 'country');
+
+// ---------- ビーズクッション ----------
+// 四角い袋が、中のビーズの重みで下へふくらんだ形。a = まわりの角度、t = 0(底のまん中)〜1(上のまん中)
+const BEAN = [[0, 0], [0.2, 0], [0.31, 0.002], [0.35, 0.03], [0.37, 0.095], [0.37, 0.17], [0.352, 0.26], [0.325, 0.345], [0.298, 0.405], [0.262, 0.446], [0.19, 0.466], [0.1, 0.468], [0, 0.466]], BEAN_EDGE = 8 / 12;
+function beanAt(a, t, out = 0) {
+  const s = Math.min(11.9999, t * 12), i = Math.floor(s), f = s - i, q = j => BEAN[Math.min(12, Math.max(0, j))], cat = n => { const [p0, p1, p2, p3] = [q(i - 1)[n], q(i)[n], q(i + 1)[n], q(i + 2)[n]]; return 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); };
+  let r = Math.max(0, cat(0)), y = Math.max(0, cat(1)); const c = Math.cos(a), d = Math.sin(a), n = 2.9, sq = 1 / Math.pow(Math.pow(Math.abs(c), n) + Math.pow(Math.abs(d), n), 1 / n), u = a / 6.28319 - Math.floor(a / 6.28319);
+  const side = ramp(0.2, 0.3, t) * (1 - ramp(0.6, 0.68, t)), amp = REAL ? 1 : 0.55, corner = Math.min(...[1, 3, 5, 7].map(m => Math.abs(u * 8 - m))) / 8 * 6.28319;
+  const fold = (x, z, p, seed) => { const v = 1 - Math.abs(fbm(u * x, z, x, 999, 2, seed) * 2 - 1); return Math.pow(Math.max(0, v), p); };
+  const pull = Math.sin(u * 6.28319 * 22 + fbm(u * 6, 3, 6, 999, 2, 512) * 14) * Math.exp(-(((t - BEAN_EDGE) / 0.07) ** 2)) * (0.4 + fbm(u * 5, 9, 5, 999, 2, 516)); // 上のふちの縫い目に寄るしわ
+  let push = -amp * (side * (0.0125 * fold(4, y * 13 + 20, 7, 500) + 0.005 * fold(7, y * 24 + 50, 6, 505)) + 0.0045 * pull) - 0.007 * Math.exp(-((corner / 0.05) ** 2)) * side + amp * side * 0.02 * (fbm(u * 5, y * 5 + 70, 5, 999, 2, 508) - 0.5) + out;
+  r = r * sq + push * Math.min(1, r / 0.2); const x = c * r, z = d * r, top = ramp(0.05, 0.42, y);
+  y += top * (-z * 0.16 - 0.03 * Math.exp(-((x / 0.19) ** 2) - (((z - 0.02) / 0.17) ** 2)) + (t > BEAN_EDGE ? amp * 0.012 * (fbm(x * 11 + 40, z * 11 + 40, 999, 999, 2, 520) - 0.5) * ramp(0, 0.12, t - BEAN_EDGE) : 0) + out * (t > BEAN_EDGE - 0.02 ? 0.7 : 0));
+  return [clampTo(x, 0.374), y, clampTo(z, 0.374)];
+}
+function beanBag(k) {
+  const part = (key, t0, t1, nv, uvOf) => k.add(cached(geoCache, 'bean' + key + REAL, () => { // 布目がまっすぐ通るように、まわりと上で別々に模様を貼る
+    const at = (u, v) => beanAt(-u * 6.28319, t0 + (t1 - t0) * v), nu = 150, g = smooth(sheet('bean' + key + REAL, at, nu, nv, 1, 1).clone()), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, ...uvOf(uv.getY(i), p.getX(i), p.getY(i), p.getZ(i))); return g; }), paint(k.c), 0, 0, 0);
+  part('side', 0.12, BEAN_EDGE, 58, (u, x, y) => [u * 2.24, y * 1.12]); part('top', BEAN_EDGE, 1, 18, (u, x, y, z) => { const q = 1 + 0.3 * ramp(0.2, 0.34, Math.hypot(x, z)); return [x * q, -z * q]; });
+  const cordTo = (key, pts, closed) => k.add(cached(geoCache, 'beancord' + key + REAL, () => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p).clone()), closed), closed ? 180 : 40, 0.0036, 6, closed)), paint(shade(k.c, -0.05)), 0, 0, 0);
+  cordTo('top', Array.from({ length: 120 }, (_, i) => beanAt(i / 120 * 6.28319, BEAN_EDGE, 0.0015)), true); // ふちどり
+  for (let q = 0; q < 4; q++) cordTo('side' + q, Array.from({ length: 26 }, (_, i) => beanAt((q + 0.5) * Math.PI / 2, 0.21 + (BEAN_EDGE - 0.21) * i / 25, 0.001)), false);
+  const [x, y, z] = beanAt(1.02, 0.3, 0.012), tag = k.box(0.03, 0.02, 0.0016, x, y, z, M('matte', '#f1ece0'), 0.0006); tag.rotation.set(-0.1, 1.5708 - 1.35, 0.06); // 小さな布の札
+}
