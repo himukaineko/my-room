@@ -667,6 +667,11 @@ $('help').onclick = () => { for (const k in aboutPics) aboutPics[k].src = `about
 $('abouttabs').onclick = e => { const b = e.target.closest('button'); if (b) aboutTab(b); };
 $('abouttabs').onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) aboutTab(aboutTabs[(aboutTabs.indexOf(document.activeElement) + d + 3) % 3], true); };
 $('aboutclose').onclick = () => $('about').close(); $('about').onclick = e => { if (e.target === $('about')) $('about').close(); };
+// 更新の記録は、いちばん新しい日だけ開いておき、前の日は日付と件数の1行にたたむ
+[...$('p-log').querySelectorAll('h3')].slice(1).forEach(h => {
+  const d = document.createElement('details'), list = h.nextElementSibling; d.name = 'log'; d.innerHTML = `<summary>${h.textContent}<span>${list.children.length}件</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>`;
+  h.replaceWith(d); d.append(list); d.ontoggle = () => { if (d.open) d.scrollIntoView({ block: 'nearest', behavior: CALM ? 'auto' : 'smooth' }); };
+});
 if (window.claude?.use) $('aboutsave').textContent = '部屋と、入れた画像は、自動で保存されます。';
 
 // ---------- 写真モード ----------
