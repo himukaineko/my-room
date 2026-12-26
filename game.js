@@ -651,23 +651,39 @@ function setKind(m) {
 // 棚やカードを隠して、部屋だけを眺める。家具は動かせず、少し触らずにいるとボタンも消える
 let viewing = false, idleTimer;
 function wake() { clearTimeout(idleTimer); document.body.classList.remove('idle'); if (viewing && !shot.on && !Ambient.open) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500); }
+// スマホの画面。compact:縦でも横でもせまい画面、lying:横に持っているとき
+const compact = matchMedia('(max-width:640px),(max-height:500px) and (max-width:959px)'), lying = matchMedia('(min-width:560px) and (max-width:959px) and (max-height:500px) and (orientation:landscape)');
+// せまい画面では、あまり使わないボタンをメニューの中へ移す。プレビューと写真の間は、もとの場所に出す
+const [undoSet, snapSet] = [$('undo').parentNode, $('snapopen').parentNode], [menuLook, menuTime, menuRest] = $('menubox').children;
+function setMenu() {
+  const f = document.activeElement; openMenu(false);
+  if (compact.matches && !viewing) { menuLook.append($('looks')); menuTime.append($('times')); menuRest.append($('redo'), $('preview'), $('soundopen'), $('install')); }
+  else { undoSet.before($('install'), $('looks'), $('times')); undoSet.append($('redo')); snapSet.prepend($('preview')); snapSet.append($('soundopen')); }
+  if (f !== document.activeElement && $('top').contains(f) && f.offsetParent) f.focus({ preventScroll: true });
+}
+function openMenu(on) { $('menubox').hidden = !on; $('menu').setAttribute('aria-expanded', on); }
+$('menu').onclick = () => openMenu($('menubox').hidden);
+$('menubox').addEventListener('click', e => { if (e.target.closest('#soundopen,#install')) openMenu(false); });
+addEventListener('pointerdown', e => { if (!$('menubox').hidden && !e.target.closest('#menubox,#menu')) openMenu(false); }, true);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menubox').hidden) { e.stopPropagation(); openMenu(false); $('menu').focus(); } }, true);
+compact.addEventListener('change', () => { setMenu(); makeRoom(); layout(); }); setMenu();
 function setViewing(on) {
-  if (!on && shot.on) closeSnap(); viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on);
+  if (!on && shot.on) closeSnap(); viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on); setMenu();
   $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'grab'; wake(); layout();
 }
 $('preview').onclick = () => setViewing(!viewing);
 // 下のアイテム欄をしまって、部屋を大きく見ながら配置を考えられるようにする
 function stow(on) { document.body.classList.toggle('stowed', on); if (on) fold(true); layout(); $(on ? 'unstow' : 'stow').focus({ preventScroll: true }); }
 $('stow').onclick = () => stow(true); $('unstow').onclick = () => stow(false);
-// アイテム欄を、部屋の下に出すか横に出すか。スマホは横に出すと部屋がせまくなるので、いつも下
+// アイテム欄を、部屋の下に出すか横に出すか。スマホは、縦に持つと下、横に持つと横
 const DOCKKEY = 'my-room-dock', roomy = matchMedia('(min-width:960px)'); let dockSide = false; try { dockSide = localStorage.getItem(DOCKKEY) === 'side'; } catch {}
-const beside = () => dockSide && roomy.matches;
+const beside = () => lying.matches || dockSide && roomy.matches;
 function setDock() {
-  const on = beside(); document.body.classList.toggle('side', on); $('dock').lastElementChild.textContent = on ? '下に出す' : '横に出す'; $('dock').setAttribute('aria-label', on ? 'アイテム欄を下に出す' : 'アイテム欄を横に出す');
+  const on = beside(); document.body.classList.toggle('side', on); document.body.classList.toggle('lying', lying.matches); $('dock').lastElementChild.textContent = on ? '下に出す' : '横に出す'; $('dock').setAttribute('aria-label', on ? 'アイテム欄を下に出す' : 'アイテム欄を横に出す');
   $('dock').querySelector('.in').setAttribute('d', on ? 'M4 14h16v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' : 'M4 7a2 2 0 0 1 2-2h4v14H6a2 2 0 0 1-2-2z'); document.querySelector('#tabs [aria-selected=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 $('dock').onclick = () => { dockSide = !dockSide; try { localStorage.setItem(DOCKKEY, dockSide ? 'side' : 'bottom'); } catch {} setDock(); placeCard(); layout(); };
-roomy.addEventListener('change', () => { setDock(); layout(); }); setDock();
+for (const q of [roomy, lying]) q.addEventListener('change', () => { setDock(); fold(folded); layout(); }); setDock();
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
 
 // ---------- 「？」 使い方、写真の利用、作った人 ----------
@@ -929,12 +945,13 @@ canvas.addEventListener('pointermove', e => {
 });
 function cancelDrag() { S = JSON.parse(drag.before); S.items.forEach(placeView); touchUp(); setLamps(); showCard(); }
 function release(e) {
-  if (!pointers.delete(e.pointerId)) return; pinch = null; canvas.style.cursor = 'grab'; if (!pointers.size) { document.body.classList.remove('moving'); makeRoom(); }
+  if (!pointers.delete(e.pointerId)) return; pinch = null; const spot = !pointers.size && drag && !drag.moved ? pointAt(e) : null; // 一覧が隠れて部屋の位置が変わる前に、押した所を覚える
+  canvas.style.cursor = 'grab'; if (!pointers.size) { document.body.classList.remove('moving'); makeRoom(); }
   const d = drag; if (!d || pointers.size) return;
   if (d.moved || e.type !== 'pointerup' || e.button) tap = null;
   else if (tap && e.timeStamp - tap.t < 380 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 24) { // 2回押した場所をアップにする
-    tap = drag = null; const p = pointAt(e); select(null); if (p) comeClose(p); return;
-  } else tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+    const p = tap.p; tap = drag = null; select(null); if (p) comeClose(p); return;
+  } else tap = { t: e.timeStamp, x: e.clientX, y: e.clientY, p: spot };
   if (d.it && d.moved) {
     if (e.type === 'pointercancel') cancelDrag();
     else if (fitsAll(d.it)) { showCard(); if (JSON.stringify(S) !== d.before) commit(); }
@@ -1076,10 +1093,15 @@ wide.addEventListener('change', putSliders); putSliders();
 // せまい画面のカードは、ふだんは名前とボタンだけの細い帯。「変える」を押すとアイテム欄の場所に開き、その高さだけ部屋を上に詰めるので、部屋は隠れない
 let folded = true;
 function fold(on) {
-  folded = on; $('card').classList.toggle('folded', on); $('more').setAttribute('aria-expanded', !on); $('more').lastChild.textContent = on ? '変える' : 'たたむ'; if (!on) showCard(); makeRoom();
+  folded = on; $('card').classList.toggle('folded', on && !lying.matches); $('more').setAttribute('aria-expanded', !on); $('more').lastChild.textContent = on ? '変える' : 'たたむ'; if (!on) showCard(); makeRoom();
 }
 function makeRoom() { // つかんでいる間は、指の下で部屋の大きさが変わらないように待つ
-  if (pointers.size) return; const h = wide.matches || folded || $('card').hidden ? '' : $('card').offsetHeight + 'px'; if ($('shelf').style.minHeight !== h) { $('shelf').style.minHeight = h; layout(); }
+  if (pointers.size) return; const body = document.body, on = compact.matches && !viewing && !$('card').hidden; let moved = false;
+  if (body.classList.contains('picked') !== on) { // スマホで家具を選んでいる間は、一覧をかくす。戻した時に、見ていた所がずれないようにする
+    const rows = ['tabs', 'tastes', 'goods'].map($); if (on) for (const r of rows) r.dataset.at = [r.scrollLeft, r.scrollTop];
+    body.classList.toggle('picked', on); moved = true; if (!on) for (const r of rows) [r.scrollLeft, r.scrollTop] = (r.dataset.at || '0,0').split(',');
+  }
+  const h = wide.matches || lying.matches || $('card').hidden || folded && !on ? '' : $('card').offsetHeight + 'px'; if ($('shelf').style.minHeight !== h) { $('shelf').style.minHeight = h; moved = true; } if (moved) layout();
 }
 new ResizeObserver(makeRoom).observe($('card')); wide.addEventListener('change', makeRoom); fold(true);
 // 広い画面では、カードの上のほうをつかんで好きな所へ動かせる。ダブルクリックで、おまかせの場所に戻る。場所は、アイテム欄を下に出す時と横に出す時で別々に覚える
@@ -1342,7 +1364,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify({ at: savedAt, ...pack() })); localOK = true; } catch { localOK = false; }
   status(); clearTimeout(cloudTimer); cloudTimer = setTimeout(pushCloud, 1200);
 }
-function status() { $('saved').textContent = localOK || cloudReady ? '自動で保存されます' : 'この画面では保存できません'; }
+function status() { $('saved').classList.toggle('bad', !localOK && !cloudReady); $('saved').textContent = localOK || cloudReady ? '自動で保存されます' : 'この画面では保存できません'; }
 async function pullCloud() {
   const snap = await cloud.get();
   if (snap.metadata?.fromCache) return;
@@ -1375,7 +1397,7 @@ let movedAt = 0; patternBusy = () => !!drag || performance.now() - movedAt < 250
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || shot.busy) return;
   if (shot.on) { // 写真の形に切りとる。下は回すボタンのために空けておく
-    const [, sw, sh] = SHAPES[shot.shape], H = Math.max(80, h - 84), fw = Math.round(Math.min(w - 24, H * sw / sh)), fh = Math.round(fw * sh / sw);
+    const [, sw, sh] = SHAPES[shot.shape], H = Math.max(80, h - (lying.matches ? 62 : 84)), fw = Math.round(Math.min(w - 24, H * sw / sh)), fh = Math.round(fw * sh / sw);
     Object.assign(canvas.style, { left: (w - fw) / 2 + 'px', top: 8 + (H - fh) / 2 + 'px', width: fw + 'px', height: fh + 'px' }); return setCanvas(fw, fh, Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (fw * fh))));
   }
   Object.assign(canvas.style, { left: '', top: '', width: '', height: '' });

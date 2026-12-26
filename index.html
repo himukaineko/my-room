@@ -175,7 +175,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 @media(max-width:959px){#card{bottom:8px;width:min(480px,calc(100% - 16px));padding:6px 6px 6px 12px}#card header{flex-wrap:wrap;gap:0}#card strong{flex:1 0 100%;font-size:13px;line-height:20px}#card header button{flex:1 1 auto;padding:0 4px;font-size:15px;white-space:nowrap}#more svg{width:16px;height:16px;margin-right:2px}#more{order:-1;background:var(--tint)}#card strong{order:-2}#card header #cardclose{flex:0 0 40px}
 #card.folded>:not(header){display:none!important}.moving #card.folded{opacity:0}
 #card:not(.folded){position:fixed;bottom:0;width:min(560px,100%);max-height:calc(100dvh - 130px);overflow:hidden auto;padding:8px 12px calc(10px + env(safe-area-inset-bottom)) 14px;border-radius:24px 24px 0 0;z-index:5}
-#stage:has(#card:not([hidden])) :is(.round,#dial){visibility:hidden}body:has(#card:not(.folded,[hidden])) :is(#shelf>*,#top>div:first-child){display:none!important}}
+body:not(.picked) #stage:has(#card:not([hidden])) :is(.round,#dial){visibility:hidden}body:not(.picked):has(#card:not(.folded,[hidden])) :is(#shelf>*,#top>div:first-child){display:none!important}}
 @media(max-width:640px){#about header{padding:4px 4px 0 6px}#abouttabs button{padding:0 7px;font-size:15px}#about ul{font-size:14px}#about section{padding:14px 16px 16px}#about dl{gap:10px;font-size:14px}#about dl div{grid-template-columns:104px 1fr}#about dt{gap:9px;font-size:16px}#p-photo dl div{grid-template-columns:116px 1fr}#p-photo dt svg{width:30px}#about p{font-size:15px}#soundbox{right:12px;top:6px;max-height:calc(100% - 10px);padding:8px 14px 6px}#soundbox .chip{padding:0 11px}#soundbox.fine{max-height:calc(100% + 150px)}#soundsets .chip{padding:0 4px;font-size:14px;min-height:42px}#soundlist .chip{min-height:36px;font-size:13px;padding:0 10px}#soundlist{gap:5px 12px}#soundbox label{min-height:38px}#snapbar{gap:4px 12px;padding:10px 12px}#snapbar label:not(.check){flex:1 1 40%;font-size:14px;gap:8px}#snapbar input[type=range]{width:auto;flex:1}#snapbar .set button{padding:0 8px;font-size:14px}#snapgo{flex:1}#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#hint{bottom:auto;top:12px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
 @media(min-width:960px){.colors>#used{order:1}#colors .any{order:2}#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin;background:linear-gradient(var(--paper) 30%,transparent) 0 0/100% 40px local no-repeat,linear-gradient(transparent,var(--paper) 70%) 0 100%/100% 40px local no-repeat,linear-gradient(rgb(40 20 30/.2),transparent) 0 0/100% 12px no-repeat,linear-gradient(transparent,rgb(40 20 30/.2)) 0 100%/100% 12px no-repeat,var(--paper)}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}#more{display:none!important}#card header #cardclose{position:absolute;top:6px;right:8px;padding:0}.any{margin-left:0}}
 @media(max-height:560px){#goods,#goods.tall,#roomset,#plans{height:128px}#goods img{width:60px;height:60px}}
@@ -195,6 +195,26 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .side #roomset{gap:14px;align-content:flex-start}.side #roomset section{flex:1 1 100%}.side #roomset h2{flex:1 0 100%;margin:0}.side #glowset input{flex:1;width:auto}
 .side.stowed #unstow{width:48px;height:100%;padding:20px 0;flex-direction:row;justify-content:flex-start;gap:8px;writing-mode:vertical-rl;border-radius:0 24px 0 0}.side.stowed #unstow svg{rotate:90deg}
 @media(min-width:960px){#card{padding-top:0}#card header{position:sticky;top:0;z-index:2;margin:0 -14px;padding:16px 14px 0;background:var(--paper);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#card header::before{content:"";position:absolute;top:7px;left:50%;translate:-50%;width:40px;height:4px;border-radius:2px;background:var(--soft);opacity:.4}#card header:hover::before{opacity:.9}#card.held,#card.held header{cursor:grabbing}#card header #cardclose{top:8px;right:8px}}
+#menu,#menubox,#cardclose span{display:none}
+/* スマホ(縦と横)。上のボタンは1段にして、あまり使わない物はメニューの中へ。家具を選んでいる間は、一覧の場所に家具の窓を出す */
+@media(max-width:640px),(max-height:500px) and (max-width:959px){#top{z-index:6;flex-wrap:nowrap;gap:6px;padding:8px 10px 0 14px}#top>div:first-child{flex:none}h1{font-size:17px;white-space:nowrap}.name{gap:4px}#saved:not(.bad){display:none}#top .tools{flex:1;flex-wrap:nowrap;justify-content:flex-end;gap:5px}#top .tools>.set{padding:0}.set button{padding:0 9px;font-size:14px;white-space:nowrap}
+#menu{display:block;white-space:nowrap;padding:0 9px!important;font-size:14px;border-radius:14px}#menu[aria-expanded=true]{background:var(--accent);color:var(--on-accent)}
+body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),.viewing #menu{display:none}
+#menubox:not([hidden]){display:grid;gap:8px;position:absolute;top:calc(100% + 6px);right:10px;padding:12px;background:var(--paper);color:var(--ink);border-radius:20px;box-shadow:0 8px 28px rgb(40 20 30/.22)}
+#menubox section{display:flex;align-items:center;gap:8px}#menubox h2{margin:0;width:3.4em;font-size:13px;color:var(--soft)}#menubox .set{flex:1;background:var(--tint)}#menubox .set button{flex:1 0 auto;white-space:nowrap}#menubox .set button[aria-pressed=true]{margin:4px 0}
+.picked #shelf>*{display:none!important}.picked #card{position:fixed;left:50%;bottom:0;width:min(560px,100%);padding:6px 10px calc(8px + env(safe-area-inset-bottom)) 14px;border-radius:24px 24px 0 0;z-index:5}
+.picked:not(.lying):has(#card:not(.folded)) :is(.round,#dial){visibility:hidden}
+.picked #card strong,.lying #card strong{flex:1 1 calc(100% - 100px);order:-4;font-size:15px}.picked #card header #cardclose,.lying #card header #cardclose{order:-3;flex:0 0 auto;display:flex;align-items:center;gap:6px;width:auto;padding:0 10px;font-size:14px}.picked #cardclose span,.lying #cardclose span{display:inline}.picked #cardclose svg,.lying #cardclose svg{width:16px;height:16px}
+.lying{--col:clamp(312px,42vw,372px)}.lying.side:not(.viewing){grid-template:"shelf top" auto "shelf stage" minmax(0,1fr)/auto minmax(0,1fr);row-gap:0}
+.lying.side:not(.viewing):not(.stowed) #shelf{width:var(--col);border-radius:0 20px 20px 0;grid-template:"tabs kinds stow" auto "tabs list list" minmax(0,1fr)/112px minmax(0,1fr) auto}
+.lying.side #tabs{padding:6px 0}.lying.side #tabs button{min-height:40px;font-size:13px;padding:0 2px 0 9px}.lying.side #stow{width:36px;min-height:36px;margin:6px 8px 0 2px;padding:0;gap:0;font-size:0}
+.lying.side :is(#tastes,#plankinds){flex-wrap:nowrap;padding:7px 0 0 8px}.lying.side:not(.stowed) #roomkinds:not([hidden]){padding:7px 0 0 8px}.lying.side :is(#goods,#goods.tall,#plans,#roomset){padding:8px 10px 12px}.lying.side #goods{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
+.lying #card,.lying #card:not(.folded){position:fixed;left:0;top:0;bottom:0;translate:none;width:var(--col);max-height:none;padding:8px 12px 10px 14px;border-radius:0 20px 20px 0;overflow:hidden auto;z-index:7}.lying #more{display:none!important}.lying.moving #card{opacity:0}
+.lying #card header button{min-height:38px}.lying #card .colors button:not(.mix){width:28px;height:28px;min-height:28px;border-width:3px}.lying #card .any{min-height:36px;margin:0;font-size:12px;gap:4px}.lying #kinds{margin-bottom:2px}.lying #parts{margin-bottom:4px}.lying :is(#catposes,#catcoats){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}.lying #catcard .chip{flex:none}.lying #usedlist{gap:3px}.lying #usedlist button{width:26px!important;height:26px!important;min-height:26px!important}.lying .colors>#used{gap:6px}.lying #used span{white-space:nowrap;font-size:12px}
+.lying #soundbox{position:fixed;top:6px;right:10px;max-height:calc(100dvh - 12px);z-index:8}#soundbox .row button{white-space:nowrap}#soundgo{min-width:84px}#soundauto{padding:0 10px}
+.lying.picked #shelf{width:var(--col)!important}.lying #dial{left:62px;translate:none;bottom:8px;width:124px;height:40px}.lying .round{bottom:6px;width:44px;height:44px}.lying #left{left:10px}.lying #right{right:10px}.lying #hint{bottom:auto;top:0}
+.lying.shooting{display:grid;grid-template:"top bar" auto "stage bar" minmax(0,1fr)/minmax(0,1fr) clamp(290px,40vw,340px)}.lying.shooting #top{grid-area:top}.lying.shooting #stage{grid-area:stage}.lying.shooting #snapbar{grid-area:bar;align-content:safe center;overflow:hidden auto;border-radius:20px 0 0 20px;padding:8px 14px;gap:4px 10px}.lying.shooting #snapbar .set button{padding:0 10px;font-size:14px;min-height:38px}.lying.shooting #snapbar .set button[aria-pressed=true]{min-height:32px;margin:3px 0}.lying.shooting #snapbar label:not(.check){flex:1 1 100%;min-height:36px;font-size:14px}.lying.shooting #snapbar input[type=range]{flex:1;width:auto}.lying #snapback{flex-wrap:nowrap;gap:3px}.lying #snapback>span,.lying #snapback .any b{display:none}.lying #snapcolors{flex:none;flex-wrap:nowrap;gap:3px}.lying #snapcolors button{width:27px;height:27px;min-height:0;border-width:3px}.lying #snapback .any{min-height:36px;margin:0}.lying #snapback .any input{width:32px}.lying.shooting #snapgo{flex:1;min-width:110px;padding:0 12px}.lying.shooting #whole{bottom:58px}}
+@media(max-width:345px){h1{font-size:14px}#top{padding:8px 6px 0 8px}.set button{padding:0 7px}#menu{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
 </style>
 </head>
@@ -207,7 +227,9 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
     <div class="set" id="times" role="group" aria-label="時間帯"></div>
     <div class="set"><button id="undo">もどす</button><button id="redo">やりなおす</button></div>
     <div class="set"><button id="preview">プレビュー</button><button id="snapopen">写真</button><button id="soundopen" aria-expanded="false" aria-controls="soundbox">音</button></div>
+    <button id="menu" class="set" aria-expanded="false" aria-controls="menubox">メニュー</button>
   </div>
+  <div id="menubox" role="group" aria-label="メニュー" hidden><section><h2>見た目</h2></section><section><h2>時間帯</h2></section><div class="set"></div></div>
 </claude-header>
 <main id="stage">
   <canvas id="view" tabindex="0" aria-label="3Dの部屋。家具を選ぶと、矢印キーで移動、Rで回転、Dでコピー、Deleteでしまう。プラスとマイナスで拡大と縮小、0で全体"></canvas>
@@ -227,7 +249,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
     <div id="sounddetail" hidden><div id="soundlist"></div><div id="soundmix"></div></div>
   </section>
   <div id="card" role="group" aria-label="選んだ家具" hidden>
-    <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button><button id="more" aria-expanded="false" aria-controls="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg><span>変える</span></button><button id="cardclose" aria-label="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button><button id="more" aria-expanded="false" aria-controls="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg><span>変える</span></button><button id="cardclose" aria-label="とじる"><span>一覧へ</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div id="forms" role="group" aria-label="置き方" hidden></div>
     <div id="parts" role="group" aria-label="変える部分"></div>
     <div id="photo" role="group" aria-label="写真" hidden>
@@ -282,6 +304,12 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   </section>
   <section role="tabpanel" id="p-log" aria-labelledby="t-log">
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
+      <h3>2026年12月27日</h3>
+      <ul>
+        <li><i>新しい</i>スマホで家具を選ぶと、一覧が隠れて部屋が広く見えます。「一覧へ」で戻ります</li>
+        <li><i>新しい</i>スマホの「かわいい／リアル」、時間帯、プレビュー、音は「メニュー」に入りました</li>
+        <li><i class="fix">直した</i>スマホを横に持っても、部屋と一覧が並んで見えます</li>
+      </ul>
       <h3>2026年12月26日</h3>
       <ul>
         <li><i>新しい</i>写真の背景の色を選べます。撮った写真は、Xに共有できます</li>
@@ -354,7 +382,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 <script src="sound.js?v=913f8bfb"></script>
 <script src="ambient.js?v=53e73a3b"></script>
 <script src="order.js?v=521dd8cd"></script>
-<script src="game.js?v=813a7b16"></script>
+<script src="game.js?v=4ed71ff2"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {
