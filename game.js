@@ -496,6 +496,7 @@ function select(id) {
     part = id && defOf(byId(id)).photo ? 3 : 0; dropArmed = false; if (texOpen === 'item') texOpen = ''; const g = id && views.get(id); // 右のほうの物を選んだら、隠れないようにカードを左に出す
     if (g) $('card').classList.toggle('flip', (g.position.clone().project(camera).x + 1) / 2 * stage.clientWidth > stage.clientWidth - 420);
   }
+  if (id !== selected) $('card').scrollTop = 0;
   selected = id; showCard(); if (id) $('hint').hidden = true;
 }
 function showCard() {
@@ -817,6 +818,9 @@ $('hang').oninput = () => { const it = byId(selected); if (!it) return; $('card'
   it.len = clamp(-$('hang').value, 0.1, longest(defOf(it))); while (!fits(it) && it.len > 0.1) it.len = Math.max(0.1, +(it.len - 0.05).toFixed(2)); buildView(it); setLamps(); drawMark(it, fits(it)); };
 for (const t of ['pointerup', 'pointercancel', 'blur', 'change']) $('hang').addEventListener(t, () => $('card').classList.remove('peek'));
 $('hang').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
+// 広い画面のカードは中がスクロールするので、スライダーを名前のすぐ下に置く。せまい画面では、動かす間に部屋を隠さないように下に置く
+const wide = matchMedia('(min-width:960px)'), putSliders = () => { for (const w of [$('hangwrap'), $('openwrap')]) if (wide.matches) $('card').querySelector('header').after(w); else $('card').append(w); };
+wide.addEventListener('change', putSliders); putSliders();
 // 障子の開けぐあい
 $('open').oninput = () => { const it = byId(selected); if (!it) return; $('card').classList.add('peek'); if (+$('open').value) it.open = +$('open').value; else delete it.open; buildView(it); redraw(); };
 for (const t of ['pointerup', 'pointercancel', 'blur', 'change']) $('open').addEventListener(t, () => $('card').classList.remove('peek'));
