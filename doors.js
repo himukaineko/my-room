@@ -24,5 +24,4 @@ const DOORS = {
     k.rod([-0.06, 0.27, 0.058], [0, 0.32, 0.055], 0.002, BRASS); k.rod([0.06, 0.27, 0.058], [0, 0.32, 0.055], 0.002, BRASS); k.box(0.24, 0.11, 0.008, 0, 0.16, 0.06, IRON, 0.004);
     k.add(plainPlane(0.22, 0.09), picturePaint('open', 440, 180, (x, w, h) => { x.fillStyle = '#26211c'; x.fillRect(0, 0, w, h); x.fillStyle = '#f0e2bf'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 118px Georgia, serif'; x.fillText('OPEN', w / 2, h / 2 + 6); }), 0, 0.215, 0.0655); } },
 };
-CATALOG.door.first = true;
-for (const [t, taste] of [['mdoor', 'modern'], ['mglassdoor', 'modern'], ['cdoor', 'country'], ['jfusuma', 'japan'], ['rdoor', 'retro']]) { DOORS[t].first = true; joinCatalog({ [t]: DOORS[t] }, taste); }
+for (const [t, taste] of [['mdoor', 'modern'], ['mglassdoor', 'modern'], ['cdoor', 'country'], ['jfusuma', 'japan'], ['rdoor', 'retro']]) { joinCatalog({ [t]: DOORS[t] }, taste); }

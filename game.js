@@ -447,7 +447,7 @@ function findSpot(it) {
     for (const o of S.items.filter(o => [...TABLES, ...LOW].includes(o.t))) { it.x = o.x; it.z = o.z; keepIn(it); if (fits(it)) return true; }
   }
   if (def.small) {
-    const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck, liking = o => def.cat ? !!defOf(o).steps * 4 + soft(o) * 2 + (defOf(o).group === 'rest') : def.first ? defOf(o).group === 'store' : 0; // 猫はキャットタワー、ソファ、ベッドの順に、テレビは棚の上から探す
+    const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck, liking = o => def.cat ? !!defOf(o).steps * 4 + soft(o) * 2 + (defOf(o).group === 'rest') : def.tint ? defOf(o).group === 'store' : 0; // 猫はキャットタワー、ソファ、ベッドの順に、テレビは棚の上から探す
     for (const p of S.items.filter(o => (def.cat && defOf(o).steps ? !o.wall || wallShown(o.wall) : defOf(o).top < 1) && (def.cat || !soft(o))).sort((a, b) => liking(b) - liking(a)))
       for (const s of seatsOf(p).sort((a, b) => (defOf(p).steps?.[b][4] || 0) - (defOf(p).steps?.[a][4] || 0))) {
         const r = it.r; if (p.wall) it.r = frameOf(p).r; // 壁の段では、部屋のほうを向く
@@ -865,7 +865,7 @@ function openTab(id) {
   $('goods').hidden = id === 'room' || id === 'plans'; $('tastes').hidden = $('goods').hidden || id === 'season'; $('goods').classList.toggle('tall', id === 'season'); $('roomset').hidden = id !== 'room'; $('plans').hidden = $('plankinds').hidden = id !== 'plans';
   if (id === 'plans') return drawPlans();
   if (id === 'room') return drawRoomTab();
-const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps || (d.taste || 'basic') === taste)).sort((a, b) => !!b[1].first - !!a[1].first || (REAL ? !!b[1].taste - !!a[1].taste : !!a[1].taste - !!b[1].taste));
+const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps || (d.taste || 'basic') === taste)).sort(byKind);
   $('goods').innerHTML = list.map(([t, d]) => `<button data-add="${t}"><img ${thumbs[look + t] ? `src="${thumbs[look + t]}"` : `data-thumb="${t}"`} alt="" width="88" height="88" draggable="false"><span>${d.name}</span></button>`).join('');
   document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
   $('goods').scrollLeft = 0;

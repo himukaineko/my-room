@@ -1,0 +1,18 @@
+// 一覧に並べる順番。種類ごとにまとめる。新しい家具は、同じ種類の列に必ず書き足す(書き忘れると最後に並び、コンソールに出る)
+// 同じ種類の中では、リアルなら作りこんだ物が先、かわいいならベーシックが先になる
+CATALOG.rjuke.group = 'tech';
+const KIND_ORDER = {
+  rest: { ベッド: 'bed dbed mbed cbed jfuton', ソファ: 'sofa msofa csofa rsofa', ひとりがけ: 'armchair mboucle mlounge crocker rball', 床に座る物: 'bean jzaisu floorcushion jzabu' },
+  desk: { つくえ: 'desk mdesk jdesk', 食卓: 'round mdining ctable rtable', 低いテーブル: 'low mcoffee mside jchabu', こたつ: 'kotatsu dkotatsu', いす: 'chair mchair mshell cchair', '背のないいす': 'stool rstool cbench' },
+  store: { 棚: 'shelf lowshelf mrack rrecord', たんす: 'chest wardrobe msideboard cchest ccupboard jtansu jlow jkaidan', キッチン: 'kitchen ckitchen', 冷蔵庫: 'fridge rfridge' },
+  light: { 天井の明かり: 'lpceil lpdome lpglobe lpbar lpmilk lpbasket lpchand lppaper lpwashi lpstain lplayer lpcloud lpstar', 床に置く明かり: 'floorlamp mglobe mpaper andon jandon', 上に置く明かり: 'desklamp mcone clamp clantern rmush rstain moon', 壁の明かり: 'garland mbracket', 火: 'cstove jhibachi' },
+  tech: { テレビ: 'tv mtv mtvboard mwalltv mscreen rtv', パソコン: 'laptop dlaptop pmonitor', ラジオ: 'radio wradio', レコード: 'mplayer rjuke', 電話: 'rphone' },
+  small: { 猫: 'cat cattower catsteps catstep', 大きな植物: 'plant dmonstera mtree', 鉢植え: 'sprout dpeperomia', サボテン: 'cactus dcactus', 盆栽: 'jbonsai', 花: 'mvase cbasket cjug jikebana', つぼと香り: 'mpot mdiffuser', 本: 'stack dbooks mbook', カップ: 'mug dmug mcup', お茶: 'cteapot jtea', おやつとパン: 'rsoda cbread', ぬいぐるみ: 'bear dbear', 写真と絵: 'pstand ceasel', 楽器: 'guitar aguitar', びょうぶ: 'jbyobu' },
+  season: { クリスマス: 'xtree xgift', お正月: 'nkagami nkado', '春から夏': 'hhina kkoi ttana', 秋: 'tsukimi hghost hpump' },
+  rug: { 四角いラグ: 'rug bigrug mrug cplaid rrug', まるいラグ: 'roundrug mshag crug', ござ: 'jgoza', 玄関マット: 'mat' },
+  wall: { ドア: 'door mdoor mglassdoor cdoor jfusuma rdoor jnoren', 窓: 'window bigwindow mwindow mtall cwindow jshoji jmaru', 絵: 'picture poster mart mline psquare pcanvas rposter jkake', 時計: 'clock mclock rclock', 鏡: 'mirror mmirror', 棚: 'wallshelf mledge cpeg', かざり: 'cwreath cplates' },
+};
+const KIND_RANK = {};
+for (const [group, kinds] of Object.entries(KIND_ORDER)) Object.values(kinds).forEach((ids, k) => ids.split(' ').forEach((t, i) => { KIND_RANK[t] = [k, i]; if (CATALOG[t]?.group !== group) console.warn('order.js: 種類の場所が違います', t); }));
+for (const t in CATALOG) if (!KIND_RANK[t]) { console.warn('order.js: 種類が書かれていません', t); KIND_RANK[t] = [99, 0]; }
+const byKind = ([a, p], [b, q]) => KIND_RANK[a][0] - KIND_RANK[b][0] || (REAL ? !!q.taste - !!p.taste : !!p.taste - !!q.taste) || KIND_RANK[a][1] - KIND_RANK[b][1];

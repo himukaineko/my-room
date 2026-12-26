@@ -38,4 +38,4 @@ const PENDANT = {
   lpstar: { name: '星のペンダント', len: 0.6, w: 0.42, d: 0.2, h: 0.42, light: [0.22, 3.5], bulb: 0.1, m: 'gloss', rc: '#ffd98a', build: k => {
     const b = cord(k, M('matte', '#f0ebe0')); b.glow(b.add(starGeo(0.21, 0.07), paint(k.c), 0, -0.21, 0), k.c, 1.7); } },
 };
-for (const [t, { taste, ...d }] of Object.entries(PENDANT)) { Object.assign(d, { group: 'light', ceil: true, first: true, hit: true }); if (d.flush) d.len = 0; joinCatalog({ [t]: d }, taste); }
+for (const [t, { taste, ...d }] of Object.entries(PENDANT)) { Object.assign(d, { group: 'light', ceil: true, hit: true }); if (d.flush) d.len = 0; joinCatalog({ [t]: d }, taste); }

@@ -144,13 +144,116 @@ function laptop2(k) {
   s.disc(0.013, 0.0006, 0, 0.11, -0.0053, shade(B, 0.25));
 }
 
+// ---------- 陶器のマグ ----------
+// 布や薄い物を、裏からも見えるようにする
+const bothSides = col => cached(matCache, 'both' + paint(col).uuid, () => { const q = paint(col), m = q.clone(); m.side = THREE.DoubleSide; m.onBeforeCompile = q.onBeforeCompile; m.customProgramCacheKey = q.customProgramCacheKey; if (REAL) { m.userData = { ...q.userData }; realMats.push(m); } return m; });
+const speck = cached(geoCache, 'speck', () => new THREE.IcosahedronGeometry(1, 0));
+Object.assign(ART, {
+  coffee: (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, w * 0.1, w / 2, h / 2, w * 0.5); g.addColorStop(0, '#2a160c'); g.addColorStop(0.8, '#331b0f'); g.addColorStop(0.93, '#6b3d1f'); g.addColorStop(1, '#a87445'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const a = rnd(i) * 6.3, r = w * (0.455 + rnd(i + 60) * 0.03), q = 1.5 + rnd(i + 9) * 4; x.strokeStyle = 'rgba(214,170,120,.75)'; x.lineWidth = 1.2; x.beginPath(); x.arc(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r, q, 0, 7); x.stroke(); } },
+});
+function mug2(k) {
+  const wall = y => 0.0385 + 0.0045 * Math.sin(Math.min(1, y / 0.09) * 1.9) + Math.sin(y * 571) * 0.00016; // ろくろの筋
+  const outer = []; for (let y = 0.03; y <= 0.0905; y += 0.0055) outer.push([wall(y) + 0.0006, y]);
+  k.lathe([[0.001, 0.0025], [0.026, 0.0025], [0.0275, 0], [0.031, 0], [0.034, 0.003], [wall(0.012), 0.012], [wall(0.022), 0.022], [wall(0.034), 0.034]], k.c2, 0, 0, 0);
+  k.lathe([[wall(0.029) - 0.0004, 0.0285], ...outer, [0.0418, 0.0935], [0.0403, 0.0946], [0.0388, 0.0935], [0.0382, 0.088], [0.0375, 0.07], [0.036, 0.04], [0.02, 0.012], [0.001, 0.011]], k.c, 0, 0, 0);
+  k.add(cached(geoCache, 'coffee', () => new THREE.CircleGeometry(0.0383, 48).rotateX(-Math.PI / 2)), picturePaint('coffee', 512, 512, ART.coffee, { roughness: 0.12 }), 0, 0.081, 0);
+  // 取っ手。両はしが広がって、体になじむ
+  const line = cached(geoCache, 'mughandle', () => new THREE.CatmullRomCurve3([[0.0395, 0.0745], [0.053, 0.0785], [0.0685, 0.072], [0.0735, 0.055], [0.066, 0.038], [0.0525, 0.029], [0.0395, 0.0275]].map(q => new THREE.Vector3(...q, 0))));
+  k.add(sheet('mughandle', (u, v) => { const a = u * 6.28319, q = line.getPoint(v), t = line.getTangent(v), end = Math.pow(Math.abs(v * 2 - 1), 5), w = 0.0068 + end * 0.0045, h = 0.0036 + end * 0.003, c = Math.cos(a) * h; return [q.x - t.y * c, q.y + t.x * c, Math.sin(a) * w]; }, 20, 40, 0.05, 0.12), paint(k.c), 0, 0, 0);
+  // うわぐすりの、鉄の点々
+  for (let i = 0; i < 90; i++) { const a = rnd(i) * 6.28319, y = 0.034 + rnd(i + 200) * 0.056, r = 0.00028 + Math.pow(rnd(i + 400), 3) * 0.0009, m = k.add(speck, paint(M('matte', i % 3 ? '#7a5a3e' : '#4b382b')), Math.sin(a) * (wall(y) + 0.0006), y, Math.cos(a) * (wall(y) + 0.0006)); m.scale.set(r, r * 0.9, r * 0.35); m.rotation.y = a; m.castShadow = false; }
+}
+
+// ---------- テディベア ----------
+// 毛の色。根元が暗く、先が明るい
+const furPaint = col => { const c = typeof col === 'string' ? hexOf(col) : col.c; return cached(matCache, 'fur' + c + REAL, () => {
+  const map = canvasTexture(64, 64, (x, w, h) => { const g = x.createLinearGradient(0, h, 0, 0); g.addColorStop(0, '#a39b95'); g.addColorStop(0.55, '#dcd7d2'); g.addColorStop(1, '#ffffff'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < w; i += 2) { x.fillStyle = `rgba(60,40,25,${rnd(i) * 0.22})`; x.fillRect(i, 0, 2, h); } });
+  const q = new THREE.MeshStandardMaterial({ color: c, map, roughness: 1, side: THREE.DoubleSide }); q.color.offsetHSL(0, 0, 0.05); q.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); }; q.customProgramCacheKey = () => 'fur'; q.userData.env = 0.6; q.envMapIntensity = 0.6 * (REAL ? envPower : 1); realMats.push(q); return q; }); };
+// [中心, 半径, 傾き, 毛の本数, 毛の長さ, 毛の流れ, すぼまり]
+const BEAR = {
+  body: [[0, 0.126, -0.045], [0.098, 0.12, 0.088], [0, 0, 0], 8200, 0.0118, [0, -1, 0.1], 0.2], head: [[0, 0.293, -0.033], [0.09, 0.081, 0.08], [0, 0, 0], 8200, 0.0108, [0, -0.7, -0.6], 0.05],
+  ...Object.fromEntries([-1, 1].flatMap(s => [
+    ['ear' + s, [[s * 0.069, 0.358, -0.043], [0.034, 0.035, 0.016], [0, s * 0.25, -s * 0.35], 1600, 0.0085, [s * 0.3, 0.8, -0.4], 0]],
+    ['arm' + s, [[s * 0.112, 0.156, -0.012], [0.034, 0.071, 0.035], [-0.62, 0, s * 0.42], 2900, 0.0108, [s * 0.2, -1, 0.5], -0.08]],
+    ['leg' + s, [[s * 0.076, 0.05, 0.035], [0.044, 0.044, 0.082], [0, s * 0.3, 0], 2900, 0.0108, [0, -0.3, 1], 0]],
+    ['foot' + s, [[s * 0.1, 0.06, 0.112], [0.041, 0.054, 0.026], [-0.12, s * 0.3, 0], 2300, 0.0092, [0, 1, 0.1], 0]]])),
+};
+const MUZZLE = { muzzle: [[0, 0.273, 0.034], [0.043, 0.034, 0.037], [0, 0, 0], 2100, 0.0058, [0, -0.5, -0.7], 0] };
+const bearAt = ([c, r, e, , , , taper], d) => { const q = new THREE.Vector3(d.x * r[0] * (1 - taper * d.y), d.y * r[1], d.z * r[2] * (1 - taper * d.y)), n = new THREE.Vector3(d.x / r[0], d.y / r[1], d.z / r[2]).normalize(), E = new THREE.Euler(...e); return [q.applyEuler(E).add(new THREE.Vector3(...c)), n.applyEuler(E)]; };
+const bearSkin = (key, parts) => cached(geoCache, 'bearskin' + key, () => { const P = [], N = [], U = [], I = [], d = new THREE.Vector3(), nu = 30, nv = 20;
+  for (const part of Object.values(parts)) { const o = P.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * 6.28319, b = j / nv * Math.PI; d.set(Math.sin(b) * Math.sin(a), Math.cos(b), Math.sin(b) * Math.cos(a)); const [q, n] = bearAt(part, d); P.push(...q.toArray()); N.push(...n.toArray()); U.push(i / nu * part[1][0] * 6, j / nv * part[1][1] * 3); if (i < nu && j < nv) { const k = o + j * (nu + 1) + i; I.push(k, k + nu + 1, k + 1, k + 1, k + nu + 1, k + nu + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; });
+const bearFur = (key, parts, bare) => cached(geoCache, 'bearfur' + key, () => { const P = [], N = [], U = [], d = new THREE.Vector3(), side = new THREE.Vector3(), h = new THREE.Vector3(); let s = 0;
+  for (const part of Object.values(parts)) { const [, , , count, len, flow] = part, f = new THREE.Vector3(...flow).normalize();
+    for (let i = 0; i < count; i++) { s++; const y = 1 - (i + 0.5) / count * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996 + rnd(s) * 0.5; d.set(Math.sin(a) * r, y, Math.cos(a) * r); const [q, n] = bearAt(part, d); if (bare.some(([x, yy, z, R]) => Math.hypot(q.x - x, q.y - yy, q.z - z) < R)) continue;
+      h.copy(f).addScaledVector(n, -f.dot(n)); h.multiplyScalar(0.8).addScaledVector(n, 0.62); h.x += (rnd(s + 0.3) - 0.5) * 0.75; h.y += (rnd(s + 0.6) - 0.5) * 0.75; h.z += (rnd(s + 0.9) - 0.5) * 0.75; h.normalize(); side.crossVectors(h, n).normalize();
+      const l = len * (0.7 + rnd(s + 0.45) * 0.55), w = 0.0008 + rnd(s + 0.15) * 0.0005, u = rnd(s + 0.75); q.addScaledVector(n, -0.001);
+      P.push(q.x - side.x * w, q.y - side.y * w, q.z - side.z * w, q.x + side.x * w, q.y + side.y * w, q.z + side.z * w, q.x + h.x * l, q.y + h.y * l, q.z + h.z * l); for (let t = 0; t < 3; t++) N.push(n.x, n.y, n.z); U.push(u, 0, u, 0, u, 1); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g; });
+function teddy(k) {
+  const light = shade(k.c, 0.13), furry = typeof k.c === 'string' || k.c.m === 'boucle', pad = furry ? M('velvet', '#d9b98f') : light, dark = M('matte', '#2b1c16');
+  const bare = [[-0.035, 0.309, 0.036, 0.0125], [0.035, 0.309, 0.036, 0.0125], [0, 0.288, 0.069, 0.017], ...[-1, 1].flatMap(s => [[s * 0.106, 0.057, 0.139, 0.031]])];
+  k.add(bearSkin('main', BEAR), paint(k.c), 0, 0, 0); k.add(bearSkin('muzzle', MUZZLE), paint(light), 0, 0, 0);
+  if (furry) { k.add(bearFur('main', BEAR, bare), furPaint(k.c), 0, 0, 0).castShadow = false; k.add(bearFur('muzzle', MUZZLE, bare), furPaint(light), 0, 0, 0).castShadow = false; }
+  for (const s of [-1, 1]) {
+    const e = k.ball(0.022, s * 0.0725, 0.355, -0.03, pad, 1, 1.05, 0.38); e.rotation.set(0, s * 0.25, -s * 0.35);
+    const f = k.ball(0.03, s * 0.1055, 0.0585, 0.134, pad, 0.98, 1.3, 0.24); f.rotation.set(-0.12, s * 0.3, 0);
+    k.ball(0.0098, s * 0.035, 0.309, 0.037, M('gloss', '#1a0f0a')); k.ball(0.0117, s * 0.035, 0.309, 0.0338, M('gloss', '#5a2f16'), 1, 1, 0.8);
+  }
+  // 糸でぬった鼻と口
+  for (let i = 0; i < 9; i++) { const y = 0.2955 - i * 0.0018, w = 0.0135 * Math.sqrt(1 - Math.pow(i / 9.6, 2)); k.tube([[-w, y - 0.001, 0.0665], [-w * 0.5, y, 0.0735], [0, y, 0.0755], [w * 0.5, y, 0.0735], [w, y - 0.001, 0.0665]].map(p => p.map(v => +v.toFixed(5))), 0.0012, dark); }
+  k.tube([[0, 0.281, 0.0745], [0, 0.273, 0.0752], [0, 0.265, 0.0738]], 0.001, dark); for (const s of [-1, 1]) k.tube([[0, 0.265, 0.0738], [s * 0.007, 0.2595, 0.0712], [s * 0.015, 0.2605, 0.0672], [s * 0.02, 0.265, 0.0635]], 0.001, dark);
+  // 首のリボン
+  const rib = bothSides(k.c2), add = (key, fn, nu, nv) => k.add(sheet('bearbow' + key, fn, nu, nv, 0.03, 0.12), rib, 0, 0, 0);
+  add('ring', (u, v) => { const a = v * 6.28319, c = 0.001 * Math.sin(a * 5); return [Math.sin(a) * (0.0665 + c), 0.2145 + (u - 0.5) * 0.013 - Math.cos(a) * 0.005, -0.038 + Math.cos(a) * (0.062 + c)]; }, 3, 60);
+  for (const s of [-1, 1]) {
+    add('loop' + s, (u, v) => { const o = Math.sin(Math.PI * v), w = (u - 0.5) * (0.011 + 0.021 * o); return [s * (0.003 + 0.046 * o), 0.206 + w - 0.007 * o * o + Math.sin(v * 9 + u * 3) * 0.001, 0.038 + Math.sin(v * 6.28319) * 0.009 + 0.005 * o - Math.abs(u - 0.5) * 0.007 * o]; }, 8, 36);
+    add('tail' + s, (u, v) => { const w = (u - 0.5) * (0.011 + v * 0.013), cut = v > 0.9 ? (0.5 - Math.abs(u - 0.5)) * 0.016 * (v - 0.9) * 10 : 0; return [s * (0.003 + v * 0.025) + w * 0.92, 0.203 - v * 0.052 + cut + s * w * 0.3, 0.04 + Math.sin(v * 4) * 0.006 + v * 0.006]; }, 8, 20);
+  }
+  const kn = k.ball(0.0085, 0, 0.206, 0.0445, k.c2, 0.95, 1.1, 0.75); kn.castShadow = true;
+}
+
+// ---------- イーゼルとキャンバス ----------
+Object.assign(ART, {
+  oil: (x, w, h) => { // 筆のあとを重ねて描いた、花畑の丘
+    const mix = (a, b, t) => { const q = i => parseInt(a.slice(i, i + 2), 16) + (parseInt(b.slice(i, i + 2), 16) - parseInt(a.slice(i, i + 2), 16)) * Math.max(0, Math.min(1, t)); return [q(1), q(3), q(5)]; };
+    const h1 = u => 0.44 + Math.sin(u * 4.2 + 0.6) * 0.045, h2 = u => 0.53 + Math.sin(u * 3.1 + 2.4) * 0.05, h3 = u => 0.62 - u * 0.05 + Math.sin(u * 5) * 0.015;
+    const at = (u, v) => { if (v < h1(u)) { const c = fbm(u * 4 + 3, v * 9 + 5, 999, 999, 3, 510); return c > 0.55 ? mix('#e9dfd0', '#fbf6ea', (c - 0.55) * 7) : mix('#6fa3c4', '#d8e3de', v / 0.46); } if (v < h2(u)) return mix('#7f9fb0', '#8fae9d', (v - h1(u)) * 9); if (v < h3(u)) return mix('#6f9560', '#9db36a', (v - h2(u)) * 9); return mix('#8fa850', '#4f7440', (v - 0.58) * 2.6); };
+    const dab = (px, py, len, wide, a, [r, g, b], j, s) => { const e = (rnd(s) - 0.5) * j; x.strokeStyle = `rgb(${r + e | 0},${g + e * 0.95 | 0},${b + e * 0.8 | 0})`; x.lineWidth = wide; x.beginPath(); x.moveTo(px - Math.cos(a) * len / 2, py - Math.sin(a) * len / 2); x.lineTo(px + Math.cos(a) * len / 2, py + Math.sin(a) * len / 2); x.stroke(); };
+    x.fillStyle = '#b9c9b8'; x.fillRect(0, 0, w, h); x.lineCap = 'round'; let s = 0;
+    for (const [n, len, wide] of [[1500, 0.1, 0.03], [4200, 0.05, 0.013], [5200, 0.028, 0.006]]) for (let i = 0; i < n; i++) { s++; const u = rnd(s), v = rnd(s + 0.5), a = v < 0.45 ? 0.15 + (rnd(s + 0.2) - 0.5) * 0.9 : v < 0.6 ? Math.cos(u * 4) * 0.25 : -1.2 + (rnd(s + 0.2) - 0.5) * 0.9; dab(u * w, v * h, len * w * (0.6 + rnd(s + 0.7) * 0.6), wide * w, a, at(u, v), 34, s + 0.9); }
+    for (const [tx, ty, r] of [[0.17, 0.44, 0.1], [0.27, 0.5, 0.065], [0.86, 0.47, 0.055]]) { dab(tx * w, (ty + r * 0.9) * h, r * 0.9 * h, 0.012 * w, 1.57, [92, 72, 56], 10, tx); for (let i = 0; i < 260; i++) { s++; const a = rnd(s) * 6.3, q = Math.sqrt(rnd(s + 0.3)) * r, dy = Math.sin(a) * q * 1.15; dab((tx + Math.cos(a) * q * 0.72) * w, (ty + dy) * h, 0.018 * w, 0.008 * w, rnd(s + 0.6) * 3, mix('#a3b766', '#3b5c3c', 0.5 + dy / r * 0.6), 30, s + 0.9); } }
+    for (let i = 0; i < 1500; i++) { s++; const d = Math.pow(rnd(s), 0.75), u = rnd(s + 0.4), v = 0.64 + d * 0.36; if (fbm(u * 5 + 40, v * 7, 999, 999, 2, 530) < 0.42) continue; dab(u * w, v * h, (0.004 + d * 0.011) * w, (0.004 + d * 0.009) * w, rnd(s + 0.6) * 3, [[214, 84, 62], [232, 128, 88], [244, 226, 196], [226, 172, 74], [196, 92, 110]][Math.floor(rnd(s + 0.8) * 5)], 36, s + 0.9); }
+  },
+});
+function easel(k) {
+  const leg = y => 0.2 - y * 0.1812, wood = k.c, brass = M('metal', '#b8934e');
+  for (const s of [-1, 1]) { k.rod([s * 0.4, 0, leg(0)], [s * 0.115, 1.39, leg(1.39)], 0.0165, wood); k.ball(0.0165, s * 0.115, 1.39, leg(1.39), wood); }
+  k.rod([0, 0, -0.29], [0, 1.31, -0.085], 0.0155, wood); k.rod([-0.335, 0.31, leg(0.31)], [0.335, 0.31, leg(0.31)], 0.011, wood); k.box(0.31, 0.045, 0.024, 0, 1.285, leg(1.3), wood, 0.007); k.rod([0, 1.29, leg(1.29) - 0.012], [0, 1.29, -0.088], 0.006, brass);
+  // 絵を受ける棚
+  k.box(0.76, 0.02, 0.1, 0, 0.63, 0.14, wood, 0.005); k.box(0.76, 0.032, 0.012, 0, 0.63, 0.188, wood, 0.004); for (const s of [-1, 1]) { k.disc(0.011, 0.006, s * 0.268, 0.608, leg(0.608) + 0.018, brass); k.box(0.03, 0.03, 0.05, s * 0.268, 0.603, leg(0.61) + 0.02, wood, 0.005); }
+  // 木枠に張った布。横まで布が回りこみ、うしろは木枠が見える
+  const g = k.sub(0, 0.6515, 0.104, -0.1793), W = 0.8, H = 0.6, pine = M('wood', '#d8b98a'), t = 0.045; g.box(W, H, 0.004, 0, 0, 0.018, k.c2, 0.0015); for (const s of [-1, 1]) { g.box(0.004, H, 0.02, s * (W / 2 - 0.002), 0, 0.009, k.c2, 0.0015); g.box(W, 0.004, 0.02, 0, s > 0 ? H - 0.004 : 0, 0.009, k.c2, 0.0015); g.box(t, H - 0.012, 0.014, s * (W / 2 - t / 2 - 0.005), 0.006, 0.008, pine, 0.002); g.box(W - 0.01 - t * 2, t, 0.014, 0, s > 0 ? H - t - 0.006 : 0.006, 0.008, pine, 0.002); } g.box(0.04, H - 0.1, 0.012, 0, 0.05, 0.008, pine, 0.002);
+  g.add(plainPlane(W - 0.006, H - 0.006), k.photo(W - 0.006, H - 0.006) || picturePaint('oil', 1024, 768, ART.oil, { roughness: 0.62 }), 0, H / 2, 0.0208);
+  // 棚の筆と、絵の具
+  const brush = (x, z, l, a, c, r) => { const b = k.sub(x, 0.65 + r, z, 0, a); b.rod([-l / 2, 0, 0], [l * 0.22, 0, 0], r, c); b.rod([l * 0.22, 0, 0], [l * 0.36, 0, 0], r * 1.15, M('metal', '#c9ccd0')); const h = b.ball(r * 1.35, l * 0.43, 0, 0, M('matte', '#8a5a38'), 3.6, 0.8, 1); return h; };
+  brush(-0.16, 0.166, 0.24, 0.05, M('gloss', '#8f2f2a'), 0.0036); brush(-0.12, 0.152, 0.2, -0.04, M('gloss', '#2f4c63'), 0.003);
+  for (const [x, a, c] of [[0.13, 0.12, '#c9553d'], [0.215, -0.2, '#d9a441']]) { const b = k.sub(x, 0.65, 0.16, 0, a); b.box(0.056, 0.013, 0.019, 0, 0, 0, M('matte', '#e9e6df'), 0.006); b.box(0.024, 0.0136, 0.0196, 0.004, -0.0003, 0, M('matte', c), 0.006); b.rod([0.027, 0.0065, 0], [0.038, 0.0065, 0], 0.0048, M('matte', '#26262a')); }
+}
+
 joinCatalog({
   dbooks: { fill: '下の本以外', group: 'small', name: '本とめがね', small: true, w: 0.26, d: 0.2, h: 0.16, m: 'fabric', rc: '#33485c', build: books },
   dmonstera: { group: 'small', name: 'モンステラ', w: 0.88, d: 0.82, h: 1.13, hit: true, m: 'matte', rc: '#e4ddcf', build: monstera },
   dpeperomia: { group: 'small', name: 'すいかペペロミア', small: true, w: 0.27, d: 0.27, h: 0.27, m: 'concrete', rc: '#b77f65', build: peperomia },
   dcactus: { group: 'small', name: 'サボテンの鉢', small: true, w: 0.22, d: 0.22, h: 0.31, m: 'matte', rc: '#dcd3c2', build: cacti },
+  dmug: { group: 'small', name: '陶器のマグ', small: true, w: 0.156, d: 0.09, h: 0.095, m: 'gloss', rc: '#e8e2d4', two: ['うわぐすり', '下の土', M('matte', '#a9764f'), FABRIC], build: mug2 },
   dlaptop: { photo: true, screen: true, group: 'tech', name: '薄型ノートPC', small: true, w: 0.34, d: 0.3, h: 0.22, m: 'matte', rc: '#c3c6c9', build: laptop2 },
 }, 'modern');
 joinCatalog({
   dkotatsu: { group: 'desk', name: 'ふかふかのこたつ', w: 1.5, d: 1.5, h: 0.4, top: 0.4, m: 'wagara', rc: '#7d2a32', two: ['ふとん', '天板', M('wood', '#8a5a3c'), WOOD], three: ['敷きもの', M('carpet', '#d3c6ad'), FABRIC], build: kotatsu2 },
 }, 'japan');
+joinCatalog({
+  dbear: { group: 'small', name: 'テディベア', small: true, w: 0.33, d: 0.3, h: 0.4, m: 'boucle', rc: '#b5834f', two: ['毛', 'リボン', M('velvet', '#7d2a32'), FABRIC], build: teddy },
+  // 前は「木の脚つきテレビ」だった物。置いた部屋がそのまま開けるように、番号は変えない
+  ceasel: { photo: true, group: 'small', name: 'イーゼルの絵', w: 0.86, d: 0.6, h: 1.4, m: 'wood', rc: '#c99a68', two: ['イーゼル', '布', M('fabric', '#ece6d8'), FABRIC], build: easel },
+}, 'country');

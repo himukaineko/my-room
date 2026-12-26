@@ -122,7 +122,7 @@ function buildCat(k, pose, coat, collar) {
     g.tube(ring, 0.0042, REAL ? M('leather', collar) : collar, true); const low = ring.reduce((m, p) => (vdot(p, ax[2]) - p[1] * 0.6 > vdot(m, ax[2]) - m[1] * 0.6 ? p : m)); g.ball(0.0085, low[0] + ax[2][0] * 0.006, low[1] - 0.008, low[2] + ax[2][2] * 0.006, REAL ? M('metal', '#d9b25a') : '#f2c033');
   }
 }
-CATALOG.cat = { group: 'small', name: '猫', small: true, first: true, comfy: true, cat: true, w: 0.27, d: 0.32, h: 0.44, m: 'matte', rc: '#a08a6c', pal: ['#a08a6c'], build: k => buildCat(k, k.pose || 'sit', k.coat || 'kiji', k.collar) };
+CATALOG.cat = { group: 'small', name: '猫', small: true, comfy: true, cat: true, w: 0.27, d: 0.32, h: 0.44, m: 'matte', rc: '#a08a6c', pal: ['#a08a6c'], build: k => buildCat(k, k.pose || 'sit', k.coat || 'kiji', k.collar) };
 const CAT_FORMS = Object.fromEntries(Object.entries(POSES).map(([p, [, w, d, h]]) => [p, { ...CATALOG.cat, w, d, h }]));
 
 // ---------- ソファや椅子の上に物を置ける範囲 ----------
@@ -160,4 +160,4 @@ const TOWERS = {
   catsteps: { ...TOWER_PARTS, group: 'small', name: 'キャットステップ', wall: true, w: 1.625, h: 0.95, d: 0.32, y: 1.375, steps: [-1, 0, 1].map(i => [0.5, 0.3, i * 0.5625, 0.165, i * 0.36 + 0.057]), build: k => { for (const i of [-1, 0, 1]) catShelf(k, 0.5, i * 0.5625, i * 0.36); } },
   catstep: { ...TOWER_PARTS, group: 'small', name: 'キャットステップ・1段', wall: true, w: 0.5, h: 0.2, d: 0.32, y: 1.5, steps: [[0.5, 0.3, 0, 0.165, 0.057]], build: k => catShelf(k, 0.5, 0, 0) },
 };
-for (const [t, d] of Object.entries(TOWERS)) { d.first = true; d.pal = [d.rc, ...WOOD]; CATALOG[t] = d; }
+for (const [t, d] of Object.entries(TOWERS)) { d.pal = [d.rc, ...WOOD]; CATALOG[t] = d; }
