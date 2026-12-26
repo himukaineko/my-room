@@ -97,6 +97,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #snapbar .set{background:var(--tint)}#snapbar .set button:hover:not([aria-pressed=true]){background:rgb(0 0 0/.06)}
 #snapbar label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px}
 #snapbar input[type=range]{width:150px;accent-color:var(--ink)}#snapbar input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+#snapback>span{font-weight:700;font-size:15px;margin-right:6px}#snapback[hidden]{display:none}#snapback .any b{font-weight:700;font-size:14px}#snapback>span{flex:none;white-space:nowrap}#snapcolors button{flex:none;padding:0}@media(max-width:640px){#snapback{flex-wrap:nowrap;gap:3px}#snapcolors{flex:none;flex-wrap:nowrap;gap:3px}#snapcolors button{--s:min(32px,(100vw - 150px)/7);width:calc(var(--s));height:calc(var(--s));min-height:0}#snapback .any{margin-left:3px;flex:none}#snapback .any input{width:34px}#snapback .any b{display:none}}
 #snapgo{background:var(--accent);color:var(--on-accent);min-width:150px;padding:0 24px;border-radius:22px}
 #ring{position:absolute;width:56px;height:56px;translate:-50% -50%;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0/.4);pointer-events:none;z-index:2;opacity:0;animation:ring 1.1s ease-out}
 @keyframes ring{0%{opacity:0;scale:1.5}20%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0}}
@@ -110,7 +111,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #soundopen.on{background:var(--accent);color:var(--on-accent);margin:4px 0;min-height:36px}
 #shot{border:0;border-radius:24px;padding:16px;background:var(--paper);color:var(--ink);max-width:calc(100vw - 24px);text-align:center}#shot::backdrop{background:rgb(20 12 16/.6)}
 #shotpic{display:block;max-width:min(860px,calc(100vw - 56px));max-height:calc(100dvh - 170px);border-radius:12px;margin:auto}
-#shotnote{margin:8px 0 0;min-height:1.5em;font-size:14px;color:var(--soft)}#shot .row{display:flex;justify-content:center;gap:8px;margin-top:4px}#shot button{padding:0 22px;background:var(--tint)}#shotsave{background:var(--accent)!important;color:var(--on-accent)}
+#shotnote{margin:8px 0 0;min-height:1.5em;font-size:14px;color:var(--soft)}#shot .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}#shot button,#shotx{padding:0 22px;background:var(--tint)}#shotx,#shotshare{background:#0f0f10!important;color:#fff}#shotx{display:inline-flex;align-items:center;min-height:44px;border-radius:12px;font-weight:700;text-decoration:none}#shotx[hidden]{display:none}@media(max-width:640px){#shot button,#shotx{padding:0 12px}}#shotsave{background:var(--accent)!important;color:var(--on-accent)}
 #shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
 #tabrow{display:flex;align-items:center}#stow,#unstow{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:700}#stow{flex:none;align-self:flex-start;margin:8px 16px 0 4px;min-height:40px;padding:0 14px 0 8px;border-radius:20px;background:var(--tint);font-size:14px}#unstow{display:none;width:100%;min-height:48px;padding:0 16px env(safe-area-inset-bottom);font-size:15px;border-radius:24px 24px 0 0}
 #stow svg,#unstow svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}#stow:hover,#unstow:hover{background:var(--accent);color:var(--on-accent)}
@@ -238,6 +239,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   <div class="set" id="snaplens" role="group" aria-label="撮り方"><button data-lens="out">ミニチュア</button><button data-lens="in">部屋の中</button></div>
   <label>目線<input type="range" id="snapeye" step="0.01"></label>
   <label>ぼかし<input type="range" id="snapblur" min="0" max="1" step="0.02"></label>
+  <div class="colors" id="snapback" role="group" aria-label="背景の色"><span>背景</span><div id="snapcolors"></div><label class="any"><input type="color" id="snapany" aria-label="背景を好きな色にする"><b>好きな色</b></label></div>
   <label class="check"><input type="checkbox" id="snapname">名前を入れる</label>
   <button id="snapgo">撮る</button>
 </div>
@@ -250,7 +252,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M4 16h24M12 8l4-4 4 4M12 24l4 4 4-4M8 12l-4 4 4 4M24 12l4 4-4 4"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>動かす</dt><dd>家具をつかんでドラッグします</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="11" r="7"/><circle cx="10.5" cy="20.5" r="7"/><circle cx="21.5" cy="20.5" r="7"/></svg>変える</dt><dd>家具を押すと、色や素材、向きを選べます。壁や床は棚の「部屋」から</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 16a11 11 0 1 1-3.5-8M24 2.5V8h-5.5"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>眺める</dt><dd>「なぞって回す」を横になぞると回り、縦になぞると見下ろしたり見上げたり。ホイールか指2本でアップに</dd></div>
-        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 9l2-4h6l2 4"/><rect class="f" x="4" y="9" width="24" height="17" rx="4"/><circle class="p" cx="16" cy="17.5" r="5"/></svg>残す</dt><dd>「写真」で撮って保存。部屋は「レイアウト」に取っておけます</dd></div>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 9l2-4h6l2 4"/><rect class="f" x="4" y="9" width="24" height="17" rx="4"/><circle class="p" cx="16" cy="17.5" r="5"/></svg>残す</dt><dd>「写真」で撮って、保存やXへの共有。部屋は「レイアウト」に取っておけます</dd></div>
       </dl>
       <p class="small" id="aboutsave">部屋と、入れた画像は、このブラウザの中にだけ自動で保存されます。ブラウザのデータを消すと、部屋も消えます。</p>
   </section>
@@ -266,13 +268,13 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
       <h3>2026年12月26日</h3>
       <ul>
+        <li><i>新しい</i>写真の背景の色を選べます。撮った写真は、Xに共有できます</li>
         <li><i>新しい</i>カメラを床の近くまで下げて、天井を見上げられます</li>
         <li><i>新しい</i>猫のポーズに「つめとぎ」が入りました</li>
         <li><i>新しい</i>ぬいぐるみに、うさぎ・恐竜・ペンギン・ぞうが入りました</li>
-        <li><i>新しい</i>ブランケットやスリッパなど、暮らしの小物が6つ増えました</li>
+        <li><i>新しい</i>部屋を仕切る衝立と棚、ブランケットなどの小物が増えました</li>
         <li><i>新しい</i>下のアイテム欄を隠して、部屋を大きく見られます</li>
         <li><i class="fix">直した</i>スマホで色や素材を変えるとき、部屋が隠れなくなりました</li>
-        <li><i class="fix">直した</i>写真のぼかしがなめらかになりました</li>
       </ul>
   </section>
   <section role="tabpanel" id="p-maker" aria-labelledby="t-maker">
@@ -283,7 +285,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 <dialog id="shot" aria-label="撮った写真">
   <img id="shotpic" alt="撮った部屋の写真">
   <p id="shotnote" role="status"></p>
-  <div class="row"><button id="shotsave">保存する</button><button id="shotshare">共有</button><button id="shotclose">とじる</button></div>
+  <div class="row"><button id="shotsave">保存する</button><button id="shotshare">Xなどに共有</button><a id="shotx" target="_blank" rel="noopener">Xに共有</a><button id="shotclose">とじる</button></div>
 </dialog>
 <div id="shelf">
   <button id="unstow" aria-expanded="false" aria-controls="shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>アイテムを出す</button>
@@ -327,6 +329,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 <script src="cloth.js"></script>
 <script src="life.js"></script>
 <script src="plush.js"></script>
+<script src="divide.js"></script>
 <script src="cat.js"></script>
 <script src="season.js"></script>
 <script src="pendant.js"></script>

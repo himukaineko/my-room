@@ -296,8 +296,8 @@ const wallLen = n => n === 'n' || n === 's' ? S.w : S.d;
 const wallShown = n => ({ n: camera.position.z > -S.d / 2, s: camera.position.z < S.d / 2, w: camera.position.x > -S.w / 2, e: camera.position.x < S.w / 2 })[n];
 
 function setTime() {
-  const t = timeNow(), root = document.documentElement.style;
-  root.setProperty('--sky', t.bg); root.setProperty('--on-sky', t.fg);
+  const t = timeNow();
+  paintSky(); if (shot.on) drawBacks();
   sun.color.set(t.sun); sun.intensity = t.sunI; sunAt.set(...t.pos); deckTone(S.time); drawHaze(S.view, S.time);
   hemi.color.set(t.sky); hemi.groundColor.set(t.gnd || t.sky); if (REAL) hemi.groundColor.multiplyScalar(0.55); hemi.intensity = t.hemi || 0;
   skyLight.visible = lampLight.visible = realGround.visible = REAL; ground.visible = !REAL; setLens();
@@ -503,8 +503,8 @@ function findSpot(it) {
     for (const o of S.items.filter(o => [...TABLES, ...LOW].includes(o.t))) { it.x = o.x; it.z = o.z; keepIn(it); if (fits(it)) return true; }
   }
   if (def.small && !def.low) { // low: 床から探す
-    const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck, liking = o => def.cozy ? soft(o) * 2 + (def.t0 === defOf(o).group) : def.cat ? !!defOf(o).steps * 4 + soft(o) * 2 + (defOf(o).group === 'rest') : def.tint ? defOf(o).group === 'store' : 0; // 猫はキャットタワー、ソファ、ベッドの順に、テレビは棚の上から探す
-    for (const p of S.items.filter(o => (def.cat && defOf(o).steps ? !o.wall || wallShown(o.wall) : defOf(o).top < 1) && (def.cat || def.cozy === soft(o) || !def.cozy && !soft(o))).sort((a, b) => liking(b) - liking(a)))
+    const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck, liking = o => def.cozy ? soft(o) * 2 + (def.t0 === defOf(o).group) : def.cat ? (!!defOf(o).steps && !defOf(o).split) * 4 + soft(o) * 2 + (defOf(o).group === 'rest') : def.tint ? defOf(o).group === 'store' : 0; // 猫はキャットタワー、ソファ、ベッドの順に、テレビは棚の上から探す
+    for (const p of S.items.filter(o => (def.cat && defOf(o).steps && !defOf(o).split ? !o.wall || wallShown(o.wall) : defOf(o).top < 1) && (def.cat || def.cozy === soft(o) || !def.cozy && !soft(o))).sort((a, b) => liking(b) - liking(a)))
       for (const s of seatsOf(p).sort((a, b) => (defOf(p).steps?.[b][4] || 0) - (defOf(p).steps?.[a][4] || 0))) {
         const r = it.r; if (p.wall) it.r = frameOf(p).r; // 壁の段では、部屋のほうを向く
         if (canHold(p, it, s)) { seat(it, p.id, s); const list = spots(deckOf(p, s), 0.0625), foot = def.over && defOf(p).pillow && TURN[p.r](0, 0.28); if (foot) list.sort((a, b) => Math.hypot(a[0] - p.x - foot[0], a[1] - p.z - foot[1]) - Math.hypot(b[0] - p.x - foot[0], b[1] - p.z - foot[1])); // ベッドなら足もとにかける
@@ -512,7 +512,7 @@ function findSpot(it) {
       }
     delete it.p; delete it.s; if (def.over) return false; // かける布は、家具がなければ置けない
   } else if (def.small) { delete it.p; delete it.s; }
-  if (def.group === 'store' || HUG.includes(it.t)) { // 大きな家具は、見えている壁ぎわから探す
+  if (def.group === 'store' && !def.split || HUG.includes(it.t)) { // 大きな家具は、見えている壁ぎわから探す
     const r0 = it.r;
     for (const [n, turn] of [['n', 0], ['w', 1], ['e', 3], ['s', 2]]) {
       if (!wallShown(n)) continue; it.r = turn;
@@ -541,7 +541,7 @@ function buttons() { $('undo').disabled = cursor <= 0; $('redo').disabled = curs
 
 function addItem(t) {
   const def = CATALOG[t], it = { id: S.next, t, c: firstColor(def, REAL) };
-  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.plush) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; }
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; }
   if (!it.p && !findSpot(it)) return toast(def.wall ? 'かべに空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
   S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit();
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
@@ -594,7 +594,7 @@ function showCard() {
   $('hangwrap').hidden = !def.ceil || !!def.flush; if (!$('hangwrap').hidden) Object.assign($('hang'), { min: -longest(def), max: -0.1, value: -lenOf(it) });
   $('openwrap').hidden = !def.slide; $('open').value = openOf(it); $('outside').hidden = !seeOut(it); drawPhotoCard(it);
   const texOn = drawTex('item'); $('kinds').hidden = texOn || !!def.dyed || part === 2 || part === 3 || !!def.cat; $('colors').hidden = texOn || part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
-  $('forms').hidden = !def.forms; if (def.forms) $('forms').setAttribute('aria-label', def.plush ? '種類' : '置き方'); if (def.forms) $('forms').innerHTML = Object.entries(def.forms).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
+  $('forms').hidden = !def.forms; if (def.forms) $('forms').setAttribute('aria-label', def.forms.heap ? '置き方' : '種類'); if (def.forms) $('forms').innerHTML = Object.entries(def.forms).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
   const now = part === 2 || part === 3 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : part === 4 ? def.three[2] : def.pal;
   const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真', def.three?.[0]];
   $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 4, 2].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
@@ -679,7 +679,35 @@ if (window.claude?.use) $('aboutsave').textContent = '部屋と、入れた画�
 // ---------- 写真モード ----------
 // 写真の形に合わせて画面を切りとり、撮るときは大きな絵を何枚も重ねて仕上げる
 const SHAPES = { square: ['正方形', 1600, 1600], tall: ['たて', 1440, 1800], wide: ['よこ', 1920, 1080] };
-const shot = { on: false, shape: 'square', inside: false, eye: 1.3, blur: 0, name: true, focus: null, core: new THREE.Box3(), far: 1, radius: 0, busy: null };
+const shot = { on: false, shape: 'square', inside: false, eye: 1.3, blur: 0, name: true, focus: null, core: new THREE.Box3(), far: 1, radius: 0, busy: null, tint: '' }; // tint = ミニチュアの背景に選んだ色。空なら時間帯の色
+// ---------- 写真の背景の色 ----------
+// 見た目の明るさがそろうように、[明るさ, あざやかさ, 色あい] で考える(OKLCH)
+const toLch = hex => {
+  const [r, g, b] = [1, 3, 5].map(i => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v > 0.04045 ? ((v + 0.055) / 1.055) ** 2.4 : v / 12.92; });
+  const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0815 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+  const A = 1.978 * l - 2.4286 * m + 0.4506 * s, B = 0.0259 * l + 0.7828 * m - 0.8087 * s; return [0.2105 * l + 0.7936 * m - 0.0041 * s, Math.hypot(A, B), Math.atan2(B, A)];
+};
+const fromLch = (L, C, h) => { // 画面に出せない色は、出せるまであざやかさを下げる
+  const A = C * Math.cos(h), B = C * Math.sin(h), l = (L + 0.3963 * A + 0.2158 * B) ** 3, m = (L - 0.1056 * A - 0.0639 * B) ** 3, s = (L - 0.0895 * A - 1.2915 * B) ** 3;
+  const v = [4.0767 * l - 3.3077 * m + 0.231 * s, -1.2684 * l + 2.6098 * m - 0.3413 * s, -0.0042 * l - 0.7034 * m + 1.7076 * s]; if (C > 0.002 && v.some(q => q < -0.002 || q > 1.002)) return fromLch(L, C * 0.92, h);
+  return '#' + v.map(q => { q = clamp(q, 0, 1); return Math.round((q > 0.0031308 ? 1.055 * q ** (1 / 2.4) - 0.055 : 12.92 * q) * 255).toString(16).padStart(2, '0'); }).join('');
+};
+// 部屋の壁、床、いちばん目立つ家具の色から、似合いそうな背景を作る
+function goodBacks() {
+  const wall = toLch(S.wallc), floor = toLch(S.floorc || '#b98a5c'), bins = new Map(), apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  for (const it of S.items) { const def = defOf(it); if (def.cat) continue; for (const p of [0, def.two && 1, def.three && 4]) { if (!Number.isInteger(p)) continue; const { c, m } = partOf(def, it, p); if (imgOf(m)) continue;
+    const q = toLch(c); if (q[1] < 0.045) continue; const much = q[1] * Math.sqrt(def.w * Math.max(def.d, def.h)) * (p ? 0.5 : 1) * (m === 'wood' || def.pal === WOOD || apart(q[2], floor[2]) < 0.35 && q[1] < 0.11 ? 0.15 : 1), k = Math.round(q[2] / 0.45), b = bins.get(k) || { much: 0, top: 0 }; b.much += much; if (much > b.top) { b.top = much; b.h = q[2]; } bins.set(k, b); } }
+  const star = [...bins.values()].sort((a, b) => b.much - a.much)[0], plain = wall[1] < 0.03, hw = plain ? floor[2] : wall[2], ha = star ? star.h : plain ? 4.2 : wall[2] + Math.PI, soft = REAL ? 0.5 : 1;
+  const list = [['壁になじむ淡い色', 0.93, plain ? 0.014 : Math.min(wall[1], 0.05), hw], ['床に合わせた色', 0.86, 0.06 * soft, floor[2]], ['家具に合わせた色', 0.8, 0.105 * soft, ha], ['家具を引き立てる反対の色', 0.83, 0.085 * soft, ha + Math.PI], ['壁に合わせた濃い色', 0.45, plain ? 0.012 : clamp(wall[1] * 1.3, 0.04, 0.08) * (REAL ? 0.75 : 1), hw], ['家具に合わせた深い色', 0.29, REAL ? 0.03 : 0.05, ha]];
+  const out = []; for (const [n, L, C, h] of list) { const c = fromLch(L, C, h); if (![timeNow().bg, ...out.map(o => o[1])].some(o => { const a = toLch(o), b = toLch(c); return Math.hypot((a[0] - b[0]) * 1.2, a[1] * Math.cos(a[2]) - b[1] * Math.cos(b[2]), a[1] * Math.sin(a[2]) - b[1] * Math.sin(b[2])) < 0.03; })) out.push([n, c]); }
+  return out;
+}
+const backNow = () => shot.on && !shot.inside && shot.tint || timeNow().bg;
+function paintSky() { const root = document.documentElement.style, t = timeNow(), c = backNow(); root.setProperty('--sky', c); root.setProperty('--on-sky', c === t.bg ? t.fg : toLch(c)[0] > 0.62 ? '#262422' : '#f6f2ea'); }
+function drawBacks() {
+  const list = [['もとの色', ''], ...goodBacks()]; $('snapback').hidden = shot.inside; $('snapany').value = backNow();
+  $('snapcolors').innerHTML = list.map(([n, c]) => `<button style="--c:${c || timeNow().bg}" data-back="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === shot.tint}"></button>`).join('');
+}
 const plainFov = () => REAL ? 15 : 26, setLens = () => { const inside = shot.on && shot.inside; camera.fov = inside ? shot.shape === 'wide' ? 48 : 62 : plainFov(); camera.near = inside ? 0.05 : 0.5; camera.updateProjectionMatrix(); };
 // 部屋の中から撮るときと、見上げたときだけ見える天井。光はさえぎらない
 const CEILING = { morning: ['#cbc4ba', '#fff4e6'], noon: ['#d2cec7', '#fffaf2'], evening: ['#a98d7a', '#ffdcc0'], night: ['#332f2d', '#5a5680'] };
@@ -710,14 +738,14 @@ function focusNow() {
 }
 function drawSnap() {
   for (const b of $('snapshape').children) b.setAttribute('aria-pressed', b.dataset.shape === shot.shape); for (const b of $('snaplens').children) b.setAttribute('aria-pressed', (b.dataset.lens === 'in') === shot.inside);
-  Object.assign($('snapeye'), shot.inside ? { min: 0.15, max: 2.3 } : { min: 0, max: 1.45 }); $('snapeye').value = shot.inside ? shot.eye : goal.el; $('snapblur').value = shot.blur; $('snapname').checked = shot.name;
+  Object.assign($('snapeye'), shot.inside ? { min: 0.15, max: 2.3 } : { min: 0, max: 1.45 }); $('snapeye').value = shot.inside ? shot.eye : goal.el; $('snapblur').value = shot.blur; $('snapname').checked = shot.name; paintSky(); drawBacks();
 }
 function useLens(inside) {
   shot.inside = inside; document.body.classList.toggle('inside', inside); shot.focus = null; shot.radius = 0; Object.assign(goal, inside ? { x: 0, y: 1, z: 0, zoom: 0.62 } : { ...shot.back, el: Math.max(shot.back.el, 0) }); Object.assign(cam, goal); setLens(); keepView(); drawSnap();
 }
 function openSnap() { setViewing(true); shot.on = true; shot.back = { ...goal }; wake(); document.body.classList.add('shooting'); $('snapbar').hidden = false; $('snapopen').hidden = true; useLens(false); layout(); }
 function closeSnap() {
-  const back = shot.back; shot.on = shot.inside = false; shot.focus = null; shot.radius = 0; Object.assign(goal, back); Object.assign(cam, back); document.body.classList.remove('shooting', 'inside'); $('snapbar').hidden = true; $('snapopen').hidden = false; $('toast').hidden = true; setLens(); keepView();
+  const back = shot.back; shot.on = shot.inside = false; shot.focus = null; shot.radius = 0; Object.assign(goal, back); Object.assign(cam, back); document.body.classList.remove('shooting', 'inside'); $('snapbar').hidden = true; $('snapopen').hidden = false; $('toast').hidden = true; paintSky(); setLens(); keepView();
 }
 function focusAt(e) { // タップした所にピントを合わせる
   const p = pointAt(e); if (!p) return; shot.focus = p; if (!shot.blur) { shot.blur = 0.5; drawSnap(); }
@@ -730,10 +758,11 @@ function develop() { // 1コマに数枚ずつ重ねて、画面を止めない
   const d = shot.busy; if (!d.ready) { d.ready = true; Object.assign(cam, goal); setCanvas(d.w, d.h, 1); if (REAL && holesNow !== holeList()) buildRoom(); drawNow(); dirty = false; }
   for (let i = 0; i < Math.ceil(d.total / 80) && layers < d.total; i++) if (REAL) drawReal(false); else drawToy();
   $('snapgo').textContent = `現像中… ${Math.round(layers / d.total * 100)}%`; if (layers < d.total) return;
-  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = d.w; c.height = d.h; x.fillStyle = timeNow().bg; x.fillRect(0, 0, d.w, d.h); x.drawImage(canvas, 0, 0, d.w, d.h);
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = d.w; c.height = d.h; x.fillStyle = backNow(); x.fillRect(0, 0, d.w, d.h); x.drawImage(canvas, 0, 0, d.w, d.h);
   shot.busy = null; document.body.classList.remove('busy'); $('snapgo').textContent = '撮る'; layout(); showShot(c);
 }
-let shotFile = null, saver = null;
+let shotFile = null, shotPng = null, saver = null, posted = false; // posted = 写真をコピーしたのに、Xの画面だけ開けなかった
+const POST = { text: '#あの子の部屋', url: 'https://himukaineko.github.io/my-room/' }; $('shotx').href = 'https://x.com/intent/post?' + Object.entries(POST).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 async function showShot(c) {
   if (shot.name) { // 右下に小さく名前を入れる。後ろが明るければ濃い字、暗ければ白い字
     const x = c.getContext('2d'), s = Math.round(Math.min(c.width, c.height) * 0.027), font = `900 ${s}px ${getComputedStyle(document.querySelector('h1')).fontFamily}`, name = 'あの子の部屋'; try { await document.fonts.load(font, name); } catch {}
@@ -743,14 +772,24 @@ async function showShot(c) {
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95)); if (!blob) return toast('写真を作れませんでした。もう一度撮ってみてください');
   const n = new Date(), z = v => String(v).padStart(2, '0'); shotFile = new File([blob], `あの子の部屋-${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}-${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}.jpg`, { type: 'image/jpeg' });
   $('shotpic').src = c.toDataURL('image/jpeg', 0.95); $('shotpic').style.aspectRatio = c.width / c.height; const inClaude = !!window.claude?.use; $('shotsave').hidden = inClaude && !saver;
-  let can = false; try { can = !inClaude && matchMedia('(pointer:coarse)').matches && !!navigator.canShare?.({ files: [shotFile] }); } catch {} $('shotshare').hidden = !can; $('shotnote').textContent = $('shotsave').hidden ? '写真を長押しか右クリックすると、保存できます' : ''; $('shot').showModal();
+  let can = false; try { can = !inClaude && matchMedia('(pointer:coarse)').matches && !!navigator.canShare?.({ files: [shotFile] }); } catch {} $('shotshare').hidden = !can; $('shotx').hidden = can; posted = false; if (!can && !inClaude) shotPng = new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(), 'image/png')), shotPng.catch(() => {}); $('shotnote').textContent = $('shotsave').hidden ? '写真を長押しか右クリックすると、保存できます' : ''; $('shot').showModal();
 }
 if (window.claude?.use) claude.use('downloads').then(d => { saver = d; }).catch(() => {});
 $('shotsave').onclick = async () => {
   if (saver) { try { await saver.save({ filename: shotFile.name, data: shotFile }); $('shotnote').textContent = '保存しました'; } catch { $('shotnote').textContent = '保存していません。写真を長押しか右クリックしても、保存できます'; } return; }
-  const a = document.createElement('a'), url = URL.createObjectURL(shotFile); a.href = url; a.download = shotFile.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); $('shotnote').textContent = 'ダウンロードに保存しました';
+  download(); $('shotnote').textContent = 'ダウンロードに保存しました';
 };
-$('shotshare').onclick = async () => { try { await navigator.share({ files: [shotFile] }); } catch (e) { if (e.name !== 'AbortError') $('shotnote').textContent = '共有できませんでした。「保存する」を使ってください'; } };
+function download() { const a = document.createElement('a'), url = URL.createObjectURL(shotFile); a.href = url; a.download = shotFile.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+$('shotshare').onclick = async () => { try { await navigator.share({ files: [shotFile], text: POST.text + '\n' + POST.url }); } catch (e) { if (e.name !== 'AbortError') $('shotnote').textContent = '共有できませんでした。「保存する」を使ってください'; } };
+// リンクだけでは写真を渡せないので、写真をコピーしてからXを開き、貼り付けてもらう。コピーできなければ保存する
+$('shotx').onclick = async e => {
+  const note = t => { $('shotnote').textContent = t; };
+  if (window.claude?.use) return note('写真を保存してから、Xの画面で付けてください');
+  if (posted) { posted = false; return; } e.preventDefault(); let copied = false;
+  try { await Promise.race([navigator.clipboard.write([new ClipboardItem({ 'image/png': shotPng })]), new Promise((_, no) => setTimeout(no, 2500))]); copied = true; } catch { download(); }
+  const w = window.open($('shotx').href, '_blank'), key = matchMedia('(pointer:coarse)').matches ? '' : /Mac/.test(navigator.platform) ? '（⌘V）' : '（Ctrl+V）'; if (w) w.opener = null; posted = !w;
+  note((copied ? '写真をコピーしました。' : '写真をダウンロードに保存しました。') + (!w ? 'もう一度「Xに共有」を押すと、Xが開きます' : copied ? `Xの入力欄に貼り付けてください${key}` : 'Xの画面で付けてください'));
+};
 $('shotclose').onclick = () => $('shot').close(); $('shot').onclick = e => { if (e.target === $('shot')) $('shot').close(); };
 $('snapopen').onclick = openSnap; $('snapgo').onclick = takeShot;
 $('snapshape').innerHTML = Object.entries(SHAPES).map(([k, [n]]) => `<button data-shape="${k}">${n}</button>`).join('');
@@ -758,6 +797,8 @@ $('snapshape').onclick = e => { const b = e.target.closest('button'); if (b) { s
 $('snaplens').onclick = e => { const b = e.target.closest('button'); if (b && (b.dataset.lens === 'in') !== shot.inside) useLens(b.dataset.lens === 'in'); };
 $('snapeye').oninput = () => { const v = +$('snapeye').value; if (shot.inside) shot.eye = v; else goal.el = cam.el = v; redraw(); };
 $('snapblur').oninput = () => { const first = !shot.blur && !shot.focus; shot.blur = +$('snapblur').value; if (!shot.blur) shot.focus = null; else if (first) toast('写真の中をタップすると、そこにピントが合います'); redraw(); };
+$('snapcolors').onclick = e => { const b = e.target.closest('button'); if (b) { shot.tint = b.dataset.back; paintSky(); drawBacks(); $('snapcolors').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); } };
+$('snapany').oninput = e => { shot.tint = e.target.value; paintSky(); for (const b of $('snapcolors').children) b.setAttribute('aria-pressed', false); };
 $('snapname').onchange = () => { shot.name = $('snapname').checked; };
 
 // ---------- マウス・タッチ ----------
@@ -948,7 +989,7 @@ function openTab(id) {
   $('goods').hidden = id === 'room' || id === 'plans'; $('tastes').hidden = $('goods').hidden || id === 'season'; $('goods').classList.toggle('tall', id === 'season'); $('roomset').hidden = id !== 'room'; $('plans').hidden = $('plankinds').hidden = id !== 'plans';
   if (id === 'plans') return drawPlans();
   if (id === 'room') return drawRoomTab();
-const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps || (d.taste || 'basic') === taste)).sort(byKind);
+const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps && !d.split || (d.taste || 'basic') === taste)).sort(byKind);
   $('goods').innerHTML = list.map(([t, d]) => `<button data-add="${t}"><img ${thumbs[look + t] ? `src="${thumbs[look + t]}"` : `data-thumb="${t}"`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span></button>`).join('');
   document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
   $('goods').scrollLeft = 0;
