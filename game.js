@@ -189,12 +189,14 @@ const plainMat = quadMat('void main(){vec4 c=texture2D(a,p);if(c.a<.001){gl_Frag
 const tameMat = quadMat('void main(){gl_FragColor=mix(texture2D(a,p),min(texture2D(b,p),vec4(2.5)),k);}'); // ぼかすとき、強く光る点がつぶつぶに残らないようにする
 // ぼかすときに重ねる1枚。重ねる枚数には限りがあるので、そのままだと絵と絵のすきまがつぶつぶに見える。奥行きを見て、すきまの分だけ1枚ずつやわらかくしておく
 if (renderer.capabilities.isWebGL2) oneRT.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
-const fillMat = quadMat(`uniform sampler2D d;uniform vec2 px;uniform float near,far,focus,size,turn;
-float ring(vec2 q){float z=near*far/(far-(far-near)*texture2D(d,q).x);return min(size*abs(1./z-1./focus),40.);}
-void main(){float r=ring(p);vec4 s=min(texture2D(b,p),vec4(2.5));float n=1.;
-if(r>.4)for(int i=0;i<16;i++){float l=sqrt((float(i)+.5)/16.)*r,a=float(i)*2.399963+turn;vec2 q=p+vec2(cos(a),sin(a))*l*px;float w=smoothstep(l-1.,l,ring(q));s+=min(texture2D(b,q),vec4(2.5))*w;n+=w;}
-gl_FragColor=mix(texture2D(a,p),s/n,k);}`);
-Object.assign(fillMat.uniforms, { d: { value: oneRT.depthTexture }, px: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 1 }, focus: { value: 1 }, size: { value: 0 }, turn: { value: 0 } });
+// 部屋の中では、ピントを合わせた物と後ろの壁が近く、レンズの計算だけではほとんどぼけない。back の分だけ、その物(mid と half の箱)から離れた所を多めにぼかす
+const fillMat = quadMat(`uniform sampler2D d;uniform vec2 px;uniform float near,far,focus,size,turn,back,front,most;uniform mat4 inv;uniform vec3 mid,half3;
+float ring(vec2 q,out float z){float t=texture2D(d,q).x,e=0.;z=near*far/(far-(far-near)*t);if(back>0.){vec4 w=inv*vec4(vec3(q,t)*2.-1.,1.);e=back*(1.-exp(-max(0.,length(max(abs(w.xyz/w.w-mid)-half3,0.))-.05)/.4));}return min(length(vec2(size*(1./z-1./focus),e)),most);}
+void main(){float z,y,c=ring(p,z),r=max(c,front);vec4 m=min(texture2D(b,p),vec4(2.5)),s=vec4(0.);float n=0.;
+if(r>.4){for(int i=0;i<20;i++){float l=sqrt((float(i)+fract(turn*.618))/20.)*r,a=float(i)*2.399963+turn;vec2 q=p+vec2(cos(a),sin(a))*l*px;float o=ring(q,y);if(y>z)o=min(o,c);float w=smoothstep(l-1.,l,o)*min(r*r/max(o*o,.25),12.);s+=min(texture2D(b,q),vec4(2.5))*w;n+=w;}
+float h=max(.05,max(0.,20.-n)*(1.-smoothstep(.2,.7,c/r)));m=(s+m*h)/(n+h);}
+gl_FragColor=mix(texture2D(a,p),m,k);}`);
+Object.assign(fillMat.uniforms, { d: { value: oneRT.depthTexture }, px: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 1 }, focus: { value: 1 }, size: { value: 0 }, turn: { value: 0 }, back: { value: 0 }, front: { value: 0 }, most: { value: 40 }, inv: { value: new THREE.Matrix4() }, mid: { value: new THREE.Vector3() }, half3: { value: new THREE.Vector3() } });
 const mixMat = quadMat('void main(){gl_FragColor=mix(texture2D(a,p),texture2D(b,p),k);}');
 const showMat = quadMat(`vec3 film(vec3 x){x*=1.02;vec3 y=x*(1.+x/7.)/(1.+x*.62);return mix(vec3(dot(y,vec3(.2126,.7152,.0722))),y,.96);}
 void main(){vec4 c=mix(texture2D(a,p),texture2D(b,p),k);if(c.a<.001){gl_FragColor=vec4(0.);return;}vec3 x=clamp(film(max(c.rgb/c.a,0.)),0.,1.);x=mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));gl_FragColor=vec4(x*c.a,c.a);}`);
@@ -225,8 +227,8 @@ function oneMore(i, W, H, x, y) {
     const a = frac(i * 0.4142136) * 6.283185, q = Math.sqrt(frac(i * 0.7320508 + 0.5)) * r, u = Math.cos(a) * q, v = Math.sin(a) * q, px = H / (2 * shot.far * Math.tan(camera.fov * Math.PI / 360));
     eyeAt.copy(camera.position); eyeX.setFromMatrixColumn(camera.matrixWorld, 0); eyeY.setFromMatrixColumn(camera.matrixWorld, 1); camera.position.addScaledVector(eyeX, u).addScaledVector(eyeY, v); x -= u * px; y += v * px;
   }
-  camera.setViewOffset(W, H, x, y, W, H); renderer.setRenderTarget(oneRT); renderer.render(scene, camera); camera.clearViewOffset(); if (r) { camera.position.copy(eyeAt); camera.updateMatrixWorld(); }
-  if (r) { const u = fillMat.uniforms; u.px.value.set(1 / W, 1 / H); u.near.value = camera.near; u.far.value = camera.far; u.focus.value = shot.far; u.turn.value = i * 1.7; u.size.value = r * H / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.7 / Math.sqrt(clamp(i + 1, 16, LAYERS)); }
+  camera.setViewOffset(W, H, x, y, W, H); renderer.setRenderTarget(oneRT); renderer.render(scene, camera); fillMat.uniforms.inv.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert(); camera.clearViewOffset(); if (r) { camera.position.copy(eyeAt); camera.updateMatrixWorld(); }
+  if (r) { const u = fillMat.uniforms; u.px.value.set(1 / W, 1 / H); u.near.value = camera.near; u.far.value = camera.far; u.focus.value = shot.far; u.turn.value = i * 1.7; u.size.value = r * H / (2 * Math.tan(camera.fov * Math.PI / 360)) * 1.7 / Math.sqrt(clamp(i + 1, 16, LAYERS)); u.most.value = H * 0.04; u.back.value = shot.inside ? H * 0.026 * Math.pow(shot.blur, 1.8) : 0; shot.core.getCenter(u.mid.value); shot.core.getSize(u.half3.value).multiplyScalar(0.5); u.front.value = Math.min(H * 0.02, u.back.value * 0.3 + u.size.value * Math.max(0, 1 / (shot.inside ? 0.8 : shot.far * 0.75) - 1 / shot.far)); }
   pass(r ? oneRT.depthTexture ? fillMat : tameMat : mixMat, sumRT, oneRT, 1 / layers, nextRT); [sumRT, nextRT] = [nextRT, sumRT];
 }
 function drawToy() { // かわいいモードを重ねて描く。写真モードだけで使う
@@ -636,7 +638,7 @@ if (window.claude?.use) $('aboutsave').textContent = '部屋と、入れた画�
 // ---------- 写真モード ----------
 // 写真の形に合わせて画面を切りとり、撮るときは大きな絵を何枚も重ねて仕上げる
 const SHAPES = { square: ['正方形', 1600, 1600], tall: ['たて', 1440, 1800], wide: ['よこ', 1920, 1080] };
-const shot = { on: false, shape: 'square', inside: false, eye: 1.3, blur: 0, name: true, focus: null, far: 1, radius: 0, busy: null };
+const shot = { on: false, shape: 'square', inside: false, eye: 1.3, blur: 0, name: true, focus: null, core: new THREE.Box3(), far: 1, radius: 0, busy: null };
 const setLens = () => { const inside = shot.on && shot.inside; camera.fov = inside ? shot.shape === 'wide' ? 48 : 62 : REAL ? 15 : 26; camera.near = inside ? 0.05 : 0.5; camera.updateProjectionMatrix(); };
 // 部屋の中から撮るときだけ見える天井。光はさえぎらない
 const CEILING = { morning: ['#cbc4ba', '#fff4e6'], noon: ['#d2cec7', '#fffaf2'], evening: ['#a98d7a', '#ffdcc0'], night: ['#332f2d', '#5a5680'] };
@@ -652,10 +654,16 @@ function middle() {
   for (const [x, y] of [[0, 0], [0, -0.15], [-0.15, -0.1], [0.15, -0.1], [0, -0.3], [-0.2, -0.3], [0.2, -0.3]]) { look(x, y); const hit = pick(), def = hit && defOf(hit.it); if (def && !def.rug && !def.wall && !def.ceil) return hit.point.clone(); }
   look(0, 0); return pointOn() || new THREE.Vector3(cam.x, cam.y, cam.z);
 }
+// ピントを合わせた物の大きさ。大きな家具なら、選んだ場所のまわりだけ
+function coreOf(p) {
+  const box = new THREE.Box3(), near = new THREE.Box3().setFromCenterAndSize(p, new THREE.Vector3(1.1, 1.1, 1.1)); let best = null, small = Infinity;
+  views.forEach(v => { box.setFromObject(v); if (!box.clone().expandByScalar(0.02).containsPoint(p)) return; const s = box.getSize(new THREE.Vector3()), k = s.x * s.y * s.z; if (k < small) { small = k; best = box.clone(); } });
+  return best ? best.intersect(near) : new THREE.Box3().setFromCenterAndSize(p, new THREE.Vector3(0.4, 0.4, 0.4));
+}
 // ピントの合う距離と、レンズの大きさを決める。場所を選んでいなければ、真ん中あたりの家具に合わせる
 function focusNow() {
   if (!shot.on || !shot.blur) { shot.radius = 0; return; }
-  let p = shot.focus || middle();
+  const p = shot.focus || middle(); shot.core.copy(coreOf(p));
   const tall = 2 * Math.tan(camera.fov * Math.PI / 360), f = shot.far = Math.max(0.3, p.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()))), o = 0.4 * tall * f, much = Math.pow(shot.blur, 2.2); // 弱いほうを細かく選べるようにする
   shot.radius = much * (shot.inside ? 0.014 : 0.03) * tall * f * (f + o) / o; if (shot.inside) shot.radius = Math.min(shot.radius, 0.12 * much);
 }
