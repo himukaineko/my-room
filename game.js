@@ -184,6 +184,8 @@ const sheetRT = (type, extra) => new THREE.WebGLRenderTarget(4, 4, { type, minFi
 const quickRT = sheetRT(THREE.HalfFloatType, { samples: 4 }), oneRT = sheetRT(THREE.HalfFloatType); let sumRT = sheetRT(FLOAT, { depthBuffer: false }), nextRT = sheetRT(FLOAT, { depthBuffer: false });
 const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; const quadScene = new THREE.Scene(); quadScene.add(quad);
 const quadMat = frag => new THREE.ShaderMaterial({ uniforms: { a: { value: null }, b: { value: null }, k: { value: 0 } }, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D a,b;uniform float k;varying vec2 p;' + frag });
+const plainMat = quadMat('void main(){vec4 c=texture2D(a,p);if(c.a<.001){gl_FragColor=vec4(0.);return;}vec3 x=clamp(c.rgb/c.a,0.,1.);x=mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));gl_FragColor=vec4(x*c.a,c.a);}');
+const tameMat = quadMat('void main(){gl_FragColor=mix(texture2D(a,p),min(texture2D(b,p),vec4(2.5)),k);}'); // ぼかすとき、強く光る点がつぶつぶに残らないようにする
 const mixMat = quadMat('void main(){gl_FragColor=mix(texture2D(a,p),texture2D(b,p),k);}');
 const showMat = quadMat(`vec3 film(vec3 x){x*=1.02;vec3 y=x*(1.+x/7.)/(1.+x*.62);return mix(vec3(dot(y,vec3(.2126,.7152,.0722))),y,.96);}
 void main(){vec4 c=mix(texture2D(a,p),texture2D(b,p),k);if(c.a<.001){gl_FragColor=vec4(0.);return;}vec3 x=clamp(film(max(c.rgb/c.a,0.)),0.,1.);x=mix(x*12.92,1.055*pow(x,vec3(1./2.4))-.055,step(.0031308,x));gl_FragColor=vec4(x*c.a,c.a);}`);
@@ -197,15 +199,29 @@ function drawReal(fresh) {
     sun.position.copy(sunDir).multiplyScalar(12); hemi.intensity = t.skyI * 0.36; skyLight.intensity = 0; skyLight.shadow.autoUpdate = lampLight.shadow.autoUpdate = false; lampLight.intensity = 0; lamps.forEach((l, i) => { l.intensity = spots[i]?.power * 0.8 || 0; });
     quickly.value = 1; renderer.setRenderTarget(quickRT); renderer.render(scene, camera); quickly.value = 0; return pass(showMat, quickRT, quickRT, 0, null);
   }
-  const i = layers++, a = frac(i * 0.7548777 + 0.13) * Math.PI * 2, y = 0.07 + 0.93 * frac(i * 0.5698403 + 0.5), h = Math.sqrt(1 - y * y), W = quickRT.width, H = quickRT.height;
+  const i = layers++; if (!i) focusNow(); const a = frac(i * 0.7548777 + 0.13) * Math.PI * 2, y = 0.07 + 0.93 * frac(i * 0.5698403 + 0.5), h = Math.sqrt(1 - y * y), W = quickRT.width, H = quickRT.height;
   skyLight.position.set(Math.cos(a) * h, y, Math.sin(a) * h).multiplyScalar(12); skyLight.intensity = t.skyI; skyLight.shadow.autoUpdate = true; hemi.intensity = 0; lamps.forEach(l => { l.intensity = 0; });
   const ja = i * 2.39996, jr = Math.sqrt(frac(i * 0.618034 + 0.3)) * 0.028; sun.position.copy(sunDir).addScaledVector(side1, Math.cos(ja) * jr).addScaledVector(side2, Math.sin(ja) * jr).multiplyScalar(12);
   const s = spots[i % (spots.length || 1)]; lampLight.shadow.autoUpdate = !!s; lampLight.intensity = 0;
   if (s) { const u = frac(i * 0.8191725) * 6.283, v = frac(i * 0.6710436) * 2 - 1, q = Math.sqrt(1 - v * v) * s.r; lampLight.position.set(s.p.x + Math.cos(u) * q, s.p.y + v * s.r, s.p.z + Math.sin(u) * q); lampLight.intensity = s.power * spots.length; lampLight.color.set(s.c); }
-  camera.setViewOffset(W, H, frac(i * 0.7548777) + frac(i * 0.33) * 0.5 - 0.75, frac(i * 0.5698403) + frac(i * 0.71) * 0.5 - 0.75, W, H);
-  renderer.setRenderTarget(oneRT); renderer.render(scene, camera); camera.clearViewOffset();
-  pass(mixMat, sumRT, oneRT, 1 / layers, nextRT); [sumRT, nextRT] = [nextRT, sumRT];
+  oneMore(i, W, H, frac(i * 0.7548777) + frac(i * 0.33) * 0.5 - 0.75, frac(i * 0.5698403) + frac(i * 0.71) * 0.5 - 0.75);
   pass(showMat, quickRT, sumRT, ramp(6, 30, layers), null);
+}
+
+// 1枚描いて、今までの絵に重ねる。写真モードのぼかしは、ピントの合う面を動かさずにカメラの位置を少しずつずらして作る(本物のレンズと同じ)
+const eyeAt = new THREE.Vector3(), eyeX = new THREE.Vector3(), eyeY = new THREE.Vector3();
+function oneMore(i, W, H, x, y) {
+  const r = shot.on && shot.blur ? shot.radius : 0;
+  if (r) {
+    const a = frac(i * 0.4142136) * 6.283185, q = Math.sqrt(frac(i * 0.7320508 + 0.5)) * r, u = Math.cos(a) * q, v = Math.sin(a) * q, px = H / (2 * shot.far * Math.tan(camera.fov * Math.PI / 360));
+    eyeAt.copy(camera.position); eyeX.setFromMatrixColumn(camera.matrixWorld, 0); eyeY.setFromMatrixColumn(camera.matrixWorld, 1); camera.position.addScaledVector(eyeX, u).addScaledVector(eyeY, v); x -= u * px; y += v * px;
+  }
+  camera.setViewOffset(W, H, x, y, W, H); renderer.setRenderTarget(oneRT); renderer.render(scene, camera); camera.clearViewOffset(); if (r) { camera.position.copy(eyeAt); camera.updateMatrixWorld(); }
+  pass(r ? tameMat : mixMat, sumRT, oneRT, 1 / layers, nextRT); [sumRT, nextRT] = [nextRT, sumRT];
+}
+function drawToy() { // かわいいモードを重ねて描く。写真モードだけで使う
+  const i = layers++; if (!i) focusNow(); oneMore(i, oneRT.width, oneRT.height, frac(i * 0.7548777) - 0.5, frac(i * 0.5698403) - 0.5);
+  if (layers > 8) pass(plainMat, sumRT, sumRT, 0, null);
 }
 
 const sunAt = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
@@ -271,7 +287,7 @@ function setTime() {
   root.setProperty('--sky', t.bg); root.setProperty('--on-sky', t.fg);
   sun.color.set(t.sun); sun.intensity = t.sunI; sunAt.set(...t.pos);
   hemi.color.set(t.sky); hemi.groundColor.set(t.gnd || t.sky); if (REAL) hemi.groundColor.multiplyScalar(0.55); hemi.intensity = t.hemi || 0;
-  skyLight.visible = lampLight.visible = realGround.visible = REAL; ground.visible = !REAL; camera.fov = REAL ? 15 : 26; camera.updateProjectionMatrix();
+  skyLight.visible = lampLight.visible = realGround.visible = REAL; ground.visible = !REAL; setLens();
   sun.shadow.normalBias = REAL ? 0.012 : 0.025; skyLight.color.set(t.sky); scene.environment = REAL ? scene.userData.env || (scene.userData.env = studio(renderer)) : null;
   if (REAL) { setEnvPower(t.env); house.traverse(o => { if (o.material) o.material.envMapIntensity = t.env; }); farView(CUTOUT[S.view] ? 'sky' : S.view, S.time); } else skyTexture(t);
   document.querySelectorAll('#times button').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === S.time));
@@ -572,13 +588,91 @@ function setKind(m) {
 // ---------- プレビュー ----------
 // 棚やカードを隠して、部屋だけを眺める。家具は動かせず、少し触らずにいるとボタンも消える
 let viewing = false, idleTimer;
-function wake() { clearTimeout(idleTimer); document.body.classList.remove('idle'); if (viewing) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500); }
+function wake() { clearTimeout(idleTimer); document.body.classList.remove('idle'); if (viewing && !shot.on) idleTimer = setTimeout(() => document.body.classList.add('idle'), 3500); }
 function setViewing(on) {
-  viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on);
+  if (!on && shot.on) closeSnap(); viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on);
   $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'grab'; wake(); layout();
 }
 $('preview').onclick = () => setViewing(!viewing);
 for (const t of ['pointermove', 'pointerdown', 'keydown']) addEventListener(t, () => { if (viewing) wake(); }, { capture: true, passive: true });
+
+// ---------- 写真モード ----------
+// 写真の形に合わせて画面を切りとり、撮るときは大きな絵を何枚も重ねて仕上げる
+const SHAPES = { square: ['正方形', 1600, 1600], tall: ['たて', 1440, 1800], wide: ['よこ', 1920, 1080] };
+const shot = { on: false, shape: 'square', inside: false, eye: 1.3, blur: 0, name: true, focus: null, far: 1, radius: 0, busy: null };
+const setLens = () => { const inside = shot.on && shot.inside; camera.fov = inside ? shot.shape === 'wide' ? 48 : 62 : REAL ? 15 : 26; camera.near = inside ? 0.05 : 0.5; camera.updateProjectionMatrix(); };
+// 部屋の中から撮るときだけ見える天井。光はさえぎらない
+const CEILING = { morning: ['#cbc4ba', '#fff4e6'], noon: ['#d2cec7', '#fffaf2'], evening: ['#a98d7a', '#ffdcc0'], night: ['#332f2d', '#5a5680'] };
+const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()); ceiling.rotation.x = Math.PI / 2; ceiling.position.y = WALL_H; ceiling.visible = false; scene.add(ceiling);
+// カメラが中に入ってしまう家具は隠す
+function blocking(it) {
+  const def = defOf(it), m = 0.12 + shot.radius, { x, y, z } = camera.position; if (def.wall) return false;
+  const a = area(it), low = def.ceil ? lowOf(it) : it.p ? topAt(byId(it.p), it) : 0; return x > a[0] - m && x < a[1] + m && z > a[2] - m && z < a[3] + m && y > low - m && y < (def.ceil ? WALL_H : low + def.h) + m;
+}
+// 真ん中あたりに見えている家具。なければ、真ん中に見える床か壁
+function middle() {
+  const look = (x, y) => { ptr.set(x, y); ray.setFromCamera(ptr, camera); };
+  for (const [x, y] of [[0, 0], [0, -0.15], [-0.15, -0.1], [0.15, -0.1], [0, -0.3], [-0.2, -0.3], [0.2, -0.3]]) { look(x, y); const hit = pick(), def = hit && defOf(hit.it); if (def && !def.rug && !def.wall && !def.ceil) return hit.point.clone(); }
+  look(0, 0); return pointOn() || new THREE.Vector3(cam.x, cam.y, cam.z);
+}
+// ピントの合う距離と、レンズの大きさを決める。場所を選んでいなければ、真ん中あたりの家具に合わせる
+function focusNow() {
+  if (!shot.on || !shot.blur) { shot.radius = 0; return; }
+  let p = shot.focus || middle();
+  const tall = 2 * Math.tan(camera.fov * Math.PI / 360), f = shot.far = Math.max(0.3, p.clone().sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()))), o = 0.4 * tall * f;
+  shot.radius = shot.blur * (shot.inside ? 0.014 : 0.03) * tall * f * (f + o) / o; if (shot.inside) shot.radius = Math.min(shot.radius, 0.12 * shot.blur);
+}
+function drawSnap() {
+  for (const b of $('snapshape').children) b.setAttribute('aria-pressed', b.dataset.shape === shot.shape); for (const b of $('snaplens').children) b.setAttribute('aria-pressed', (b.dataset.lens === 'in') === shot.inside);
+  Object.assign($('snapeye'), shot.inside ? { min: 0.15, max: 2.3 } : { min: 0, max: 1.45 }); $('snapeye').value = shot.inside ? shot.eye : goal.el; $('snapblur').value = shot.blur; $('snapname').checked = shot.name;
+}
+function useLens(inside) {
+  shot.inside = inside; document.body.classList.toggle('inside', inside); shot.focus = null; shot.radius = 0; Object.assign(goal, inside ? { x: 0, y: 1, z: 0, zoom: 0.62 } : shot.back); Object.assign(cam, goal); setLens(); keepView(); drawSnap();
+}
+function openSnap() { setViewing(true); shot.on = true; shot.back = { ...goal }; wake(); document.body.classList.add('shooting'); $('snapbar').hidden = false; $('snapopen').hidden = true; useLens(false); layout(); }
+function closeSnap() {
+  const back = shot.back; shot.on = shot.inside = false; shot.focus = null; shot.radius = 0; Object.assign(goal, back); Object.assign(cam, back); document.body.classList.remove('shooting', 'inside'); $('snapbar').hidden = true; $('snapopen').hidden = false; $('toast').hidden = true; setLens(); keepView();
+}
+function focusAt(e) { // タップした所にピントを合わせる
+  const p = pointAt(e); if (!p) return; shot.focus = p; if (!shot.blur) { shot.blur = 0.5; drawSnap(); }
+  const b = stage.getBoundingClientRect(), r = $('ring'); r.hidden = true; Object.assign(r.style, { left: e.clientX - b.left + 'px', top: e.clientY - b.top + 'px' }); void r.offsetWidth; r.hidden = false; redraw();
+}
+function takeShot() {
+  if (shot.busy) return; const [, w, h] = SHAPES[shot.shape]; shot.busy = { w, h, total: shot.blur ? 320 : REAL ? 200 : 32 }; document.body.classList.add('busy'); $('snapgo').textContent = '現像中…'; $('toast').hidden = true;
+}
+function develop() { // 1コマに数枚ずつ重ねて、画面を止めない
+  const d = shot.busy; if (!d.ready) { d.ready = true; Object.assign(cam, goal); setCanvas(d.w, d.h, 1); if (REAL && holesNow !== holeList()) buildRoom(); drawNow(); dirty = false; }
+  for (let i = 0; i < Math.ceil(d.total / 80) && layers < d.total; i++) if (REAL) drawReal(false); else drawToy();
+  $('snapgo').textContent = `現像中… ${Math.round(layers / d.total * 100)}%`; if (layers < d.total) return;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = d.w; c.height = d.h; x.fillStyle = timeNow().bg; x.fillRect(0, 0, d.w, d.h); x.drawImage(canvas, 0, 0, d.w, d.h);
+  shot.busy = null; document.body.classList.remove('busy'); $('snapgo').textContent = '撮る'; layout(); showShot(c);
+}
+let shotFile = null, saver = null;
+async function showShot(c) {
+  if (shot.name) { // 右下に小さく名前を入れる。後ろが明るければ濃い字、暗ければ白い字
+    const x = c.getContext('2d'), s = Math.round(Math.min(c.width, c.height) * 0.027), font = `900 ${s}px ${getComputedStyle(document.querySelector('h1')).fontFamily}`, name = 'あの子の部屋'; try { await document.fonts.load(font, name); } catch {}
+    x.font = font; const w = Math.ceil(x.measureText(name).width), px = c.width - w - Math.round(s * 1.2), py = c.height - Math.round(s * 1.2), q = x.getImageData(px, py - s, w, s).data; let sum = 0; for (let i = 0; i < q.length; i += 4) sum += q[i] * 0.3 + q[i + 1] * 0.59 + q[i + 2] * 0.11;
+    x.fillStyle = sum / (q.length / 4) > 140 ? 'rgba(38,28,30,.72)' : 'rgba(255,255,255,.85)'; x.fillText(name, px, py);
+  }
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95)); if (!blob) return toast('写真を作れませんでした。もう一度撮ってみてください');
+  const n = new Date(), z = v => String(v).padStart(2, '0'); shotFile = new File([blob], `あの子の部屋-${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}-${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}.jpg`, { type: 'image/jpeg' });
+  $('shotpic').src = c.toDataURL('image/jpeg', 0.95); $('shotpic').style.aspectRatio = c.width / c.height; const inClaude = !!window.claude?.use; $('shotsave').hidden = inClaude && !saver;
+  let can = false; try { can = !inClaude && matchMedia('(pointer:coarse)').matches && !!navigator.canShare?.({ files: [shotFile] }); } catch {} $('shotshare').hidden = !can; $('shotnote').textContent = $('shotsave').hidden ? '写真を長押しか右クリックすると、保存できます' : ''; $('shot').showModal();
+}
+if (window.claude?.use) claude.use('downloads').then(d => { saver = d; }).catch(() => {});
+$('shotsave').onclick = async () => {
+  if (saver) { try { await saver.save({ filename: shotFile.name, data: shotFile }); $('shotnote').textContent = '保存しました'; } catch { $('shotnote').textContent = '保存していません。写真を長押しか右クリックしても、保存できます'; } return; }
+  const a = document.createElement('a'), url = URL.createObjectURL(shotFile); a.href = url; a.download = shotFile.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000); $('shotnote').textContent = 'ダウンロードに保存しました';
+};
+$('shotshare').onclick = async () => { try { await navigator.share({ files: [shotFile] }); } catch (e) { if (e.name !== 'AbortError') $('shotnote').textContent = '共有できませんでした。「保存する」を使ってください'; } };
+$('shotclose').onclick = () => $('shot').close(); $('shot').onclick = e => { if (e.target === $('shot')) $('shot').close(); };
+$('snapopen').onclick = openSnap; $('snapgo').onclick = takeShot;
+$('snapshape').innerHTML = Object.entries(SHAPES).map(([k, [n]]) => `<button data-shape="${k}">${n}</button>`).join('');
+$('snapshape').onclick = e => { const b = e.target.closest('button'); if (b) { shot.shape = b.dataset.shape; setLens(); layout(); drawSnap(); } };
+$('snaplens').onclick = e => { const b = e.target.closest('button'); if (b && (b.dataset.lens === 'in') !== shot.inside) useLens(b.dataset.lens === 'in'); };
+$('snapeye').oninput = () => { const v = +$('snapeye').value; if (shot.inside) shot.eye = v; else goal.el = cam.el = v; redraw(); };
+$('snapblur').oninput = () => { const first = !shot.blur && !shot.focus; shot.blur = +$('snapblur').value; if (!shot.blur) shot.focus = null; else if (first) toast('写真の中をタップすると、そこにピントが合います'); redraw(); };
+$('snapname').onchange = () => { shot.name = $('snapname').checked; };
 
 // ---------- マウス・タッチ ----------
 const HOME = { x: 0, y: 0.7, z: 0 }, cam = { az: 0.72, el: 0.6, zoom: 1, ...HOME }, goal = { ...cam }; // x y z が画面の真ん中に来る場所
@@ -594,7 +688,10 @@ function pick() {
 }
 // 指した先にある場所。家具、なければ床か壁
 function pointAt(e) {
-  aim(e); const hit = pick(); if (hit) return hit.point.clone();
+  aim(e); return pointOn();
+}
+function pointOn() {
+  const hit = pick(); if (hit) return hit.point.clone();
   const W = S.w / 2, D = S.d / 2, found = [onPlane(0, 1, 0, 0)?.clone(), ...['n', 's', 'w', 'e'].filter(wallShown).map(n => (n === 'n' || n === 's' ? onPlane(0, 0, 1, n === 'n' ? -D : D) : onPlane(1, 0, 0, n === 'w' ? -W : W))?.clone())];
   return found.filter(p => p && Math.abs(p.x) < W + 0.01 && Math.abs(p.z) < D + 0.01 && p.y > -0.01 && p.y < WALL_H).sort((a, b) => a.distanceTo(camera.position) - b.distanceTo(camera.position))[0] || null;
 }
@@ -617,7 +714,7 @@ function haul(e, last, p) {
   if (h) { goal.x += p.x - h.x; goal.z += p.z - h.z; keepView(); } else slide(e.clientX - last[0], e.clientY - last[1]);
   follow();
 }
-function turnView(dx, dy) { goal.az = cam.az -= dx * 0.008; goal.el = cam.el = clamp(cam.el + dy * 0.006, 0.15, 1.45); redraw(); }
+function turnView(dx, dy) { goal.az = cam.az -= dx * 0.008; if (shot.on && shot.inside) goal.y = cam.y = clamp(cam.y + dy * 0.008, 0, WALL_H); else goal.el = cam.el = clamp(cam.el + dy * 0.006, shot.on ? 0 : 0.15, 1.45); redraw(); }
 function comeClose(p) { Object.assign(goal, { x: p.x, y: p.y, z: p.z, zoom: Math.min(goal.zoom, 0.4) }); keepView(); }
 function seeAll() { Object.assign(goal, HOME, { zoom: 1 }); keepView(); }
 $('whole').onclick = () => { seeAll(); canvas.focus({ preventScroll: true }); };
@@ -660,8 +757,8 @@ canvas.addEventListener('pointerdown', e => {
   if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = tap = null; const [a, b] = [...pointers.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, d = Math.hypot(a[0] - b[0], a[1] - b[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]); pinch = { d, x, y, t, d0: d, x0: x, y0: y, t0: t, p: pointAt({ clientX: x, clientY: y }) }; return; }
   if (pointers.size > 2) return;
   aim(e); const hit = e.button === 0 && !e.shiftKey && !viewing && pick();
-  drag = { x: e.clientX, y0: e.clientY, moved: false, turn: e.button === 2 };
-  if (!hit && !drag.turn) drag.at = pointAt(e); // 空いた所は部屋をつかむ。右ボタンは回す
+  drag = { x: e.clientX, y0: e.clientY, moved: false, turn: shot.on && shot.inside ? e.button !== 2 : e.button === 2 };
+  if (!hit && !drag.turn) drag.at = pointAt(e); // 空いた所は部屋をつかむ。右ボタンは回す。写真モードで部屋の中にいるときは逆で、ふつうのドラッグで見回す
   if (hit) {
     const { it, point } = hit, g = views.get(it.id).position;
     Object.assign(drag, { it, before: JSON.stringify(S), from: { ...it }, y: point.y, dx: it.wall ? (it.wall === 'n' || it.wall === 's' ? point.x - g.x : point.z - g.z) : point.x - g.x, dz: point.z - g.z, dy: point.y - g.y });
@@ -698,7 +795,7 @@ function release(e) {
     if (e.type === 'pointercancel') cancelDrag();
     else if (fitsAll(d.it)) { showCard(); if (JSON.stringify(S) !== d.before) commit(); }
     else { cancelDrag(); toast('ほかの物とぶつかるので、元の場所に戻しました'); }
-  } else if (!d.it && !d.moved) select(null);
+  } else if (!d.it && !d.moved) { if (shot.on) { if (e.type === 'pointerup' && !e.button) focusAt(e); } else select(null); }
   drag = null;
 }
 canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
@@ -709,7 +806,7 @@ canvas.addEventListener('wheel', e => {
 }, { passive: false });
 
 addEventListener('keydown', e => {
-  if (e.target.matches('input') || e.altKey || drag) return;
+  if (e.target.matches('input') || e.altKey || drag || shot.busy || $('shot').open) return;
   const it = selected && byId(selected), k = e.key.toLowerCase();
   if (!e.ctrlKey && !e.metaKey) { if (k === '+' || k === ';' || k === '=') zoomBy(0.8, it ? views.get(it.id).position : goal); if (k === '-') zoomBy(1.25); if (k === '0') seeAll(); }
   if (viewing) { if (k === 'q' || k === 'arrowleft') orbit(-1); if (k === 'e' || k === 'arrowright') orbit(1); if (k === 'escape') setViewing(false); return; }
@@ -1113,35 +1210,45 @@ async function connect() {
 // ---------- 描画 ----------
 let movedAt = 0; patternBusy = () => !!drag || performance.now() - movedAt < 250; patternDone = () => { if (REAL) redraw(); };
 function layout() {
-  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || shot.busy) return;
+  if (shot.on) { // 写真の形に切りとる。下は回すボタンのために空けておく
+    const [, sw, sh] = SHAPES[shot.shape], H = Math.max(80, h - 84), fw = Math.round(Math.min(w - 24, H * sw / sh)), fh = Math.round(fw * sh / sw);
+    Object.assign(canvas.style, { left: (w - fw) / 2 + 'px', top: 8 + (H - fh) / 2 + 'px', width: fw + 'px', height: fh + 'px' }); return setCanvas(fw, fh, Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (fw * fh))));
+  }
+  Object.assign(canvas.style, { left: '', top: '', width: '', height: '' });
   setCanvas(w, h, Math.min(devicePixelRatio, 2, REAL ? Math.sqrt(3.2e6 / (w * h)) : 2));
 }
 function setCanvas(w, h, ratio) {
   renderer.setPixelRatio(ratio); renderer.setSize(w, h, false);
-  if (REAL) for (const t of [quickRT, oneRT, sumRT, nextRT]) t.setSize(canvas.width, canvas.height);
+  if (REAL || shot.on) for (const t of [quickRT, oneRT, sumRT, nextRT]) t.setSize(canvas.width, canvas.height);
   camera.aspect = w / h; camera.updateProjectionMatrix(); redraw();
 }
 function frame(now) {
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); if (shot.busy) return develop();
   for (const k of ['az', 'el', 'zoom', 'x', 'y', 'z']) { const d = goal[k] - cam[k]; if (Math.abs(d) > 0.0005) { cam[k] += d * (CALM ? 1 : 0.16); dirty = true; } }
   for (const [id, t0] of anims) {
     const t = Math.min(1, (now - t0) / 260), g = views.get(id); dirty = true;
     if (g) g.scale.setScalar(t >= 1 ? 1 : Math.max(0.01, 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2)); if (t >= 1) anims.delete(id);
   }
-  if (!dirty) { if (REAL && layers < LAYERS) drawReal(false); return; } dirty = false; movedAt = now;
+  if (!dirty) { if (layers < LAYERS) { if (REAL) drawReal(false); else if (shot.on && shot.blur) drawToy(); } return; } dirty = false; movedAt = now;
   if (REAL && holesNow !== holeList()) { buildRoom(); dirty = false; }
   drawNow();
 }
 function placeCamera() {
   const dist = distOf(cam.zoom);
+  if (shot.on && shot.inside) { // 壁の外へは出ない
+    const m = 0.12 + shot.radius, W = S.w / 2 - m, D = S.d / 2 - m; camera.position.set(clamp(cam.x + Math.sin(cam.az) * dist, -W, W), shot.eye, clamp(cam.z + Math.cos(cam.az) * dist, -D, D)); camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld(); return;
+  }
   camera.position.set(cam.x + Math.sin(cam.az) * Math.cos(cam.el) * dist, cam.y + Math.sin(cam.el) * dist, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * dist);
   camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
 }
 function drawNow() {
-  placeCamera(); $('dial').style.setProperty('--at', (-cam.az * 90).toFixed(1) + 'px'); $('dial').setAttribute('aria-valuenow', Math.round(((cam.az * 57.3) % 360 + 360) % 360));
+  layers = 0; placeCamera(); $('dial').style.setProperty('--at', (-cam.az * 90).toFixed(1) + 'px'); $('dial').setAttribute('aria-valuenow', Math.round(((cam.az * 57.3) % 360 + 360) % 360));
   for (const n in walls) walls[n].visible = wallShown(n);
   const wallOf = it => it.wall || it.p && byId(it.p)?.wall; // 壁の段に乗った猫は、壁と一緒に隠す
-  for (const it of S.items) if (wallOf(it)) views.get(it.id).visible = walls[wallOf(it)].visible;
+  const inside = shot.on && shot.inside; ceiling.visible = inside; if (inside) { ceiling.scale.set(S.w, S.d, 1); ceiling.material.color.set(CEILING[S.time][REAL ? 0 : 1]); }
+  if (shot.on && !shot.inside && document.activeElement !== $('snapeye')) $('snapeye').value = cam.el;
+  for (const it of S.items) views.get(it.id).visible = (!wallOf(it) || walls[wallOf(it)].visible) && !(inside && blocking(it));
   const sel = selected && byId(selected); if (sel && wallOf(sel)) mark.visible = walls[wallOf(sel)].visible;
   if (REAL) return drawReal(true);
   sun.position.copy(sunAt).applyAxisAngle(UP, cam.az - 0.72); // 光は見ている側から当てる

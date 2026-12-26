@@ -78,6 +78,20 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .idle .tools:not(:has(:focus-visible)),.idle .round:not(:focus-visible),.idle #dial:not(:focus-visible),.idle #whole:not(:focus-visible){opacity:0;pointer-events:none}
 .viewing #view{outline:none;box-shadow:none}
 .idle #view{cursor:none!important}
+.shooting{background:color-mix(in srgb,var(--sky) 72%,#000)}
+.shooting #view{background:var(--sky);box-shadow:0 0 0 4px #fff,0 10px 30px rgb(0 0 0/.3)}.shooting #view:focus-visible{box-shadow:0 0 0 4px #fff,0 0 0 8px var(--ink)}
+.shooting #whole{top:auto;bottom:88px}.inside #whole{display:none}
+.busy #top,.busy #stage,.busy #snapbar{pointer-events:none}
+#snapbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:12px 16px;background:var(--paper);border-radius:24px 24px 0 0;z-index:3}
+#snapbar .set{background:var(--tint)}#snapbar .set button:hover:not([aria-pressed=true]){background:rgb(0 0 0/.06)}
+#snapbar label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px}
+#snapbar input[type=range]{width:150px;accent-color:var(--ink)}#snapbar input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+#snapgo{background:var(--accent);color:var(--on-accent);min-width:150px;padding:0 24px;border-radius:22px}
+#ring{position:absolute;width:56px;height:56px;translate:-50% -50%;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgb(0 0 0/.4);pointer-events:none;z-index:2;opacity:0;animation:ring 1.1s ease-out}
+@keyframes ring{0%{opacity:0;scale:1.5}20%{opacity:1;scale:1}70%{opacity:1}100%{opacity:0}}
+#shot{border:0;border-radius:24px;padding:16px;background:var(--paper);color:var(--ink);max-width:calc(100vw - 24px);text-align:center}#shot::backdrop{background:rgb(20 12 16/.6)}
+#shotpic{display:block;max-width:min(860px,calc(100vw - 56px));max-height:calc(100dvh - 170px);border-radius:12px;margin:auto}
+#shotnote{margin:8px 0 0;min-height:1.5em;font-size:14px;color:var(--soft)}#shot .row{display:flex;justify-content:center;gap:8px;margin-top:4px}#shot button{padding:0 22px;background:var(--tint)}#shotsave{background:var(--accent)!important;color:var(--on-accent)}
 #shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
 #tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 14px 0}
 #tabs button{flex:none;padding:0 14px;color:var(--soft);border-radius:0;border-bottom:4px solid transparent}
@@ -135,7 +149,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .step button{width:44px;font-size:20px}
 .step output{min-width:52px;text-align:center}
 @media(max-width:959px){#card.peek{background:none;box-shadow:none!important}#card.peek>:not(#hangwrap,#openwrap){visibility:hidden}#card.peek.tx *{visibility:hidden}#card.peek.tx .txsize,#card.peek.tx .txsize *{visibility:visible}#card.peek.tx .txsize{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}#card.peek #hangwrap,#card.peek #openwrap{background:#fff;color:#262422;border-radius:16px;padding:2px 14px;margin:0 -8px}}
-@media(max-width:640px){#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#hint{bottom:auto;top:12px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#stage:has(#card:not([hidden])) #dial{bottom:auto;top:14px}#stage:has(#card:not([hidden])) #whole{top:72px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
+@media(max-width:640px){#snapbar{gap:4px 12px;padding:10px 12px}#snapbar label:not(.check){flex:1 1 40%;font-size:14px;gap:8px}#snapbar input[type=range]{width:auto;flex:1}#snapbar .set button{padding:0 8px;font-size:14px}#snapgo{flex:1}#catposes,#catcoats{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}#catcard .chip{flex:none}#card .colors button:not(.mix){width:32px;height:32px;min-height:32px}#card .any{margin-left:0;font-size:13px}#top{padding:10px 14px 0}#top .tools{margin-left:0}.set button{padding:0 9px;font-size:14px}#card{width:calc(100% - 24px)}#card header button{padding:0 7px;font-size:15px}#card strong{font-size:15px}#hint{bottom:auto;top:12px}#stage:has(#card:not([hidden])) .round{bottom:auto;top:12px}#stage:has(#card:not([hidden])) #dial{bottom:auto;top:14px}#stage:has(#card:not([hidden])) #whole{top:72px}#goods{padding-inline:14px}#goods button{flex-basis:104px}}
 @media(min-width:960px){.colors>#used{order:1}#colors .any{order:2}#card{left:auto;translate:none;right:20px;bottom:88px;width:312px;max-height:calc(100% - 100px);overflow-y:auto;scrollbar-width:thin;background:linear-gradient(var(--paper) 30%,transparent) 0 0/100% 40px local no-repeat,linear-gradient(transparent,var(--paper) 70%) 0 100%/100% 40px local no-repeat,linear-gradient(rgb(40 20 30/.2),transparent) 0 0/100% 12px no-repeat,linear-gradient(transparent,rgb(40 20 30/.2)) 0 100%/100% 12px no-repeat,var(--paper)}#card.flip{right:auto;left:20px}#kinds{display:grid;grid-template-columns:repeat(4,1fr);overflow:visible}#kinds img{width:34px;height:34px}#kinds button{font-size:11.5px;padding:2px 0 4px}#card strong{flex-basis:100%}#card header button:first-of-type{margin-left:-10px}.any{margin-left:0}}
 @media(max-height:560px){#goods,#goods.tall,#roomset,#plans{height:128px}#goods img{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
@@ -149,7 +163,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
     <div class="set" id="looks" role="group" aria-label="見た目"><button data-look="toy">かわいい</button><button data-look="real">リアル</button></div>
     <div class="set" id="times" role="group" aria-label="時間帯"></div>
     <div class="set"><button id="undo">もどす</button><button id="redo">やりなおす</button></div>
-    <div class="set"><button id="preview">プレビュー</button></div>
+    <div class="set"><button id="preview">プレビュー</button><button id="snapopen">写真</button></div>
   </div>
 </claude-header>
 <main id="stage">
@@ -161,6 +175,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   <div id="dial" role="slider" tabindex="0" aria-label="なぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>なぞって回す</span></div>
   <p id="hint">家具も部屋も、つかんで動かせます</p>
   <button id="whole" hidden>全体を見る</button>
+  <i id="ring" hidden></i>
   <div id="card" role="group" aria-label="選んだ家具" hidden>
     <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button></header>
     <div id="parts" role="group" aria-label="変える部分"></div>
@@ -184,6 +199,19 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
   </div>
   <input type="file" id="texfile" accept="image/*" aria-label="素材にする画像のファイル" hidden>
 </main>
+<div id="snapbar" role="group" aria-label="写真モード" hidden>
+  <div class="set" id="snapshape" role="group" aria-label="写真の形"></div>
+  <div class="set" id="snaplens" role="group" aria-label="撮り方"><button data-lens="out">ミニチュア</button><button data-lens="in">部屋の中</button></div>
+  <label>目線<input type="range" id="snapeye" step="0.01"></label>
+  <label>ぼかし<input type="range" id="snapblur" min="0" max="1" step="0.05"></label>
+  <label class="check"><input type="checkbox" id="snapname">名前を入れる</label>
+  <button id="snapgo">撮る</button>
+</div>
+<dialog id="shot" aria-label="撮った写真">
+  <img id="shotpic" alt="撮った部屋の写真">
+  <p id="shotnote" role="status"></p>
+  <div class="row"><button id="shotsave">保存する</button><button id="shotshare">共有</button><button id="shotclose">とじる</button></div>
+</dialog>
 <div id="shelf">
   <div id="tabs" role="tablist" aria-label="家具の種類"></div>
   <div id="tastes" role="group" aria-label="家具のテイスト"></div>
