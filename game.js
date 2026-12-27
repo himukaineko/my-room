@@ -1143,7 +1143,7 @@ function drawRoomTab() {
   $('views').innerHTML = viewsFor(REAL).map(([k, n], i) => tile(`data-view="${k}"`, S.view === k, n, TILES.view + i)).join('');
   $('floors').innerHTML = (REAL ? REAL_FLOORS : FLOORS).map(([k, n], i) => tile(`data-floor="${k}"`, S.floor === k, n, at.floor + i)).join('') + texTile('floor');
   $('wallcs').innerHTML = (REAL ? REAL_WALL_COLORS : WALL_COLORS).map(c => `<button style="--c:${c}" data-wallc="${c}" aria-label="壁の色 ${c}" aria-pressed="${S.wallc === c}"></button>`).join('');
-  $('wallany').value = S.wallc; $('wallcolors').hidden = drawTex('wall'); $('floorcolors').hidden = drawTex('floor') || !REAL; $('bring').textContent = REAL ? '「かわいい」の家具を持ってくる' : '「リアル」の家具を持ってくる';
+  $('wallany').value = S.wallc; $('wallcolors').hidden = drawTex('wall'); $('floorcolors').hidden = drawTex('floor') || !REAL;
   $('ceils').innerHTML = ceilsNow().map(([k, n], i) => tile(`data-ceil="${k}"`, ceilOf(S)[0] === k, n, k === 'wall' ? own ? ` class="pic" style="background-image:url('${own}')"></i>` : at.wall + Math.max(0, wallN) : k === 'white' ? TILES.real.ceil : at.ceil + i)).join('');
   drawLow(); const cc = S.ceilc || ceilOf(S)[2]; $('ceilcolors').hidden = !cc; $('ceilany').value = cc || '#ffffff'; $('ceilcs').innerHTML = (REAL ? REAL_CEIL_COLORS : TOY_CEIL_COLORS).map(c => `<button style="--c:${c}" data-ceilc="${c}" aria-label="天井の色 ${c}" aria-pressed="${cc === c}"></button>`).join('');
   if (REAL) { $('floorcs').innerHTML = REAL_FLOOR_COLORS.map(c => `<button style="--c:${c}" data-floorc="${c}" aria-label="床の色 ${c}" aria-pressed="${S.floorc === c}"></button>`).join(''); $('floorany').value = S.floorc; }
@@ -1162,7 +1162,7 @@ function resize(key, by) {
   if (!S.items.every(fits)) { S = JSON.parse(before); return toast('家具がぶつかるので、これ以上せまくできません'); }
   rebuild(); drawRoomTab(); commit();
 }
-$('tabs').innerHTML = [['plans', 'レイアウト'], ...GROUPS, ['room', '部屋']].map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('');
+$('tabs').innerHTML = [['plans', 'レイアウト'], ['room', '部屋の設定'], ...GROUPS].map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('');
 $('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['country', 'カントリー'], ['japan', '和風'], ['retro', 'レトロ'], ['basic', 'ベーシック']].map(([k, n]) => `<button data-taste="${k}">${n}</button>`).join('');
 $('tastes').onclick = e => { const b = e.target.closest('button'); if (b) { taste = b.dataset.taste; openTab(tab); } };
 $('roomkinds').onclick = e => { const b = e.target.closest('button'); if (b) { roomPart = b.dataset.part; texOpen = ''; drawRoomTab(); showPicked(); $('roomkinds').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } };
@@ -1173,10 +1173,6 @@ $('roomset').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.closest('.tex')) return; const d = b.dataset;
   if (d.tex) return openTex(d.tex); texOpen = '';
   if (d.size) return resize(d.size, +d.by);
-  if (d.reset) {
-    const time = S.time, other = rooms[REAL ? 'toy' : 'real'];
-    S = clean(d.reset === 'bring' ? { ...S, w: other.w, d: other.d, items: other.items } : { ...S, items: [] }, look); S.time = time; selected = null; rebuild(); drawRoomTab(); commit(); return toast({ empty: '家具を全部しまいました', bring: '家具と広さを写してきました' }[d.reset], true);
-  }
   if (d.low !== undefined) { if (d.low) { const was = S.low; S.low = d.low; S.lowh ??= DADO_H; if (!was || !isRelief(was) || !isRelief(d.low)) S.lowc = lowFirst(d.low, REAL); } else { delete S.low; delete S.lowc; delete S.lowh; } } else if (d.lowc) S.lowc = d.lowc; else if (d.ceil) { S.ceil = d.ceil; if (d.ceil === 'white') delete S.ceil; delete S.ceilc; } else if (d.ceilc) S.ceilc = d.ceilc; else if (d.view) S.view = d.view; else if (d.paper) { S.paper = d.paper; if (REAL) S.wallc = REAL_WALLS.find(e => e[0] === d.paper)[2]; } else if (d.floor) { S.floor = d.floor; if (REAL) S.floorc = REAL_FLOORS.find(e => e[0] === d.floor)[2]; } else if (d.floorc) S.floorc = d.floorc; else if (d.wallc) S.wallc = d.wallc; else return;
   if (d.ceil || d.ceilc) { ceilOld = true; lookUp(); drawRoomTab(); return commit(); }
   buildRoom(); if (d.view) { setTime(); if (!S.items.some(i => defOf(i).hole)) toast('窓を置くと、外の景色が見えます'); } drawRoomTab(); commit();
@@ -1312,12 +1308,17 @@ function keepRoom() {
 function useRoom(room, lk, name) {
   if (lk !== look) setLook(lk); S = clean(copyOf(room), lk); selected = null; rebuild(); commit(); toast(`「${name}」にしました`, true);
 }
+// 床や壁はそのままで、家具だけ全部しまう(empty)か、もう片方の見た目の部屋から家具と広さを写す(bring)
+function startOver(how) {
+  const time = S.time, other = rooms[REAL ? 'toy' : 'real'];
+  S = clean(how === 'bring' ? { ...S, w: other.w, d: other.d, items: other.items } : { ...S, items: [] }, look); S.time = time; selected = null; rebuild(); commit(); toast(how === 'bring' ? '家具と広さを写してきました' : '家具を全部しまいました', true);
+}
 function drawPlans() {
   if (tab !== 'plans') return;
   $('plankinds').innerHTML = [['mine', '保存した部屋'], ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['japan', '和風'], ['retro', 'レトロ']] : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
   if (planKind !== 'mine') { $('plans').innerHTML = ready.filter(p => p.taste === planKind).map(p => `<div class="plan"><button class="go" data-ready="${p.id}"><img src="plans/${p.id}.jpg" alt="" width="128" height="85" draggable="false"><span>${p.name}</span></button></div>`).join(''); return; }
   const x = $('plans').scrollLeft;
-  $('plans').innerHTML = `<div class="plan"><button class="go new" data-keep><b aria-hidden="true">＋</b><span>いまの部屋を保存</span></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b><span>部屋だけ書き出す</span></button></div>` + plans.map(p => `<div class="plan">${p.id === naming ? `<div class="go">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85">` : '<i></i>'}<input id="planname" maxlength="24" aria-label="レイアウトの名前" value="${esc(p.name)}"></div>` : `<button class="go" data-load="${p.id}">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85" draggable="false">` : '<i></i>'}<span>${esc(p.name)}</span></button>`}
+  $('plans').innerHTML = `<div class="plan"><button class="go new" data-keep><b aria-hidden="true">＋</b><span>いまの部屋を保存</span></button></div><div class="plan"><button class="go new" data-reset="empty"><b aria-hidden="true">□</b><span>からっぽにする</span><small>家具だけしまいます</small></button></div><div class="plan"><button class="go new" data-reset="bring"><b aria-hidden="true">←</b><span>${REAL ? 'かわいい' : 'リアル'}から写す</span><small>家具と部屋の広さ</small></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b><span>部屋だけ書き出す</span></button></div>` + plans.map(p => `<div class="plan">${p.id === naming ? `<div class="go">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85">` : '<i></i>'}<input id="planname" maxlength="24" aria-label="レイアウトの名前" value="${esc(p.name)}"></div>` : `<button class="go" data-load="${p.id}">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85" draggable="false">` : '<i></i>'}<span>${esc(p.name)}</span></button>`}
     <div class="acts">${[['over', '上書き', '上書きする'], ['name', '名前', '決定'], ['drop', '消す', '本当に消す']].filter(([k]) => !planArmed.endsWith(':' + p.id) || planArmed === k + ':' + p.id).filter(([k]) => p.id !== naming || k === 'name').map(([k, a, b]) => `<button data-act="${k}" data-id="${p.id}">${planArmed === k + ':' + p.id || p.id === naming ? b : a}</button>`).join('')}${planArmed.endsWith(':' + p.id) ? `<button data-act="stop" data-id="${p.id}">やめる</button>` : ''}</div></div>`).join('');
   $('plans').scrollLeft = x;
 }
@@ -1329,6 +1330,7 @@ $('plankinds').onclick = e => { const b = e.target.closest('button'); if (b) { p
 $('plans').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, p = plans.find(o => o.id === (d.load || d.id));
   if ('give' in d) return openGive();
+  if (d.reset) { planArmed = ''; drawPlans(); return startOver(d.reset); }
   if ('keep' in d) { planArmed = ''; return keepRoom(); }
   if (d.ready) { const r = ready.find(o => o.id === d.ready); return useRoom(r.room, r.taste === 'toy' ? 'toy' : 'real', r.name); }
   if (!p) return; if (d.load) { planArmed = ''; return useRoom(p.room, p.look, p.name); }
