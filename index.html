@@ -128,9 +128,10 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #tastes button[aria-pressed=true],#plankinds button[aria-pressed=true],#roomkinds button[aria-pressed=true]{background:var(--ink);color:#fff}
 #goods{display:flex;gap:8px;overflow-x:auto;padding:8px 20px 14px;height:168px}
 #goods.tall{height:212px;padding-top:16px}
-#goods button{flex:0 0 118px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--tint);border-radius:16px;padding:6px 6px 8px;font-size:13px;line-height:1.3}
+#goods button{position:relative;flex:0 0 118px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:var(--tint);border-radius:16px;padding:6px 6px 8px;font-size:13px;line-height:1.3}
 #goods button:hover{background:var(--accent);color:var(--on-accent)}
 #goods img{display:block;width:88px;height:88px}
+#goods em{position:absolute;right:5px;top:5px;padding:1px 6px;border-radius:9px;background:#fff;color:var(--ink);font-size:11px;font-style:normal;line-height:1.5;pointer-events:none}
 #roomset{height:168px;overflow:hidden auto;padding:8px 20px 4px;display:flex;flex-wrap:wrap;gap:6px 32px;align-items:flex-start;align-content:flex-start}
 #roomset>*{display:none!important}#roomset[data-part=floor]>.floor:not([hidden]),#roomset[data-part=wall]>.wall:not([hidden]),#roomset[data-part=low]>.low:not([hidden]),#roomset[data-part=ceil]>.ceil:not([hidden]),#roomset[data-part=view]>.view:not([hidden]),#roomset[data-part=light]>.light:not([hidden]),#roomset[data-part=size]>.size:not([hidden]){display:flex!important}
 #roomset>.tex:not([hidden]){flex-direction:column}
@@ -320,6 +321,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
       <h3>2026年12月27日</h3>
       <ul>
+        <li><i>新しい</i>テーマで選ぶと、そのテーマに合うデザインが一覧に出ます。種類の数も、画像のすみに出ます</li>
         <li><i>新しい</i>家具と小物が増えました。キッチンの家電、大きな冷蔵庫、バーカウンター、洋服ラック、書道の道具、羊の置物などです</li>
         <li><i>新しい</i>壁の下のほうだけ、飾り枠や板、別の壁紙にかえられます</li>
         <li><i>新しい</i>床・壁・天井の素材を見本から、リアルの窓の外は14種類から選べます</li>
@@ -431,7 +433,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="ambient.js?v=93e543a2"></script>
 <script src="export.js?v=3a1fd2c7"></script>
 <script src="order.js?v=ec406549"></script>
-<script src="game.js?v=19fab6c6"></script>
+<script src="tastes.js?v=0198b184"></script>
+<script src="game.js?v=23a37a5d"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {

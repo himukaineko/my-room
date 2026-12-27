@@ -600,11 +600,11 @@ function reseat(it, old) {
   }
   return true;
 }
-function addItem(t) {
-  const def = CATALOG[t], it = { id: S.next, t, c: firstColor(def, REAL) };
-  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; }
+function addItem(t, pose) { // pose: テーマで選んだ一覧の画像に写っていた種類。そのまま置く
+  const def = CATALOG[t], it = { id: S.next, t, c: firstColor(pose ? FORMS[t][pose] : def, REAL) };
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; } if (pose) it.pose = pose;
   if (def.veil && S.items.some(o => defOf(o).pillow && defOf(o).w > 1.3)) it.pose = 'futari';
-  const near = def.beside && besideOf(it, def.beside) || def.facing && facingOf(it, def.facing); if (!near && !it.p && !findSpot(it)) return toast(def.wall ? '壁に空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
+  const near = def.beside && besideOf(it, pose ? [pose === 'country' ? 'ckitchen' : 'kitchen'] : def.beside) || def.facing && facingOf(it, def.facing); if (!near && !it.p && !findSpot(it)) return toast(def.wall ? '壁に空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
   S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit();
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
 }
@@ -1106,24 +1106,25 @@ function shoot(key, fill, dir, tight) {
   thumbGL.render(thumbScene, thumbCam); thumbScene.remove(g); if (REAL) setEnvPower(keep);
   return thumbs[key] = thumbGL.domElement.toDataURL();
 }
-function thumb(t) {
-  const def = CATALOG[t];
-  return shoot(look + t, g => (def.icon || def.build)(kitFor(g, def, { lit: !!def.light, len: def.flush ? 0 : 0.14 })), def.ceil ? [0.6, def.flush ? -0.7 : 0.12, 1] : def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
+const thumbKey = (t, pose) => look + t + (pose ? '.' + pose : '');
+function thumb(t, pose) {
+  const def = pose ? FORMS[t][pose] : CATALOG[t];
+  return shoot(thumbKey(t, pose), g => (def.icon || def.build)(kitFor(g, def, { pose, lit: !!def.light, len: def.flush ? 0 : 0.14 })), def.ceil ? [0.6, def.flush ? -0.7 : 0.12, 1] : def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
 }
 const kindThumb = k => shoot('kind' + k, g => new Kit(g).ball(0.12, 0, 0, 0, { m: k, c: KINDS[k].pal[0] }), [0.4, 0.5, 1], 0.6);
 let roomPart = 'floor', tab = 'rest', taste = 'all', pumping = false;
 // 一覧の画像は、1コマに少しずつ作る(家具が増えても画面が止まらないように)
 function pump() {
   const t0 = performance.now(); let img; pumping = false;
-  while ((img = document.querySelector('#goods img[data-thumb]'))) { if (performance.now() - t0 > 10) { pumping = true; requestAnimationFrame(pump); return; } img.src = thumb(img.dataset.thumb); img.removeAttribute('data-thumb'); }
+  while ((img = document.querySelector('#goods img[data-thumb]'))) { if (performance.now() - t0 > 10) { pumping = true; requestAnimationFrame(pump); return; } img.src = thumb(img.dataset.thumb, img.dataset.pose); img.removeAttribute('data-thumb'); }
 }
 function openTab(id) {
   tab = id; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
   $('goods').hidden = id === 'room' || id === 'plans'; $('tastes').hidden = $('goods').hidden || id === 'season'; $('goods').classList.toggle('tall', id === 'season'); $('roomset').hidden = $('roomkinds').hidden = id !== 'room'; $('plans').hidden = $('plankinds').hidden = id !== 'plans';
   if (id === 'plans') return drawPlans();
   if (id === 'room') { drawRoomTab(); return showPicked(); }
-const list = Object.entries(CATALOG).filter(([, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps && !d.split || (d.taste || 'basic') === taste)).sort(byKind);
-  $('goods').innerHTML = list.map(([t, d]) => `<button data-add="${t}"><img ${thumbs[look + t] ? `src="${thumbs[look + t]}"` : `data-thumb="${t}"`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span></button>`).join('');
+const list = Object.entries(CATALOG).filter(([t, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps && !d.split || inTaste(t, d, taste))).sort(byKind);
+  $('goods').innerHTML = list.map(([t, d]) => { const p = id === 'season' ? undefined : formFor(t, taste), at = p ? ` data-pose="${p}"` : '', url = thumbs[thumbKey(t, p)]; return `<button data-add="${t}"${at}><img ${url ? `src="${url}"` : `data-thumb="${t}"${at}`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span>${formCount(t, d)}</button>`; }).join('');
   document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
   $('goods').scrollLeft = $('goods').scrollTop = 0;
 }
@@ -1167,7 +1168,7 @@ $('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['countr
 $('tastes').onclick = e => { const b = e.target.closest('button'); if (b) { taste = b.dataset.taste; openTab(tab); } };
 $('roomkinds').onclick = e => { const b = e.target.closest('button'); if (b) { roomPart = b.dataset.part; texOpen = ''; drawRoomTab(); showPicked(); $('roomkinds').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.tab); };
-$('goods').onclick = e => { const b = e.target.closest('button'); if (b) addItem(b.dataset.add); };
+$('goods').onclick = e => { const b = e.target.closest('button'); if (b) addItem(b.dataset.add, b.dataset.pose); };
 $('goods').addEventListener('wheel', e => { if (!beside() && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('goods').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 $('roomset').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.closest('.tex')) return; const d = b.dataset;
