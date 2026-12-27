@@ -767,7 +767,7 @@ const aboutPics = Object.fromEntries([...$('aboutpic').querySelectorAll('img')].
 function aboutTab(b, move) { for (const t of aboutTabs) { const on = t === b; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; $('p-' + t.id.slice(2)).classList.toggle('on', on); aboutPics[t.id.slice(2)].classList.toggle('on', on); } if (move) b.focus(); }
 $('help').onclick = () => { for (const k in aboutPics) aboutPics[k].src = `about/${k}_${REAL ? 'real' : 'toy'}.jpg`; $('about').showModal(); aboutTab(aboutTabs[0], true); };
 $('abouttabs').onclick = e => { const b = e.target.closest('button'); if (b) aboutTab(b); };
-$('abouttabs').onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) aboutTab(aboutTabs[(aboutTabs.indexOf(document.activeElement) + d + 3) % 3], true); };
+$('abouttabs').onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) aboutTab(aboutTabs[(aboutTabs.indexOf(document.activeElement) + d + aboutTabs.length) % aboutTabs.length], true); };
 $('aboutclose').onclick = () => $('about').close(); $('about').onclick = e => { if (e.target === $('about')) $('about').close(); };
 // 更新の記録は、いちばん新しい日だけ開いておき、前の日は日付と件数の1行にたたむ
 [...$('p-log').querySelectorAll('h3')].slice(1).forEach(h => {

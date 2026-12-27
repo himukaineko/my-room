@@ -228,6 +228,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 .lying.shooting{display:grid;grid-template:"top bar" auto "stage bar" minmax(0,1fr)/minmax(0,1fr) clamp(290px,40vw,340px)}.lying.shooting #top{grid-area:top}.lying.shooting #stage{grid-area:stage}.lying.shooting #snapbar{grid-area:bar;align-content:safe center;overflow:hidden auto;border-radius:20px 0 0 20px;padding:8px 14px;gap:4px 10px}.lying.shooting #snapbar .set button{padding:0 10px;font-size:14px;min-height:38px}.lying.shooting #snapbar .set button[aria-pressed=true]{min-height:32px;margin:3px 0}.lying.shooting #snapbar label:not(.check){flex:1 1 100%;min-height:36px;font-size:14px}.lying.shooting #snapbar input[type=range]{flex:1;width:auto}.lying #snapback{flex-wrap:nowrap;gap:3px}.lying #snapback>span,.lying #snapback .any b{display:none}.lying #snapcolors{flex:none;flex-wrap:nowrap;gap:3px}.lying #snapcolors button{width:27px;height:27px;min-height:0;border-width:3px}.lying #snapback .any{min-height:36px;margin:0}.lying #snapback .any input{width:32px}.lying.shooting #snapgo{flex:1;min-width:110px;padding:0 12px}.lying.shooting #whole{bottom:58px}}
 @media(max-width:345px){h1{font-size:14px}#top{padding:8px 6px 0 8px}.set button{padding:0 7px}#menu{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
+#p-maker .links{display:flex;flex-wrap:wrap;gap:10px}#p-maker .tip{gap:8px}#p-maker .tip svg{width:26px;height:26px}
 </style>
 </head>
 <body>
@@ -318,6 +319,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
       <h3>2026年12月27日</h3>
       <ul>
+        <li><i>新しい</i>「作った人」に、応援できるページ（Ko-fi）へのリンクを置きました</li>
         <li><i>新しい</i>壁の下のほうだけ、飾り枠や縦の板、別の壁紙にかえられます。「部屋」の「下の壁」から選べて、色と高さも変えられます</li>
         <li><i>新しい</i>バーカウンターと、高さの合うハイスツールが増えました</li>
         <li><i>新しい</i>洋服ラックが増えました。シャツとニット、メンズ、ワンピースなど、かける服を選べます</li>
@@ -350,8 +352,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       </ul>
   </section>
   <section role="tabpanel" id="p-maker" aria-labelledby="t-maker">
-      <p>日向（ひむかい）が作っています。<br>感想や、うまく動かない所は、Xで教えてください。</p>
-      <a href="https://x.com/himukai_an" target="_blank" rel="noopener">X @himukai_an</a>
+      <p>日向（ひむかい）が作っています。<br>感想や、うまく動かない所は、Xで教えてください。<br>気に入ったら、応援してもらえると嬉しいです。</p>
+      <div class="links"><a href="https://x.com/himukai_an" target="_blank" rel="noopener">X @himukai_an</a><a class="tip" href="https://ko-fi.com/nyanvas" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 9h17v11a6 6 0 0 1-6 6h-5a6 6 0 0 1-6-6z"/><path d="M22 12h2a4 4 0 0 1 0 8h-2"/><path class="p" d="M13.5 21.5l-4-4a2.4 2.4 0 0 1 4-2.6 2.4 2.4 0 0 1 4 2.6z"/></svg>Ko-fiで応援する</a></div>
   </section>
 </dialog>
 <dialog id="shot" aria-label="撮った写真">
@@ -438,7 +440,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="ambient.js?v=93e543a2"></script>
 <script src="export.js?v=3a1fd2c7"></script>
 <script src="order.js?v=ec406549"></script>
-<script src="game.js?v=5486f1e4"></script>
+<script src="game.js?v=652d0993"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {
