@@ -74,4 +74,4 @@ function plushKinds(t, kinds) { // kinds = { 種類: [名前, 形, 変わると�
   FORMS[t] = Object.fromEntries(Object.entries(kinds).map(([p, [, , o]]) => [p, { ...def, ...(def.taste && o && { pal: [o.rc, ...def.pal] }), ...o }]));
 }
 plushKinds('bear', { bear: ['くま'], penguin: ['ペンギン', penguin1, { h: 0.4, rc: '#4b5d73', pal: ['#4c6f95', '#8fb3cc', '#e79bb0', '#5fa777', '#5b5a78'] }], elephant: ['ぞう', elephant1, { h: 0.38, w: 0.36, d: 0.34, rc: '#93a3b1', pal: ['#a3bace', '#e79bb0', '#b9a7d6', '#f4efe6', '#f2b33d'] }] });
-plushKinds('dbear', { bear: ['くま'], bunny: ['うさぎ', bunny2, { h: 0.51, d: 0.32, rc: '#e8ddca', two: ['毛', 'リボン', M('velvet', '#7f9bb5'), FABRIC] }], dino: ['恐竜', dino2, { h: 0.41, d: 0.32, rc: '#8fa678', two: ['毛', '背びれ', M('velvet', '#cf8246'), FABRIC] }] });
+plushKinds('dbear', { bear: ['くま'], bunny: ['うさぎ', bunny2, { h: 0.51, d: 0.32, rc: '#e8ddca', two: ['毛', 'リボン', M('velvet', '#7f9bb5'), FABRIC] }], dino: ['恐竜', dino2, { h: 0.41, d: 0.32, rc: '#8fa678', two: ['毛', '背びれ', M('velvet', '#cf8246'), FABRIC] }], sheep: ['羊', k => lamb(k), { h: 0.4, d: 0.32, rc: '#f3ebdc', two: ['毛', 'リボン', M('velvet', '#b5443c'), FABRIC] }] });

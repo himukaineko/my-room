@@ -645,7 +645,7 @@ function drawCatCard(it) {
 function changeCat(d) {
   const it = byId(selected), old = { ...it }; let moved = false, lay = false;
   if (d.pose) { // 大きさが変わるので、入らなければ向きを変え、それでもだめなら別の場所へ
-    const was = defOf(it); it.pose = d.pose; if (was.plush && it.c === firstColor(was, REAL)) it.c = firstColor(defOf(it), REAL); // ぬいぐるみは、色を選んでいなければ、その種類の色になる
+    const was = defOf(it); it.pose = d.pose; if ((was.plush || was.tinted) && it.c === firstColor(was, REAL)) it.c = firstColor(defOf(it), REAL); // ぬいぐるみ、おふだ、羊の置物は、色を選んでいなければ、その種類の色になる
     if (was.wall) { keepIn(it); moved = !fits(it); if (moved && !findSpot(it)) { Object.assign(it, old); return toast('この大きさで貼れる場所がありません'); } }
     const at = { x: it.x, z: it.z, r: it.r, p: it.p, s: it.s }; lay = !!defOf(it).over && !it.p; const tries = was.wall || !lay && !defOf(it).reach && [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it, it.s)) return false; keepIn(it); return fits(it); });
     if (!tries) { Object.assign(it, at); moved = findSpot(it); if (!moved) { for (const k in it) delete it[k]; Object.assign(it, old); return toast(old.pose && d.pose === 'drape' ? 'かけられる家具がありません。ソファや椅子、ベッドを置いてください' : defOf(it).plush ? 'この大きさで置ける場所がありません' : defOf(it).forms ? 'この置き方で置ける場所がありません' : 'このポーズで置ける場所がありません'); } }
