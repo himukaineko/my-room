@@ -1254,19 +1254,38 @@ function thumb(t, pose) {
   return shoot(thumbKey(t, pose), g => (def.icon || def.build)(kitFor(g, def, { pose: pat ? undefined : pose, pat, lit: !!def.light, len: def.flush ? 0 : 0.14 })), def.ceil ? [0.6, def.flush ? -0.7 : 0.12, 1] : def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
 }
 const kindThumb = k => shoot('kind' + k, g => new Kit(g).ball(0.12, 0, 0, 0, { m: k, c: KINDS[k].pal[0] }), [0.4, 0.5, 1], 0.6);
-let roomPart = 'floor', tab = 'rest', taste = 'all', pumping = false;
+let sub = '', roomPart = 'floor', tab = 'rest', taste = 'all', pumping = false;
 // 一覧の画像は、1コマに少しずつ作る(家具が増えても画面が止まらないように)
 function pump() {
   const t0 = performance.now(); let img; pumping = false;
   while ((img = document.querySelector('#goods img[data-thumb]'))) { if (performance.now() - t0 > 10) { pumping = true; requestAnimationFrame(pump); return; } img.src = thumb(img.dataset.thumb, img.dataset.pose); img.removeAttribute('data-thumb'); }
 }
+const goodsHTML = list => list.map(([t, d, p]) => { const at = p ? ` data-pose="${p}"` : '', url = thumbs[thumbKey(t, p)]; return `<button data-add="${t}"${at}><img ${url ? `src="${url}"` : `data-thumb="${t}"${at}`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span>${formCount(t, d)}</button>`; }).join('');
+// 検索(find.js の findItems)。開いている間は、タブの代わりに文字を入れる欄を出す
+const seeking = () => document.body.classList.contains('seeking');
+function drawFound() {
+  const q = $('seektext').value.trim(), list = findItems(q); $('seekclear').hidden = !q;
+  $('seeknote').textContent = !q ? '家具と小物を、ぜんぶのタブから探します' : list.length ? `${list.length}件見つかりました` : '見つかりませんでした。短い言葉や、別の呼び方でも試してください';
+  $('goods').innerHTML = goodsHTML(list.map(([t, d, , p]) => [t, d, p || formFor(t, 'all')])); $('goods').scrollLeft = $('goods').scrollTop = 0; if (!pumping) pump();
+}
+function seekMode(on) {
+  document.body.classList.toggle('seeking', on); $('seekrow').hidden = $('seeknote').hidden = !on;
+  if (!on) { openTab(tab); return $('seek').focus({ preventScroll: true }); }
+  for (const k of ['tastes', 'subrow', 'plans', 'plankinds', 'roomset', 'roomkinds']) $(k).hidden = true;
+  $('goods').hidden = false; $('goods').classList.remove('tall'); $('seektext').value = ''; drawFound(); $('seektext').focus();
+}
 function openTab(id) {
+  if (seeking()) { if (id === tab) return drawFound(); document.body.classList.remove('seeking'); $('seekrow').hidden = $('seeknote').hidden = true; }
   tab = id; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
   $('goods').hidden = id === 'room' || id === 'plans'; $('tastes').hidden = $('goods').hidden || id === 'season'; $('goods').classList.toggle('tall', id === 'season'); $('roomset').hidden = $('roomkinds').hidden = id !== 'room'; $('plans').hidden = $('plankinds').hidden = id !== 'plans';
-  if (id === 'plans') return drawPlans();
+  $('subrow').hidden = true; if (id === 'plans') return drawPlans();
   if (id === 'room') { drawRoomTab(); return showPicked(); }
-const list = Object.entries(CATALOG).filter(([t, d]) => d.group === id && (id === 'season' || taste === 'all' || d.cat || d.steps && !d.split || inTaste(t, d, taste))).sort(byKind);
-  $('goods').innerHTML = list.map(([t, d]) => { const p = id === 'season' ? undefined : formFor(t, taste), at = p ? ` data-pose="${p}"` : '', url = thumbs[thumbKey(t, p)]; return `<button data-add="${t}"${at}><img ${url ? `src="${url}"` : `data-thumb="${t}"${at}`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span>${formCount(t, d)}</button>`; }).join('');
+const suits = (t, d) => id === 'season' || taste === 'all' || d.cat || d.steps && !d.split || inTaste(t, d, taste);
+  const subs = id === 'small' ? Object.keys(SUBS).filter(n => [...SUB_IDS[n]].some(t => suits(t, CATALOG[t]))) : []; if (!subs.includes(sub)) sub = ''; // テーマに合う物がない種類のボタンは出さない
+  $('subrow').hidden = !subs.length; $('subs').innerHTML = [['', 'すべて'], ...subs.map(n => [n, n])].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${k === sub}">${n}</button>`).join('');
+  $('tastesel').value = taste; $('tastepick').classList.toggle('on', taste !== 'all'); $('tastepick').firstElementChild.textContent = taste === 'all' ? 'テーマ' : $('tastesel').selectedOptions[0].textContent;
+  const list = Object.entries(CATALOG).filter(([t, d]) => (sub ? SUB_IDS[sub].has(t) : d.group === id) && suits(t, d)).sort(byKind);
+  $('goods').innerHTML = goodsHTML(list.map(([t, d]) => [t, d, id === 'season' ? undefined : formFor(t, taste)]));
   document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
   $('goods').scrollLeft = $('goods').scrollTop = 0;
 }
@@ -1307,10 +1326,15 @@ function resize(key, by) {
 }
 $('tabs').innerHTML = [['plans', 'レイアウト'], ['room', '部屋の設定'], ...GROUPS].map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('');
 $('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ'], ['basic', 'ベーシック']].map(([k, n]) => `<button data-taste="${k}">${n}</button>`).join('');
+$('tastesel').innerHTML = [...$('tastes').children].map(b => `<option value="${b.dataset.taste}">${b.textContent}</option>`).join('');
+$('tastesel').onchange = e => { taste = e.target.value; openTab(tab); };
+$('subs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('subs').scrollLeft; sub = b.dataset.sub; openTab(tab); $('subs').scrollLeft = x; $('subs').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
+$('seek').onclick = () => seekMode(true); $('seekclose').onclick = () => seekMode(false); $('seekclear').onclick = () => { $('seektext').value = ''; drawFound(); $('seektext').focus(); };
+$('seektext').oninput = drawFound; $('seektext').onkeydown = e => { e.stopPropagation(); if (e.key === 'Escape' && !e.isComposing) seekMode(false); };
 $('tastes').onclick = e => { const b = e.target.closest('button'); if (b) { taste = b.dataset.taste; openTab(tab); } };
 $('roomkinds').onclick = e => { const b = e.target.closest('button'); if (b) { roomPart = b.dataset.part; texOpen = ''; drawRoomTab(); showPicked(); $('roomkinds').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.tab); };
-$('goods').onclick = e => { const b = e.target.closest('button'); if (b) addItem(b.dataset.add, b.dataset.pose); };
+$('goods').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (seeking() && innerWidth <= 640) seekMode(false); addItem(b.dataset.add, b.dataset.pose); };
 $('goods').addEventListener('wheel', e => { if (!beside() && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { $('goods').scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 $('roomset').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.closest('.tex')) return; const d = b.dataset;

@@ -233,6 +233,25 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 @media(max-width:345px){h1{font-size:14px}#top{padding:8px 6px 0 8px}.set button{padding:0 7px}#menu{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
 #p-maker .links{display:flex;flex-wrap:wrap;gap:10px}#p-maker .tip{gap:8px}#p-maker .tip svg{width:26px;height:26px}
+/* 検索と、小物の中を分けるボタン */
+#seek{flex:none;align-self:flex-start;display:flex;align-items:center;gap:6px;min-height:40px;margin:8px 6px 0 4px;padding:0 14px 0 11px;border-radius:20px;background:var(--tint);font-size:14px;white-space:nowrap}#seek:hover{background:var(--accent);color:var(--on-accent)}
+:is(#seek,#seekbox) svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#seekrow{display:flex;align-items:center;gap:6px;padding:8px 16px 0 20px}#seekrow[hidden],#subrow[hidden],#seekrow:not([hidden])~#tabrow{display:none}
+#seekbox{flex:1;min-width:0;max-width:520px;display:flex;align-items:center;gap:8px;height:44px;padding:0 4px 0 14px;border-radius:22px;background:var(--tint)}#seekbox:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}#seektext{flex:1;min-width:0;height:100%;border:0;background:none;color:inherit;font:inherit;font-size:16px;font-weight:700}#seektext:focus-visible{outline:0;box-shadow:none}#seektext::placeholder{color:var(--soft);opacity:1;font-weight:500}
+#seekclear{width:36px;min-height:36px;padding:0;display:grid;place-items:center}#seekclear[hidden]{display:none}#seekclose{flex:none;padding:0 12px;font-size:15px}
+#seeknote{margin:0;padding:8px 20px 0;min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--soft)}#seeknote[hidden]{display:none}
+#subrow{display:flex;align-items:center;padding:8px 0 0 20px}#subs{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px 20px 4px 4px;margin:-4px 0 -4px -4px}
+#subs button{flex:none;min-height:36px;padding:0 14px;font-size:14px;border-radius:18px;background:var(--tint)}#subs button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+#tastepick{display:flex;position:relative;flex:none;align-items:center;height:36px;margin-right:6px;padding:0 28px 0 12px;border-radius:18px;box-shadow:inset 0 0 0 2px var(--tint);font-size:14px;font-weight:700;white-space:nowrap}#tastepick::after{content:"";position:absolute;right:13px;top:12px;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}#tastepick.on{background:var(--ink);color:#fff}#tastepick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}#tastepick:focus-within{outline:3px solid var(--accent)}
+#shelf:has(#subrow:not([hidden])) #tastes{display:none}
+@media(max-width:640px){#subrow{padding-left:14px}#seek{width:40px;padding:0;justify-content:center;margin-right:0}#seek span{display:none}#stow{margin-right:12px}
+/* スマホの検索は画面の上から。キーボードが出ても、結果が隠れない */
+.seeking #shelf{position:fixed;inset:0;z-index:8;border-radius:0;display:flex;flex-direction:column}.seeking #seekrow{padding:8px 6px 0 12px}.seeking #seeknote{padding:4px 16px 0;min-height:36px}.seeking #goods{flex:1;height:auto;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;align-content:start;overflow:hidden auto;padding:8px 14px 24px}.seeking #goods button{padding-bottom:10px}}
+#goods .none{grid-column:1/-1;flex:1;margin:12px 0;color:var(--soft);font-size:14px}
+.side #subrow{grid-area:kinds;align-items:flex-start;flex-wrap:wrap;gap:6px;padding:8px 12px 0}.side #subs{display:contents}.side #tastepick{height:34px;margin:0;font-size:13px}.side #subrow{gap:5px}.side #subs button{padding:0 10px;font-size:13px;min-height:34px}
+.side #seek{grid-area:dock;justify-self:start;width:40px;padding:0;justify-content:center;margin:10px 0 0 12px}.side #seek span{display:none}.side:not(.lying) #dock{margin-left:56px;padding:0 10px 0 8px;gap:4px;font-size:13px;white-space:nowrap}.side:not(.lying) #stow{margin-right:10px;padding:0 10px 0 6px;font-size:13px}
+.side.seeking #shelf{grid-template:"seek" auto "note" auto "list" minmax(0,1fr)/minmax(0,1fr)!important}.side #seekrow{grid-area:seek;padding:10px 8px 0 12px}.side #seeknote{grid-area:note;padding:4px 16px 0;min-height:32px}.seeking #tabrow{display:none!important}
+.lying.side #subrow{flex-wrap:nowrap;align-items:center;padding:7px 0 0 8px}.lying.side #subs{display:flex;flex-wrap:nowrap}.lying.side #seek{grid-area:stow;min-height:36px;width:36px;margin:6px 0 0 4px}.lying.side #stow{margin-left:44px}
 </style>
 </head>
 <body>
@@ -326,6 +345,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
       <h3>2026年12月28日</h3>
       <ul>
+        <li><i>新しい</i>アイテムを検索できます。「小物・植物」は、食べものや本などの種類でも選べます</li>
         <li><i>新しい</i>暮らしの小物が増えました。原稿用紙、缶ビール、ウォーターサーバー、物干し、段ボール、カップ麺、ハンドドリップ、朝ごはん、パンケーキ、読みかけの本、壁につけるキッチンツールです</li>
         <li><i>新しい</i>カウンターや棚の横にも、壁にも付けられるタオル掛けが増えました</li>
         <li><i>新しい</i>ロフトベッドが増えました。下が空いている物は、好きな家具を下に置けます。デスクつきと、くつろげるチルスペースつきもあります</li>
@@ -388,7 +408,10 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </dialog>
 <div id="shelf">
   <button id="unstow" aria-expanded="false" aria-controls="shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>アイテムを出す</button>
-  <div id="tabrow"><div id="tabs" role="tablist" aria-label="家具の種類"></div><button id="dock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.500" width="17" height="15" rx="2.500"/><path class="in" d=""/></svg><span></span></button><button id="stow" aria-expanded="true" aria-controls="shelf" aria-label="アイテム欄を隠す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>隠す</button></div>
+  <div id="tabrow"><div id="tabs" role="tablist" aria-label="家具の種類"></div><button id="seek" aria-label="アイテムを検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 20.500 20.500"/></svg><span>検索</span></button><button id="dock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.500" width="17" height="15" rx="2.500"/><path class="in" d=""/></svg><span></span></button><button id="stow" aria-expanded="true" aria-controls="shelf" aria-label="アイテム欄を隠す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>隠す</button></div>
+  <div id="seekrow" role="search" hidden><div id="seekbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 20.500 20.500"/></svg><input id="seektext" type="text" enterkeyhint="search" autocomplete="off" placeholder="コップ、くまなど" aria-label="アイテムを検索"><button id="seekclear" aria-label="文字を消す" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div><button id="seekclose">とじる</button></div>
+  <p id="seeknote" role="status" hidden></p>
+  <div id="subrow" hidden><label id="tastepick"><span>テーマ</span><select id="tastesel" aria-label="テーマ"></select></label><div id="subs" role="group" aria-label="小物の種類"></div></div>
   <div id="tastes" role="group" aria-label="家具のテイスト"></div>
   <div id="goods"></div>
   <div id="plankinds" role="group" aria-label="レイアウトの種類" hidden></div>
@@ -417,8 +440,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="lang-en.js?v=530c0bf5"></script>
-<script src="lang-ko.js?v=da7a48b4"></script>
+<script src="lang-en.js?v=46599e99"></script>
+<script src="lang-ko.js?v=9e49e576"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
@@ -468,10 +491,11 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="sound.js?v=913f8bfb"></script>
 <script src="ambient.js?v=93e543a2"></script>
 <script src="export.js?v=9c32416c"></script>
-<script src="order.js?v=1b015747"></script>
+<script src="order.js?v=b1b6a9fe"></script>
 <script src="tastes.js?v=f917fd61"></script>
 <script src="stick.js?v=24331f02"></script>
-<script src="game.js?v=2c0789c9"></script>
+<script src="find.js?v=d1dd051d"></script>
+<script src="game.js?v=628f497c"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {
