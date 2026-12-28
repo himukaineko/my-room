@@ -3,9 +3,10 @@
 // game.js の中の物は G で受けとる(game.js は中身が外から見えない)
 const makeStick = G => {
   const { byId, defOf, clamp, snap, hits, area, placeView, findSpot, toast } = G;
+  const Grip = makeGrip({ byId, clamp, snap, get S() { return G.S; }, get selected() { return G.selected; }, get drag() { return G.drag; }, get ray() { return G.ray; }, open: it => open(it) }); // 棒に掛ける物(dim4.js)
   const wide = (o, side) => side % 2 ? defOf(o).d : defOf(o).w, edge = (o, side) => (side % 2 ? defOf(o).w : defOf(o).d) / 2;
   const SOLID = ['store', 'desk', 'rest', 'tech'], goodHost = t => { const d = CATALOG[t]; return !!d && !d.wall && !d.small && SOLID.includes(d.group); }, canHost = o => goodHost(o.t) && !o.p;
-  const drop = it => { delete it.on; delete it.side; return it; };
+  const drop = it => { delete it.on; delete it.side; delete it.rail; return it; };
   const FIRST = ['kunit', 'kitchen', 'ckitchen', 'bcounter']; // 足したときに、先にさがす相手
   const probe = new THREE.Raycaster(), V = (...a) => new THREE.Vector3(...a);
   // 面のでこぼこを、外から光線を当てて測る。返すのは、置く場所のいちばん外のふちから、付く面までの奥行き。付けられない所なら null
@@ -18,7 +19,7 @@ const makeStick = G => {
       for (const y of [-0.42, -0.2, 0.05, 0.25]) for (const x of [-0.36, -0.12, 0.12, 0.36]) { const h = at(x * def.w, y * def.h); if (h && h.d < near - 0.03) gap = null; } } } // 取っ手などが、タオルをつきぬける所はだめ
     memo.set(key, gap); return gap;
   }
-  const frame = it => { const o = byId(it.on), [ox, oz] = TURN[it.side](0, 1), [tx, tz] = TURN[it.side](1, 0), e = edge(o, it.side) - (depthAt(o, it) || 0), [x, z] = TURN[o.r](ox * e + tx * it.u, oz * e + tz * it.u); return { x: o.x + x, z: o.z + z, y: it.y, r: (o.r + it.side) % 4 }; };
+  const frame = it => { if (Grip.isGrip(it)) return Grip.frame(it); const o = byId(it.on), [ox, oz] = TURN[it.side](0, 1), [tx, tz] = TURN[it.side](1, 0), e = edge(o, it.side) - (depthAt(o, it) || 0), [x, z] = TURN[o.r](ox * e + tx * it.u, oz * e + tz * it.u); return { x: o.x + x, z: o.z + z, y: it.y, r: (o.r + it.side) % 4 }; };
   // 前に、壁や大きな家具がないか
   function open(it) {
     const f = frame(it), d = defOf(it), [ox, oz] = TURN[f.r](0, 1), [tx, tz] = TURN[f.r](1, 0), w = d.w / 2 - 0.02, a = [f.x - Math.abs(tx) * w + Math.min(0, ox * d.d), f.x + Math.abs(tx) * w + Math.max(0, ox * d.d), f.z - Math.abs(tz) * w + Math.min(0, oz * d.d), f.z + Math.abs(tz) * w + Math.max(0, oz * d.d)];
@@ -26,12 +27,13 @@ const makeStick = G => {
     return !G.S.items.some(o => o.id !== it.on && !o.p && canHost(o) && !G.TUCK[o.t] && defOf(o).h > it.y - d.h / 2 && hits(a, area(o), 0.004));
   }
   const fitsOn = it => {
+    if (Grip.isGrip(it)) return Grip.fits(it);
     const o = byId(it.on), d = defOf(it); if (!o || !canHost(o)) return false;
     if (Math.abs(it.u) + d.w / 2 > wide(o, it.side) / 2 + 0.01 || it.y - d.h / 2 < 0 || it.y + d.h / 2 > defOf(o).h + 0.01) return false;
     if (G.S.items.some(q => q.id !== it.id && q.on === it.on && q.side === it.side && Math.abs(q.u - it.u) < (defOf(q).w + d.w) / 2 - 0.012 && Math.abs(q.y - it.y) < (defOf(q).h + d.h) / 2 - 0.012)) return false;
     return depthAt(o, it) !== null && open(it);
   };
-  const keep = it => { const o = byId(it.on), d = defOf(it), m = Math.max(0, wide(o, it.side) / 2 - d.w / 2); it.u = clamp(it.u, -m, m); it.y = clamp(it.y, d.h / 2, Math.max(d.h / 2, defOf(o).h - d.h / 2)); };
+  const keep = it => { if (Grip.isGrip(it)) return Grip.keep(it); const o = byId(it.on), d = defOf(it), m = Math.max(0, wide(o, it.side) / 2 - d.w / 2); it.u = clamp(it.u, -m, m); it.y = clamp(it.y, d.h / 2, Math.max(d.h / 2, defOf(o).h - d.h / 2)); };
   // (u, y) に近い、付けられる所
   function near(it, o, side, u, y, far) {
     const was = { ...it }, G = 0.0625, n = Math.floor(far / G + 1e-6), list = []; delete it.wall; Object.assign(it, { on: o.id, side });
@@ -40,14 +42,15 @@ const makeStick = G => {
     for (const k in it) delete it[k]; Object.assign(it, was); return false;
   }
   return {
-    canHost, fits: fitsOn, keep, frame,
+    canHost, fits: fitsOn, keep, frame, hold: Grip.hold,
     // 保存データを読む。相手がなければ、壁の物にもどす
-    read(it, i) { if (!Number.isInteger(i.on)) return; delete it.wall; it.on = i.on; it.side = ((i.side | 0) % 4 + 4) % 4; },
-    check(items) { for (const it of items) if (it.on !== undefined) { const o = items.find(q => q.id === it.on); if (!o || !goodHost(o.t) || o.p) { drop(it).wall = 'n'; it.y = CATALOG[it.t].y; } } },
+    read(it, i) { if (!Number.isInteger(i.on)) return; delete it.wall; it.on = i.on; it.side = ((i.side | 0) % 4 + 4) % 4; if (Grip.isGrip(it)) it.rail = String(i.rail).slice(0, 12); },
+    check(items) { for (const it of items) if (it.on !== undefined) { const o = items.find(q => q.id === it.on); if (!o || !goodHost(o.t) || o.p || Grip.isGrip(it) && !Grip.has(o)) { drop(it).wall = 'n'; it.y = CATALOG[it.t].y; } } },
     of: list => G.S.items.filter(i => list.some(o => o.id === i.on)), drop,
     follow(o) { for (const i of G.S.items) if (i.on === o.id) placeView(i); },
     // 足したとき。いま選んでいる家具、キッチンのカウンターの順にさがす。なければ壁へ
     find(it) {
+      if (Grip.isGrip(it)) return Grip.find(it) || !drop(it);
       const was = it.on, mine = G.selected && byId(G.selected), rank = o => o.id === was ? 0 : o === mine ? 1 : 2, d = defOf(it);
       for (const o of G.S.items.filter(o => canHost(o) && (o.id === was || FIRST.includes(o.t) || o === mine && ['store', 'desk', 'tech'].includes(defOf(o).group) && !G.TUCK[o.t])).sort((a, b) => rank(a) - rank(b))) {
         const seen = s => { const [x, z] = TURN[(o.r + s) % 4](0, 1); return x * (G.camera.position.x - o.x) + z * (G.camera.position.z - o.z) > 0; };
@@ -57,6 +60,7 @@ const makeStick = G => {
     },
     // つかんで動かしているとき。指した所に家具の側面があれば付ける。なければ false で、壁に付く
     drag(it) {
+      if (Grip.isGrip(it)) return Grip.drag(it);
       const list = G.S.items.filter(canHost).map(o => G.views.get(o.id)).filter(v => v?.visible), hit = G.ray.intersectObjects(list, true).find(h => h.object.visible); if (!hit) return false;
       let q = hit.object; while (q && !q.userData.id) q = q.parent; const o = q && byId(q.userData.id); if (!o) return false;
       const p = q.worldToLocal(hit.point.clone()), c = q.worldToLocal(G.camera.position.clone());

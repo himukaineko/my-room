@@ -67,10 +67,10 @@ const REAL_TIMES = {
 };
 const timeNow = () => (REAL ? REAL_TIMES : TIMES)[S.time];
 // 天板の下に半分まで入れてよい組み合わせ
-const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable', 'bcounter', 'hround'], LOW = ['low', 'kotatsu', 'mcoffee', 'jchabu', 'jdesk'];
-const TUCK = { chair: TABLES, stool: TABLES, mchair: TABLES, mshell: TABLES, cchair: TABLES, rstool: TABLES, bstool: ['bcounter'], hseat: [...TABLES, 'hdress'], floorcushion: [...TABLES, ...LOW], jzabu: LOW, jzaisu: LOW };
+const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable', 'bcounter', 'hround', 'gdesk'], LOW = ['low', 'kotatsu', 'mcoffee', 'jchabu', 'jdesk'];
+const TUCK = { gchair: TABLES, chair: TABLES, stool: TABLES, mchair: TABLES, mshell: TABLES, cchair: TABLES, rstool: TABLES, bstool: ['bcounter'], hseat: [...TABLES, 'hdress'], floorcushion: [...TABLES, ...LOW], jzabu: LOW, jzaisu: LOW, pbench: ['gpiano'] };
 
-const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'tv.real', 'xtree', 'nkado', 'ttana', 'cattower', 'aspk', 'tpedal', 'tbasket', 'gbar', 'hbed', 'hdress', 'hsofa', 'hstand', 'hside', 'oarc', 'otripod', 'oobje', 'oup', 'oloft'];
+const HUG = ['bten', 'bwagon', 'dsofa', 'gpbed', 'gdesk', 'gchair.tatamu', 'bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'tv.real', 'xtree', 'nkado', 'ttana', 'cattower', 'aspk', 'tpedal', 'tbasket', 'gbar', 'hbed', 'hdress', 'hsofa', 'hstand', 'hside', 'gpiano', 'oarc', 'otripod', 'oobje', 'ohana', 'danro', 'oup', 'oloft'];
 
 // 写真の番号。l: で始まる物は、このブラウザの中だけにある写真
 const isPhotoId = v => typeof v === 'string' && /^(l:)?[\w-]{1,80}$/.test(v), ALBUM = 60;
@@ -89,11 +89,12 @@ function clean(raw, lk) {
   if (ceilsFor(real).slice(1).some(e => e[0] === raw.ceil)) out.ceil = raw.ceil; if (hex(raw.ceilc)) out.ceilc = raw.ceilc; // 天井。書いていなければ白
   if (lowKinds(real).slice(1).some(e => e[0] === raw.low)) { out.low = raw.low; out.lowc = hex(raw.lowc, lowFirst(raw.low, real)); out.lowh = num(raw.lowh, DADO_MIN, DADO_MAX, DADO_H); } // 下の壁。書いていなければ、なし
   const glow = num(raw.glow, 0.1, 2, 1); if (glow !== 1) out.glow = glow; // 明かりの強さ。1 がふつう
+  for (const [k, list] of [['soil', SOILS], ['soilf', SOIL_FLOORS]]) if (outOnly(k === 'soil' ? '壁のよごれ' : '床のよごれ', list).some(e => e[0] === raw[k])) out[k] = raw[k]; if (Number.isFinite(raw.soilp)) out.soilp = clamp(raw.soilp, 0.1, 1); // よごれ(grime.js)。書いていなければ、なし
   const off = Object.keys(TIMES).filter(t => Array.isArray(raw.off) && raw.off.includes(t)); if (off.length) out.off = off; // 明かりをまとめて消している時間帯
   if (real) out.floorc = hex(raw.floorc, (FL.find(e => e[0] === out.floor) || FL[0])[2]);
   for (let i of raw.items.slice(0, 300)) {
     const moved = { ldrape: 'hlace', lheap: 'hlace', lace: 'hlong', ltorso: 'hlong' }[i?.pose]; if (moved && ['lblanket', 'hgown'].includes(i.t)) i = { ...i, t: moved }; i = unmerge(i); // 前は、ブランケットとドレスの種類の1つだった
-    if (i?.t === 'lmuki') i = { ...i, t: 'lmikan', pose: 'muki' }; if (i?.t === 'shoef' && i.pose === 'canvas') i = { ...i, t: 'shoem', pose: 'sneaker' }; // むいたみかんは、前は別の家具だった。レディースのスニーカーは、メンズのほうにまとめた
+    if (i?.t === 'lmuki') i = { ...i, t: 'lmikan', pose: 'muki' }; if (i?.t === 'shoef' && i.pose === 'canvas') i = { ...i, t: 'shoem', pose: 'sneaker' }; if (i?.t === 'lfruit' && (!i.pose || i.pose === 'mori' || i.pose === 'dan')) i = { ...i, pose: 'cut' }; // むいたみかんは、前は別の家具だった。レディースのスニーカーは、メンズのほうにまとめた。フルーツの盛り合わせとスタンドは、カットフルーツに変えた
     if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
     const base = CATALOG[i.t], def = base.mixed && FORMS[i.t][Object.hasOwn(base.forms, i.pose) ? i.pose : 'kawaii'] || base, it = { id: i.id, t: i.t, c: hex(i.c, firstColor(def, real)) }, two = def.two || FORMS[i.t]?.[i.pose]?.two; // 取っ手などは、種類によってあったりなかったりする
     if (kind(i.m)) it.m = i.m; if (two && hex(i.c2)) it.c2 = i.c2; if (two && kind(i.m2)) it.m2 = i.m2;
@@ -120,7 +121,7 @@ const longest = def => def.flush ? 0 : WALL_H - def.h - 0.4, lenOf = it => it.le
 const firstForm = def => def.forms.heap ? 'heap' : Object.keys(def.forms)[0];
 const firstColor = (def, real) => real ? def.rc || KINDS[def.m].pal[0] : def.pal[0];
 
-// 部屋は「かわいい」「リアル」で1つずつ。S は今見えているほう
+// 部屋は「シンプル」(toy)「リアル」で1つずつ。S は今見えているほう
 let S, selected = null, history = [], cursor = -1, hadSave = false, savedAt = 0, look = 'real', rooms = {}, album = [];
 const steps = {}; // もう片方の部屋の「もどす」の記録
 // 前の見本の部屋を、さわらずにそのまま使っているか。そのときだけ新しい見本に入れかえる
@@ -285,7 +286,7 @@ function buildRoom() {
     const base = own(new THREE.BoxGeometry(len, 0.09, 0.025), new THREE.MeshStandardMaterial({ color: '#fbf6ee', roughness: 0.9 })); base.position.set(0, 0.045, 0.0125); base.receiveShadow = true;
     g.add(body, face); if (S.low) { makeDado(g, len, lower, own, dadoOf(n)); base.geometry.dispose(); base.material.dispose(); } else g.add(base); house.add(g); walls[n] = g;
   }
-  redraw();
+  Soil.dress(S, walls, house, WALL_H); redraw();
 }
 // リアルモードの箱。窓のところは本当に穴をあけて、光を通す
 let holesNow = '';
@@ -314,7 +315,7 @@ function buildRealRoom(own) {
     const solid = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false }), [upper, lower] = S.low ? cutAt(solid, lowH(), z => z > T - 1e-4) : [solid]; if (lower) makeDado(g, len, lower.translate(0, 0, -T), own, dadoOf(n));
     const wall = own(upper, surface(S.paper, S.wallc)); wall.position.z = -T; wall.castShadow = wall.receiveShadow = true; g.add(wall); house.add(g); walls[n] = g;
   }
-  redraw();
+  Soil.dress(S, walls, house, WALL_H); redraw();
 }
 const wallLen = n => n === 'n' || n === 's' ? S.w : S.d;
 const wallShown = n => ({ n: camera.position.z > -S.d / 2, s: camera.position.z < S.d / 2, w: camera.position.x > -S.w / 2, e: camera.position.x < S.w / 2 })[n];
@@ -391,7 +392,7 @@ const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REA
 const kitFor = (g, def, it) => {
   const f = n => { const p = partOf(def, it, n); return REAL || imgOf(p.m) ? p : p.c; }, k = new Kit(g, f(0), it.id ? litNow(it) : it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
   if (def.ceil) k.len = it.len ?? def.len; if (def.slide) k.open = it.id ? openOf(it) : def.slide; k.fc = def.fill && it.fc; k.tint = isLamp(def) && it.lc || undefined; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; }
-  if (def.pats) k.pat = it.pat; if (def.forms) { k.pose = it.pose; if (hung(it)) k.under = underOf(it); } return k;
+  if (def.grip) k.hold = Stick.hold(it); if (def.pats) k.pat = it.pat; if (def.forms) { k.pose = it.pose; if (hung(it)) k.under = underOf(it); } return k;
 };
 // 家具にかけた布。家具の形に沿わせるので、位置が変わったら作り直す
 const hung = it => !!it.p && !!defOf(it).over;
@@ -432,10 +433,10 @@ function buildView(it) {
   dropView(views.get(it.id));
   const g = new THREE.Group(), def = defOf(it); def.build(kitFor(g, def, it)); const cut = imgUV(g); fuse(g); g.userData.own = [...g.userData.own || [], ...cut];
   if (def.hit) { const m = new THREE.Mesh(roundBox(def.w, def.h, def.d, 0), paint('#000000')); m.position.y = def.ceil ? -lenOf(it) - def.h / 2 : def.h / 2; m.visible = false; g.add(m); }
-  g.userData.id = it.id; if (def.over) g.userData.cloth = clothKey(it); views.set(it.id, g); furniture.add(g); placeView(it);
+  g.userData.id = it.id; if (def.grip) g.userData.hold = Stick.hold(it); if (def.over) g.userData.cloth = clothKey(it); views.set(it.id, g); furniture.add(g); placeView(it);
 }
 function placeView(it) {
-  const g = views.get(it.id), def = defOf(it); if (!g) return;
+  const g = views.get(it.id), def = defOf(it); if (!g) return; if (def.grip && g.userData.hold !== Stick.hold(it)) return buildView(it); // 掛ける棒の太さが変わった
   if (it.on) { const f = frameOf(it); g.position.set(f.x, f.y, f.z); g.rotation.y = f.r * Math.PI / 2; } // 家具に付けた物(stick.js)
   else if (def.wall) {
     const { wall: n, u, y } = it;
@@ -502,7 +503,6 @@ function fits(it) {
     const under = defOf(p).pad && p.p ? byId(p.p) : p; if (defOf(under).deck && !def.over && S.items.some(o => defOf(o).top && tucked(under, o) && hits(a, area(o)) && topAt(p, it) + def.h > defOf(o).top - 0.06)) return false; // 机に入れた椅子の上
   }
   if (def.rug) return true; if (!armClear(it, S, { defOf, area, hits, lowOf, tipOf, TURN })) return false; // アーチランプの頭(oomono.js)
- 
   // 吊るした物は、下まで届いているときだけ床の物とぶつかる
   if (def.ceil) return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && hits(a, area(o)) && (defOf(o).ceil || !def.veil && tipOf(o) > lowOf(it))); // veil: ベッドにかぶせる天蓋
   if (S.items.some(o => defOf(o).ceil && !defOf(o).veil && tipOf(it) > lowOf(o) && hits(a, area(o)))) return false;
@@ -701,8 +701,8 @@ function showCard() {
   const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.pats?.[it.pat]?.[1] || def.two?.[1], def.fill, def.photo && '写真', def.three?.[0], isLamp(def) && '明かりの色'];
   $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 4, 2, 5].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
   if (now.m === 'leaf') $('kinds').hidden = true; // 葉っぱは色だけ選ぶ
-  if (!$('kinds').hidden) $('kinds').innerHTML = `<button data-tex="item"><i>${PICTURE}</i><span>手持ちの画像</span></button>` + (REAL ? Object.entries(KINDS) : []).map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === now.m}"><img src="${kindThumb(k)}" alt="" width="44" height="44" draggable="false"><span>${v.name}</span></button>`).join('');
-  if (part === 2) $('swatches').innerHTML = `<button class="mix" data-c="" aria-pressed="${!it.fc}">もとの色</button>` + Object.entries(MIXES).map(([k, [t]]) => { const p = mixOf(k); return `<button class="mix" data-c="${k}" aria-pressed="${k === it.fc}"><i style="background:linear-gradient(90deg,${[0, 1, 2, 3].map(n => `${p[n]} ${n * 25}% ${n * 25 + 25}%`).join()})"></i>${t}</button>`; }).join('');
+  if (!$('kinds').hidden) $('kinds').innerHTML = `<button data-tex="item"><i>${PICTURE}</i><span>手持ちの画像</span></button>` + (REAL ? Object.entries(KINDS).filter(([k]) => k === now.m || isOut('素材', k)) : []).map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === now.m}"><img src="${kindThumb(k)}" alt="" width="44" height="44" draggable="false"><span>${v.name}</span></button>`).join('');
+  if (part === 2) $('swatches').innerHTML = `<button class="mix" data-c="" aria-pressed="${!it.fc}">もとの色</button>` + outOnly('中身の色', Object.entries(MIXES)).map(([k, [t]]) => { const p = mixOf(k); return `<button class="mix" data-c="${k}" aria-pressed="${k === it.fc}"><i style="background:linear-gradient(90deg,${[0, 1, 2, 3].map(n => `${p[n]} ${n * 25}% ${n * 25 + 25}%`).join()})"></i>${t}</button>`; }).join('');
   else if (part === 5) $('swatches').innerHTML = `<button class="mix" data-c="" aria-pressed="${!it.lc}">もとの色</button>` + LIGHT_TINTS.map(([c, n]) => `<button style="--c:${c}" data-c="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === it.lc}"></button>`).join('');
   else $('swatches').innerHTML = pal.slice(0, 9).map(c => `<button style="--c:${c}" data-c="${c}" aria-label="色 ${c}" aria-pressed="${c === now.c}"></button>`).join('');
   const own = $('swatches').querySelectorAll('button:not(.mix)'), used = roomColors([...own].map(b => b.dataset.c)); $('used').hidden = part === 5 || !used.length;
@@ -711,8 +711,8 @@ function showCard() {
 }
 const COLLARS = ['#c4384a', '#2f5f9e', '#e0a92e', '#4f8a5b', '#26242a'];
 function drawCatCard(it) {
-  $('catposes').innerHTML = Object.entries(POSES).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
-  $('catcoats').innerHTML = Object.entries(COATS).map(([k, [n, c]]) => `<button class="chip" data-coat="${k}" aria-pressed="${it.coat === k}"><i style="background:linear-gradient(90deg,${c.map((v, i) => `${v} ${i / c.length * 100}% ${(i + 1) / c.length * 100}%`).join()})"></i>${n}</button>`).join('');
+  $('catposes').innerHTML = outOnly('猫の姿', Object.entries(POSES)).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
+  $('catcoats').innerHTML = outOnly('猫の毛', Object.entries(COATS)).map(([k, [n, c]]) => `<button class="chip" data-coat="${k}" aria-pressed="${it.coat === k}"><i style="background:linear-gradient(90deg,${c.map((v, i) => `${v} ${i / c.length * 100}% ${(i + 1) / c.length * 100}%`).join()})"></i>${n}</button>`).join('');
   $('catcollars').innerHTML = `<button class="mix" data-collar="" aria-pressed="${!it.collar}">なし</button>` + COLLARS.map(c => `<button style="--c:${c}" data-collar="${c}" aria-label="首輪の色 ${c}" aria-pressed="${c === it.collar}"></button>`).join('');
   $('catneck').hidden = !CATS[it.pose]().neck;
   for (const row of [$('catposes'), $('catcoats')]) { const b = row.querySelector('[aria-pressed=true]'); if (b) row.scrollLeft += b.getBoundingClientRect().right - row.getBoundingClientRect().right + 24; } // スマホでは横に並ぶので、選んだ物を見える所に出す
@@ -860,6 +860,7 @@ function buildCeiling() {
   ceilOld = false; const avoid = holesUp(); barKey = avoid.join(); for (const o of [ceilPlane, cove[0]]) o.material.dispose(); ceilPlane.geometry.dispose(); ceilBars.clear();
   const { geo, mat, trim, bars } = makeCeiling(S); ceilPlane.geometry = geo; ceilPlane.material = mat; for (const m of cove) { m.userData.on = !!trim; m.material = trim || mat; }
   if (bars) for (const x of barsAt(S.w, bars, avoid)) { const m = new THREE.Mesh(barBox, trim); m.scale.set(0.034, 0.028, S.d); m.position.set(x, -0.015, 0); m.receiveShadow = true; ceilBars.add(m); }
+  Soil.overhead(S, ceilPlane);
 }
 function drawCeiling() {
   if (ceilOld || ceilBars.children.length && barKey !== holesUp().join()) buildCeiling();
@@ -1287,13 +1288,13 @@ const suits = (t, d) => id === 'season' || taste === 'all' || d.cat || d.steps &
   const subs = id === 'small' ? Object.keys(SUBS).filter(n => [...SUB_IDS[n]].some(t => suits(t, CATALOG[t]))) : []; if (!subs.includes(sub)) sub = ''; // テーマに合う物がない種類のボタンは出さない
   $('subrow').hidden = !subs.length; $('subs').innerHTML = [['', 'すべて'], ...subs.map(n => [n, n])].map(([k, n]) => `<button data-sub="${k}" aria-pressed="${k === sub}">${n}</button>`).join('');
   $('tastesel').value = taste; $('tastepick').classList.toggle('on', taste !== 'all'); $('tastepick').firstElementChild.textContent = taste === 'all' ? 'テーマ' : $('tastesel').selectedOptions[0].textContent;
-  const list = Object.entries(CATALOG).filter(([t, d]) => (sub ? SUB_IDS[sub].has(t) : d.group === id) && suits(t, d)).sort(byKind);
+  const list = Object.entries(CATALOG).filter(([t, d]) => (sub ? SUB_IDS[sub].has(t) : tabOf(d) === id) && suits(t, d)).sort(byKind);
   $('goods').innerHTML = goodsHTML(list.map(([t, d]) => [t, d, id === 'season' ? undefined : formFor(t, taste)]));
   document.querySelectorAll('#tastes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.taste === taste)); if (!pumping) pump();
   $('goods').scrollLeft = $('goods').scrollTop = 0;
 }
 // 素材と景色の見本は tiles.jpg に横8つずつ並んでいる。at は最初の番号
-const TILES = { real: { floor: 10, wall: 0, ceil: 16 }, toy: { floor: 25, wall: 20, ceil: 30 }, view: 33 }, ROOM_PARTS = [['floor', '床'], ['wall', '壁'], ['low', '下の壁'], ['ceil', '天井'], ['view', '窓の外'], ['light', '明るさ'], ['size', '部屋の広さ']];
+const TILES = { real: { floor: 10, wall: 0, ceil: 16 }, toy: { floor: 25, wall: 20, ceil: 30 }, view: 33 }, ROOM_PARTS = [['floor', '床'], ['wall', '壁'], ['low', '下の壁'], ['ceil', '天井'], ['soil', 'よごれ'], ['view', '窓の外'], ['light', '明るさ'], ['size', '部屋の広さ']].filter(([k]) => isOut('部屋の設定', k)); if (ROOM_PARTS.length > 7) $('roomkinds').style.setProperty('--gap', '.95vw'); // ボタンが8つのときは、スマホで1列に入るようにつめる
 const tile = (data, on, name, n) => `<button ${data} aria-pressed="${on}"><i${typeof n === 'number' ? ` style="background-position:${n % 8 / 7 * 100}% ${Math.floor(n / 8) / 5 * 100}%"></i>` : n}${name}</button>`;
 function texTile(key) { const q = imgOf(TEX[key].get()), url = q && photos[q.id]?.url; return tile(`data-tex="${key}"`, !!q, '手持ちの画像', url ? ` class="pic" style="background-image:url('${url}')"></i>` : ` class="pic">${PICTURE}</i>`); }
 function showPicked() { // 選んでいる素材が、横に並んだ列の外に隠れないようにする
@@ -1304,14 +1305,14 @@ function drawRoomTab() {
   $('roomkinds').innerHTML = ROOM_PARTS.map(([k, n]) => `<button data-part="${k}" aria-pressed="${k === roomPart}">${n}</button>`).join('');
   drawGlow();
   $('wnum').textContent = S.w.toFixed(1) + ' m'; $('dnum').textContent = S.d.toFixed(1) + ' m';
-  $('papers').innerHTML = (REAL ? REAL_WALLS : WALLPAPERS).map(([k, n], i) => tile(`data-paper="${k}"`, S.paper === k, n, at.wall + i)).join('') + texTile('wall');
+  $('papers').innerHTML = (REAL ? REAL_WALLS : WALLPAPERS).map(([k, n], i) => isOut(REAL ? 'リアルの壁' : 'シンプルの壁', k) ? tile(`data-paper="${k}"`, S.paper === k, n, at.wall + i) : '').join('') + texTile('wall');
   drawTex('view'); drawVista();
-  $('views').innerHTML = texTile('view') + viewsFor(REAL).map(([k, n], i) => tile(`data-view="${k}"`, S.view === k, n, VIEW_PIC[k] ? ` class="pic" style="background-image:url('views/${k}.jpg')"></i>` : TILES.view + i)).join('');
-  $('floors').innerHTML = (REAL ? REAL_FLOORS : FLOORS).map(([k, n], i) => tile(`data-floor="${k}"`, S.floor === k, n, at.floor + i)).join('') + texTile('floor');
+  $('views').innerHTML = texTile('view') + viewsFor(REAL).map(([k, n], i) => isOut('景色', k) ? tile(`data-view="${k}"`, S.view === k, n, VIEW_PIC[k] ? ` class="pic" style="background-image:url('views/${k}.jpg')"></i>` : TILES.view + i) : '').join('');
+  $('floors').innerHTML = (REAL ? REAL_FLOORS : FLOORS).map(([k, n], i) => isOut(REAL ? 'リアルの床' : 'シンプルの床', k) ? tile(`data-floor="${k}"`, S.floor === k, n, at.floor + i) : '').join('') + texTile('floor');
   $('wallcs').innerHTML = (REAL ? REAL_WALL_COLORS : WALL_COLORS).map(c => `<button style="--c:${c}" data-wallc="${c}" aria-label="壁の色 ${c}" aria-pressed="${S.wallc === c}"></button>`).join('');
   $('wallany').value = S.wallc; $('wallcolors').hidden = drawTex('wall'); $('floorcolors').hidden = drawTex('floor') || !REAL;
-  $('ceils').innerHTML = ceilsNow().map(([k, n], i) => tile(`data-ceil="${k}"`, ceilOf(S)[0] === k, n, k === 'wall' ? own ? ` class="pic" style="background-image:url('${own}')"></i>` : at.wall + Math.max(0, wallN) : k === 'white' ? TILES.real.ceil : at.ceil + i)).join('');
-  drawLow(); const cc = S.ceilc || ceilOf(S)[2]; $('ceilcolors').hidden = !cc; $('ceilany').value = cc || '#ffffff'; $('ceilcs').innerHTML = (REAL ? REAL_CEIL_COLORS : TOY_CEIL_COLORS).map(c => `<button style="--c:${c}" data-ceilc="${c}" aria-label="天井の色 ${c}" aria-pressed="${cc === c}"></button>`).join('');
+  $('ceils').innerHTML = ceilsNow().map(([k, n], i) => !isOut(REAL ? 'リアルの天井' : 'シンプルの天井', k) ? '' : tile(`data-ceil="${k}"`, ceilOf(S)[0] === k, n, k === 'wall' ? own ? ` class="pic" style="background-image:url('${own}')"></i>` : at.wall + Math.max(0, wallN) : k === 'white' ? TILES.real.ceil : at.ceil + i)).join('');
+  drawSoil(); drawLow(); const cc = S.ceilc || ceilOf(S)[2]; $('ceilcolors').hidden = !cc; $('ceilany').value = cc || '#ffffff'; $('ceilcs').innerHTML = (REAL ? REAL_CEIL_COLORS : TOY_CEIL_COLORS).map(c => `<button style="--c:${c}" data-ceilc="${c}" aria-label="天井の色 ${c}" aria-pressed="${cc === c}"></button>`).join('');
   if (REAL) { $('floorcs').innerHTML = REAL_FLOOR_COLORS.map(c => `<button style="--c:${c}" data-floorc="${c}" aria-label="床の色 ${c}" aria-pressed="${S.floorc === c}"></button>`).join(''); $('floorany').value = S.floorc; }
 }
 function setOff(on) { const l = (S.off || []).filter(t => t !== S.time); if (on) l.push(S.time); if (l.length) S.off = l; else delete S.off; setTime(); }
@@ -1329,7 +1330,7 @@ function resize(key, by) {
   rebuild(); drawRoomTab(); commit();
 }
 $('tabs').innerHTML = [['plans', 'レイアウト'], ['room', '部屋の設定'], ...GROUPS].map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('');
-$('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ'], ['basic', 'ベーシック']].map(([k, n]) => `<button data-taste="${k}">${n}</button>`).join('');
+$('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ'], ['dim', '特殊'], ['basic', 'ベーシック']].filter(([k]) => k === 'all' || isOut('テーマ', k)).map(([k, n]) => `<button data-taste="${k}">${n}</button>`).join('');
 $('tastesel').innerHTML = [...$('tastes').children].map(b => `<option value="${b.dataset.taste}">${b.textContent}</option>`).join('');
 $('tastesel').onchange = e => { taste = e.target.value; openTab(tab); };
 $('subs').onclick = e => { const b = e.target.closest('button'); if (!b) return; const x = $('subs').scrollLeft; sub = b.dataset.sub; openTab(tab); $('subs').scrollLeft = x; $('subs').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
@@ -1344,15 +1345,22 @@ $('roomset').onclick = e => {
   const b = e.target.closest('button'); if (!b || b.closest('.tex')) return; const d = b.dataset;
   if (d.tex) return openTex(d.tex); texOpen = '';
   if (d.size) return resize(d.size, +d.by);
-  if (d.low !== undefined) { if (d.low) { const was = S.low; S.low = d.low; S.lowh ??= DADO_H; if (!was || !isRelief(was) || !isRelief(d.low)) S.lowc = lowFirst(d.low, REAL); } else { delete S.low; delete S.lowc; delete S.lowh; } } else if (d.lowc) S.lowc = d.lowc; else if (d.ceil) { S.ceil = d.ceil; if (d.ceil === 'white') delete S.ceil; delete S.ceilc; } else if (d.ceilc) S.ceilc = d.ceilc; else if (d.view) S.view = d.view; else if (d.paper) { S.paper = d.paper; if (REAL) S.wallc = REAL_WALLS.find(e => e[0] === d.paper)[2]; } else if (d.floor) { S.floor = d.floor; if (REAL) S.floorc = REAL_FLOORS.find(e => e[0] === d.floor)[2]; } else if (d.floorc) S.floorc = d.floorc; else if (d.wallc) S.wallc = d.wallc; else return;
+  if (d.soil !== undefined || d.soilf !== undefined) { const k = d.soil !== undefined ? 'soil' : 'soilf'; if (d[k]) S[k] = d[k]; else delete S[k]; } else if (d.low !== undefined) { if (d.low) { const was = S.low; S.low = d.low; S.lowh ??= DADO_H; if (!was || !isRelief(was) || !isRelief(d.low)) S.lowc = lowFirst(d.low, REAL); } else { delete S.low; delete S.lowc; delete S.lowh; } } else if (d.lowc) S.lowc = d.lowc; else if (d.ceil) { S.ceil = d.ceil; if (d.ceil === 'white') delete S.ceil; delete S.ceilc; } else if (d.ceilc) S.ceilc = d.ceilc; else if (d.view) S.view = d.view; else if (d.paper) { S.paper = d.paper; if (REAL) S.wallc = REAL_WALLS.find(e => e[0] === d.paper)[2]; } else if (d.floor) { S.floor = d.floor; if (REAL) S.floorc = REAL_FLOORS.find(e => e[0] === d.floor)[2]; } else if (d.floorc) S.floorc = d.floorc; else if (d.wallc) S.wallc = d.wallc; else return;
   if (d.ceil || d.ceilc) { ceilOld = true; lookUp(); drawRoomTab(); return commit(); }
   buildRoom(); if (d.view) { setTime(); if (!S.items.some(i => defOf(i).hole)) toast('窓を置くと、外の景色が見えます'); } drawRoomTab(); commit();
 };
+// 部屋のよごれ(grime.js)の、選ぶ欄と強さ
+function drawSoil() {
+  if (roomPart !== 'soil') return; const p = Math.round((S.soilp ?? SOIL_P) * 100) + '%', row = (key, list, floor, base) => list.filter(([k]) => !k || isOut(floor ? '床のよごれ' : '壁のよごれ', k)).map(([k, n]) => tile(`data-${key}="${k}"`, (S[key] || '') === k, n, ` class="pic" style="background-image:url('${Soil.swatch(floor, k, base)}')"></i>`)).join('');
+  $('soils').innerHTML = row('soil', SOILS, false, S.wallc); $('soilfs').innerHTML = row('soilf', SOIL_FLOORS, true, S.floorc || '#c99a68'); $('soilset').hidden = !S.soil && !S.soilf; $('soilp').value = S.soilp ?? SOIL_P; $('soilp').setAttribute('aria-valuetext', p); $('soilnum').textContent = p;
+}
+$('soilp').oninput = () => { S.soilp = clamp(+$('soilp').value, 0.1, 1); $('soilnum').textContent = Math.round(S.soilp * 100) + '%'; Soil.rough = true; buildRoom(); Soil.rough = false; }; // 動かしている間は、あらい絵で見せる
+$('soilp').onchange = () => { buildRoom(); drawRoomTab(); commit(); };
 // 下の壁の、選ぶ欄と色と高さ
 const LOW_ART = { '': '<path d="M0 0h72v60H0z" fill="#ece7de"/><path d="M0 55h72v5H0z" fill="#fffdf8"/>', frame: '<path d="M0 0h72v24H0z" fill="#d9b8b0"/><path d="M0 24h72v36H0z" fill="#f1ebe0"/><path d="M0 23h72v3H0z" fill="#fffdf8"/><path d="M0 26h72v1H0z" fill="#b9ad9c"/><path d="M8 32h24v20H8zM40 32h24v20H40z" fill="none" stroke="#b9ad9c" stroke-width="1.6"/><path d="M0 56h72v4H0z" fill="#fffdf8"/>', slat: '<path d="M0 0h72v24H0z" fill="#d9b8b0"/><path d="M0 24h72v36H0z" fill="#f1ebe0"/><path d="M0 23h72v3H0z" fill="#fffdf8"/><path d="M0 26h72v1H0z" fill="#b9ad9c"/><path d="M9 27v29M18 27v29M27 27v29M36 27v29M45 27v29M54 27v29M63 27v29" stroke="#b9ad9c" stroke-width="1.4"/><path d="M0 56h72v4H0z" fill="#fffdf8"/>' };
 function drawLow() {
   const now = S.low || '', at = TILES[look].wall, from = REAL ? REAL_WALLS : WALLPAPERS, c = S.lowc;
-  $('lows').innerHTML = lowKinds(REAL).map(([k, n]) => tile(`data-low="${k}"`, now === k, n, k in LOW_ART ? ` class="art"><svg viewBox="0 0 72 60" preserveAspectRatio="none" aria-hidden="true">${LOW_ART[k]}</svg></i>` : at + from.findIndex(e => e[0] === k))).join('');
+  $('lows').innerHTML = lowKinds(REAL).filter(([k]) => !k || (DADO.some(e => e[0] === k) ? isOut('下の壁', k) : isOut(REAL ? 'リアルの壁' : 'シンプルの壁', k))).map(([k, n]) => tile(`data-low="${k}"`, now === k, n, k in LOW_ART ? ` class="art"><svg viewBox="0 0 72 60" preserveAspectRatio="none" aria-hidden="true">${LOW_ART[k]}</svg></i>` : at + from.findIndex(e => e[0] === k))).join('');
   $('lowcolors').hidden = $('lowset').hidden = !now; if (!now) return; const list = REAL ? REAL_LOW_COLORS : TOY_LOW_COLORS;
   $('lowcs').innerHTML = list.map(q => `<button style="--c:${q}" data-lowc="${q}" aria-label="下の壁の色 ${q}" aria-pressed="${c === q}"></button>`).join(''); $('lowany').value = c; lowText();
 }
@@ -1486,8 +1494,8 @@ function startOver(how) {
 }
 function drawPlans() {
   if (tab !== 'plans') return;
-  $('plankinds').innerHTML = [['now', 'いまの部屋'], ['mine', '保存した部屋'], ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ']] : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
-  if (planKind === 'now') { $('plans').innerHTML = `<div class="plan"><button class="go new" data-reset="empty"><b aria-hidden="true">□</b><span>からっぽにする</span><small>家具だけしまいます</small></button></div><div class="plan"><button class="go new" data-reset="bring"><b aria-hidden="true">←</b><span>${REAL ? 'かわいい' : 'リアル'}から写す</span><small>家具と部屋の広さ</small></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b><span>部屋だけ書き出す</span></button></div>`; return; }
+  $('plankinds').innerHTML = [['now', 'いまの部屋'], ['mine', '保存した部屋'], ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ'], ['dim', '特殊']].filter(([k]) => isOut('テーマ', k)) : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
+  if (planKind === 'now') { $('plans').innerHTML = `<div class="plan"><button class="go new" data-reset="empty"><b aria-hidden="true">□</b><span>からっぽにする</span><small>家具だけしまいます</small></button></div><div class="plan"><button class="go new" data-reset="bring"><b aria-hidden="true">←</b><span>${REAL ? SIMPLE : 'リアル'}から写す</span><small>家具と部屋の広さ</small></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b><span>部屋だけ書き出す</span></button></div>`; return; }
   if (planKind !== 'mine') { $('plans').innerHTML = ready.filter(p => p.taste === planKind).map(p => `<div class="plan"><button class="go" data-ready="${p.id}"><img src="plans/${p.id}.jpg" alt="" width="128" height="85" draggable="false"><span>${p.name}</span></button></div>`).join(''); return; }
   const x = $('plans').scrollLeft;
   $('plans').innerHTML = `<div class="plan"><button class="go new" data-keep><b aria-hidden="true">＋</b><span>いまの部屋を保存</span></button></div>` + plans.map(p => `<div class="plan">${p.id === naming ? `<div class="go">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85">` : '<i></i>'}<input id="planname" maxlength="24" aria-label="レイアウトの名前" value="${esc(p.name)}"></div>` : `<button class="go" data-load="${p.id}">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85" draggable="false">` : '<i></i>'}<span translate="no">${esc(p.name)}</span></button>`}
@@ -1735,7 +1743,7 @@ async function connect() {
 }
 
 // ---------- 描画 ----------
-let movedAt = 0; patternBusy = () => !!drag || performance.now() - movedAt < 250; patternDone = () => { if (REAL) redraw(); };
+let movedAt = 0; patternBusy = () => !!drag || performance.now() - movedAt < 250; patternDone = () => { if (REAL) redraw(); }; soilDone = redraw;
 function layout() {
   const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || shot.busy) return; dim();
   if (shot.on) { // 写真の形に切りとる。下は回すボタンのために空けておく

@@ -64,7 +64,7 @@ function moveVista(was) {
   if (REAL) VW.buildRoom(); VW.setTime(); VW.redraw();
 }
 
-// ---------- かわいい ----------
+// ---------- シンプル ----------
 // ガラスに貼る絵(SKY)を、大きさと位置を変えて描く。はみ出した所は、鏡うつしの続きになる
 function toyVista(v, time) {
   const p = ownPic(v); if (!p && !vistaSet(v)) return null;

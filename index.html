@@ -136,7 +136,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #goods img{display:block;width:88px;height:88px}
 #goods em{position:absolute;right:5px;top:5px;padding:1px 6px;border-radius:9px;background:#fff;color:var(--ink);font-size:11px;font-style:normal;line-height:1.5;pointer-events:none}
 #roomset{height:168px;overflow:hidden auto;padding:8px 20px 4px;display:flex;flex-wrap:wrap;gap:6px 32px;align-items:flex-start;align-content:flex-start}
-#roomset>*{display:none!important}#roomset[data-part=floor]>.floor:not([hidden]),#roomset[data-part=wall]>.wall:not([hidden]),#roomset[data-part=low]>.low:not([hidden]),#roomset[data-part=ceil]>.ceil:not([hidden]),#roomset[data-part=view]>.view:not([hidden]),#roomset[data-part=light]>.light:not([hidden]),#roomset[data-part=size]>.size:not([hidden]){display:flex!important}
+#roomset>*{display:none!important}#roomset[data-part=floor]>.floor:not([hidden]),#roomset[data-part=wall]>.wall:not([hidden]),#roomset[data-part=low]>.low:not([hidden]),#roomset[data-part=ceil]>.ceil:not([hidden]),#roomset[data-part=soil]>.soil:not([hidden]),#roomset[data-part=view]>.view:not([hidden]),#roomset[data-part=light]>.light:not([hidden]),#roomset[data-part=size]>.size:not([hidden]){display:flex!important}
 #roomset>.tex:not([hidden]){flex-direction:column}
 .tiles{padding-bottom:6px;flex:1 0 100%;min-width:0;max-width:100%;gap:6px;overflow-x:auto;scrollbar-width:thin}
 .tiles button{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:4px 2px 5px;border-radius:14px;font-size:12px;line-height:1.3;font-weight:500;white-space:nowrap}
@@ -144,10 +144,11 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 .tiles button:hover{background:var(--tint)}.tiles button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:700}
 #roomset .any b{font-weight:500}
 @media(min-width:641px){body:not(.side) #roomset>.tex{flex:1 0 100%;max-width:none;flex-direction:row!important;align-items:center;gap:20px}body:not(.side) #roomset .txsize{flex:0 1 300px}body:not(.side) #roomset .tex p{margin:0}body:not(.side) #roomset .strip{margin-top:0}body:not(.side) #roomset .strip button{flex-basis:40px;height:40px}}
-@media(max-width:640px){#roomkinds{padding:8px 10px 0;gap:0;justify-content:space-between}#roomkinds button{padding:0 min(9px,1.6vw)}#roomset .size{flex:1 0 100%;flex-wrap:nowrap}#roomset .size h2{display:none}#roomset .step{flex:1;justify-content:space-between;padding-left:10px}#roomset .step button{width:38px}#roomset .step output{min-width:46px}#roomset .size .chip{flex:1 1 auto;padding:0 6px;font-size:13px}#roomset{padding-left:14px;padding-right:14px}body:not(.side) #roomset[data-part=low]:has(#lowset:not([hidden])){height:216px}#roomset #lowset{flex:1 0 100%;flex-wrap:nowrap}#roomset #lowset input{flex:1;width:auto}#roomset .colors{flex:1 0 100%;flex-wrap:nowrap;gap:3px}#roomset .colors h2,#roomset .any b{display:none}#roomset .colors>div{flex-wrap:nowrap;gap:3px}#roomset .colors button{flex:none;--s:min(34px,(100vw - 74px)/9 - 3px);width:calc(var(--s));height:calc(var(--s));min-height:0;padding:0}#roomset .any input{width:36px}}
+@media(max-width:640px){#roomkinds{padding:8px 10px 0;gap:0;justify-content:space-between}#roomkinds button{padding:0 min(9px,var(--gap,1.6vw))}#roomset .size{flex:1 0 100%;flex-wrap:nowrap}#roomset .size h2{display:none}#roomset .step{flex:1;justify-content:space-between;padding-left:10px}#roomset .step button{width:38px}#roomset .step output{min-width:46px}#roomset .size .chip{flex:1 1 auto;padding:0 6px;font-size:13px}#roomset{padding-left:14px;padding-right:14px}body:not(.side) #roomset[data-part=low]:has(#lowset:not([hidden])){height:216px}#roomset #lowset{flex:1 0 100%;flex-wrap:nowrap}#roomset #lowset input{flex:1;width:auto}#roomset .colors{flex:1 0 100%;flex-wrap:nowrap;gap:3px}#roomset .colors h2,#roomset .any b{display:none}#roomset .colors>div{flex-wrap:nowrap;gap:3px}#roomset .colors button{flex:none;--s:min(34px,(100vw - 74px)/9 - 3px);width:calc(var(--s));height:calc(var(--s));min-height:0;padding:0}#roomset .any input{width:36px}}
 #roomset section{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 #roomset :is(#glowset,#lowset) input{width:min(240px,29vw);min-height:40px;accent-color:var(--ink)}.art svg{display:block;width:100%;height:100%}:is(#glownum,#lownum){min-width:46px;font-variant-numeric:tabular-nums}#glowback:disabled{visibility:hidden}
 #roomset h2{font-size:14px;margin:0 6px 0 0;color:var(--soft)}
+body:not(.side) #roomset .soil.tiles{flex:0 1 auto}#roomset #soilset input{width:min(240px,29vw);min-height:40px;accent-color:var(--ink)}#soilnum{min-width:46px;font-variant-numeric:tabular-nums}@media(max-width:640px){body:not(.side) #roomset[data-part=soil]{height:250px}body:not(.side) #roomset .soil.tiles{flex:1 0 100%}#roomset .soilh{flex:1 0 100%;margin-bottom:-4px}}
 .chip{padding:0 14px;background:var(--tint)}
 .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 #parts{display:flex;background:var(--tint);border-radius:12px;padding:0 4px;margin-bottom:6px}
@@ -209,7 +210,7 @@ body:not(.picked) #stage:has(#card:not([hidden])) :is(.round,#dial){visibility:h
 .side :is(#goods,#goods.tall,#plans,#roomset){grid-area:list;height:auto;overflow:hidden auto;scrollbar-width:thin;padding:10px 12px 16px}
 .side #goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-auto-rows:max-content;align-content:start}.side #goods button{padding:6px 4px 8px}.side #goods img{max-width:100%;height:auto;aspect-ratio:1}
 .side #plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));justify-items:center;align-content:start}.side .plan{width:140px}
-.side #roomset{gap:14px;align-content:flex-start}.side #roomset section{flex:1 1 100%}.side #roomset h2{flex:1 0 100%;margin:0}.side #roomset>.tiles{display:none!important}.side #roomset[data-part=floor]>.floor.tiles,.side #roomset[data-part=wall]>.wall.tiles,.side #roomset[data-part=low]>.low.tiles,.side #roomset[data-part=ceil]>.ceil.tiles,.side #roomset[data-part=view]>.view.tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}.side .tiles i{width:100%;height:auto;aspect-ratio:1.2}.side #roomset :is(#glowset,#lowset) input{flex:1;width:auto}
+.side #roomset{gap:14px;align-content:flex-start}.side #roomset section{flex:1 1 100%}.side #roomset h2{flex:1 0 100%;margin:0}.side #roomset>.tiles{display:none!important}.side #roomset[data-part=floor]>.floor.tiles,.side #roomset[data-part=wall]>.wall.tiles,.side #roomset[data-part=low]>.low.tiles,.side #roomset[data-part=ceil]>.ceil.tiles,.side #roomset[data-part=soil]>.soil.tiles,.side #roomset[data-part=view]>.view.tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}.side .tiles i{width:100%;height:auto;aspect-ratio:1.2}.side #roomset :is(#glowset,#lowset) input{flex:1;width:auto}
 .side.stowed #unstow{width:48px;height:100%;padding:20px 0;flex-direction:row;justify-content:flex-start;gap:8px;writing-mode:vertical-rl;border-radius:0 24px 0 0}.side.stowed #unstow svg{rotate:90deg}
 @media(min-width:960px){#card{padding-top:0}#card header{position:sticky;top:0;z-index:2;margin:0 -14px;padding:16px 14px 0;background:var(--paper);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#card header::before{content:"";position:absolute;top:7px;left:50%;translate:-50%;width:40px;height:4px;border-radius:2px;background:var(--soft);opacity:.4}#card header:hover::before{opacity:.9}#card.held,#card.held header{cursor:grabbing}#card header #cardclose{top:8px;right:8px}}
 #menu,#menubox,#cardclose span{display:none}
@@ -234,6 +235,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 @media(max-width:345px){h1{font-size:14px}#top{padding:8px 6px 0 8px}.set button{padding:0 7px}#menu{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
 #p-maker .links{display:flex;flex-wrap:wrap;gap:10px}#p-maker .tip{gap:8px}#p-maker .tip svg{width:26px;height:26px}
+
 /* 検索と、小物の中を分けるボタン */
 #seek{flex:none;align-self:flex-start;display:flex;align-items:center;gap:6px;min-height:40px;margin:8px 6px 0 4px;padding:0 14px 0 11px;border-radius:20px;background:var(--tint);font-size:14px;white-space:nowrap}#seek:hover{background:var(--accent);color:var(--on-accent)}
 :is(#seek,#seekbox) svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
@@ -348,6 +350,16 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   </section>
   <section role="tabpanel" id="p-log" aria-labelledby="t-log">
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
+      <h3>次にあげる分（まだ公開していません）</h3>
+      <ul>
+        <li><i>新しい</i>和風の家具と小物が増えました。神棚、金魚鉢、団扇、扇子、西瓜、季節のくだものです</li>
+        <li><i>新しい</i>グランドピアノと椅子、メトロノーム、楽譜、譜面台、大きな花のランプ、暖炉が増えました</li>
+        <li><i>新しい</i>テーマに「特殊」ができました。仄暗い部屋や病院に合う家具と、座敷牢が組める木の格子、壁やベッドに付ける手錠があります。「部屋の設定」の「よごれ」で、壁や床を古びた感じにできます</li>
+        <li><i>新しい</i>暮らしの小物が増えました。フルーツと、脱ぎ散らかした服です</li>
+        <li><i class="fix">直した</i>「ウォールシェルフ」を「かざり棚」にまとめて、花びんの棚に作り直しました。置いてあるウォールシェルフも新しい形になります</li>
+        <li><i class="fix">直した</i>まきストーブと火鉢を「照明」から「寝る・くつろぐ」に移しました</li>
+        <li><i class="fix">直した</i>「かわいい」の呼び名を「シンプル」に変えました。見た目はそのままです</li>
+      </ul>
       <h3>2026年12月28日</h3>
       <ul>
         <li><i>新しい</i>窓の外の景色の大きさ、位置、距離感を調節できます。手持ちの画像も、窓の外の景色にできます</li>
@@ -440,6 +452,9 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
     <div id="views" class="tiles view" role="group" aria-label="窓の外の景色"></div>
     <section id="viewset" class="view" aria-label="景色の見え方"></section>
     <div id="viewtex" class="tex view" role="group" aria-label="景色の画像" hidden></div>
+    <section class="soil soilh"><h2>壁と天井</h2></section><div id="soils" class="tiles soil" role="group" aria-label="壁と天井のよごれ"></div>
+    <section class="soil soilh"><h2>床</h2></section><div id="soilfs" class="tiles soil" role="group" aria-label="床のよごれ"></div>
+    <section class="soil" id="soilset"><h2><label for="soilp">強さ</label></h2><input type="range" id="soilp" min="0.1" max="1" step="0.05"><output id="soilnum" for="soilp"></output></section>
     <section class="light"><h2 id="lampstime"></h2><button class="chip" id="lampson">つける</button><button class="chip" id="lampsoff">消す</button></section>
     <section class="light" id="glowset"><h2><label for="glow">明かりの強さ</label></h2><input type="range" id="glow" min="0.1" max="2" step="0.05"><output id="glownum" for="glow"></output><button class="chip" id="glowback" aria-label="明かりの強さをふつうに戻す">戻す</button></section>
     <section class="size"><h2>広さ</h2>
@@ -450,15 +465,17 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="lang-en.js?v=a2c5f07e"></script>
-<script src="lang-ko.js?v=acc811e1"></script>
+<script src="released.js?v=a0dcbceb"></script>
+<script src="drafts.js?v=9bfd65a2"></script>
+<script src="lang-en.js?v=a9a68661"></script>
+<script src="lang-ko.js?v=96dfdf42"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
 <script src="modern.js?v=d23fb187"></script>
 <script src="view.js?v=3d2ef16f"></script>
 <script src="outlook.js?v=37469be1"></script>
-<script src="vista.js?v=98c6bc6d"></script>
+<script src="vista.js?v=d80c04db"></script>
 <script src="photo.js?v=fc001011"></script>
 <script src="country.js?v=5e8d09f7"></script>
 <script src="japan.js?v=ce67fbdd"></script>
@@ -483,30 +500,36 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="rack.js?v=e7991ce0"></script>
 <script src="cook.js?v=905a2fad"></script>
 <script src="fridge.js?v=cfdd4266"></script>
-<script src="real.js?v=4cb979cd"></script>
+<script src="real.js?v=6c5b1b4a"></script>
 <script src="sofacush.js?v=b32b25ba"></script>
 <script src="romance.js?v=24eb1faa"></script>
 <script src="salon.js?v=d07a8b59"></script>
 <script src="boudoir.js?v=af90bba3"></script>
-<script src="komono.js?v=ea971bd8"></script>
+<script src="komono.js?v=4f9cb900"></script>
 <script src="kurashi.js?v=124b7d16"></script>
-<script src="oomono.js?v=4f686f92"></script>
-<script src="wafu.js?v=959063a8"></script>
+<script src="oomono.js?v=eab8e9d7"></script>
+<script src="grime.js?v=44db9a82"></script>
+<script src="dim.js?v=b8e012dc"></script>
+<script src="dim2.js?v=37069e0a"></script>
+<script src="dim3.js?v=30e31d8b"></script>
+<script src="dim4.js?v=4704607f"></script>
+<script src="wafu.js?v=1a5a42e7"></script>
 <script src="loft.js?v=95b94435"></script>
 <script src="dado.js?v=adbefcab"></script>
 <script src="pendant.js?v=885eb246"></script>
 <script src="hidden.js?v=0fa27c30"></script>
 <script src="ceiling.js?v=8bd1a3f9"></script>
-<script src="plans.js?v=09adf86b"></script>
+<script src="plans.js?v=3f4e41d7"></script>
 <script src="doors.js?v=ae00e421"></script>
 <script src="sound.js?v=913f8bfb"></script>
-<script src="ambient.js?v=93e543a2"></script>
+<script src="ambient.js?v=24911060"></script>
 <script src="export.js?v=7018df43"></script>
-<script src="order.js?v=b1b6a9fe"></script>
-<script src="tastes.js?v=f917fd61"></script>
-<script src="stick.js?v=24331f02"></script>
-<script src="find.js?v=d1dd051d"></script>
-<script src="game.js?v=3f859895"></script>
+<script>hideDrafts()</script>
+<script src="order.js?v=aecc53c9"></script>
+<script src="tastes.js?v=54acf5dc"></script>
+<script src="stick.js?v=004727fe"></script>
+<script src="find.js?v=2d4b8b85"></script>
+<script src="game.js?v=7df63860"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {
