@@ -1,7 +1,8 @@
 // 窓の外の景色。壁の外に1枚の長い絵を置くので、並んだ窓からは続きが見える
 const VIEWS = [['leaf', '木もれび'], ['sakura', '桜'], ['sky', '青空'], ['sea', '海'], ['city', '街'], ['mountain', '山'], ['snow', '雪']];
 // リアルだけの、奥行きのある景色(outlook.js)。3つめは似ている今までの景色で、すりガラスの色、環境音、読み込めないときの代わりに使う
-const DEEP_VIEWS = [['woods', '森の中', 'leaf'], ['avenue', '桜並木', 'sakura'], ['clouds', '雲の上', 'sky'], ['shore', '海辺', 'sea'], ['tower', '高層の街', 'city'], ['highland', '高原', 'mountain'], ['snowwood', '雪の森', 'snow']];
+const DEEP_VIEWS = [['woods', '森の中', 'leaf'], ['avenue', '桜並木', 'sakura'], ['clouds', '雲の上', 'sky'], ['shore', '海辺', 'sea'], ['tower', '高層の街', 'city'], ['highland', '高原', 'mountain'], ['snowwood', '雪の森', 'snow'], ['garden', '日本庭園', 'leaf'], ['momiji', '紅葉の参道', 'leaf']];
+const VIEW_PIC = { garden: 1, momiji: 1 }; // 一覧の見本が tiles.jpg ではなく views/<名前>.jpg にある景色
 const viewsFor = real => real ? [...VIEWS, ...DEEP_VIEWS] : VIEWS, plainOf = name => DEEP_VIEWS.find(e => e[0] === name)?.[2] || name;
 const CUTOUT = { leaf: 1, sakura: 1 }; // 切り抜きの絵。すき間から光が差して、床に影が落ちる
 // 時間帯ごとの空の色と、景色にかぶせる色。glow はリアルモードでの明るさ
@@ -148,10 +149,11 @@ function hangDeck(g, kind, [x0, x1, y0], depth) { const w = x1 - x0, m = new THR
 // ---------- すりガラス ----------
 // 外の景色を大きくぼかして白くまぜる。形は分からず、明るさと色だけが残る
 const HAZE = new THREE.MeshBasicMaterial({ color: '#ffffff' }); let hazeKey = '', hazeNow = ['leaf', 'noon'], hazeUsed = false;
+const HAZE_DYE = { momiji: '#cf5a2c' }; // すりガラスにうつる色が、代わりの景色と違うとき
 function drawHaze(name, time) {
-  name = plainOf(name); hazeNow = [name, time]; if (!hazeUsed) return; HAZE.color.setScalar(REAL ? AIR[time].glow * (time === 'night' ? 0.6 : 0.85) : 1); if (hazeKey === name + time) return; hazeKey = name + time;
+  const dye = REAL && HAZE_DYE[name]; hazeNow = [name, time]; name = plainOf(name); if (!hazeUsed) return; HAZE.color.setScalar(REAL ? AIR[time].glow * (time === 'night' ? 0.6 : 0.85) : 1); if (hazeKey === name + time + dye) return; hazeKey = name + time + dye;
   const page = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; return [c, x]; };
-  const [a, ax] = page(512, 512); ax.save(); toyScene(ax, name, time); ax.restore();
+  const [a, ax] = page(512, 512); ax.save(); toyScene(ax, name, time); ax.restore(); if (dye) { ax.globalAlpha = 0.62; ax.fillStyle = blend(dye, AIR[time].tint, AIR[time].k); ax.fillRect(0, 0, 512, 512); }
   let from = a; for (const n of [128, 32, 8, 5, 16, 64]) { const [c, x] = page(n, n); x.drawImage(from, 0, 0, n, n); from = c; } // 小さくしてから、少しずつ戻すとぼける
   const first = !HAZE.map; HAZE.map?.dispose(); HAZE.map = canvasTexture(512, 1024, (x, w, h) => {
     x.imageSmoothingQuality = 'high'; x.drawImage(from, 2, 2, 60, 60, 0, 0, w, h); x.fillStyle = time === 'night' ? 'rgba(150,165,205,.16)' : 'rgba(255,255,255,.34)'; x.fillRect(0, 0, w, h);

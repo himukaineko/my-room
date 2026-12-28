@@ -8,9 +8,11 @@ const DEEP = { // 層ごとのずれ [横, 縦]。大きいほど遠くに見え
   snowwood: [[1.15, 0.2], [0.95, 0.15], [0.65, 0.08], [0.28, -0.02]],
   woods: [[1.15, 0.2], [0.9, 0.14], [0.55, 0.06], [0.15, -0.04]],
   avenue: [[1.15, 0.2], [0.95, 0.15], [0.7, 0.09], [0.3, 0]],
+  garden: [[1.15, 0.2], [0.85, 0.12], [0.6, 0.06], [0.25, -0.02]],
+  momiji: [[1.15, 0.2], [0.95, 0.15], [0.7, 0.09], [0.3, 0]],
 };
 const DEEP_PLANE = { shore: 1, clouds: 1 };
-const DEEP_GLOW = { shore: { morning: 1.75, noon: 2, evening: 1.5, night: 1.5 }, highland: { morning: 1.8, noon: 2, evening: 2.2, night: 2.6 }, clouds: { morning: 1.8, noon: 1.9, evening: 1.7, night: 1.8 }, tower: { morning: 1.9, noon: 2, evening: 1.9, night: 1.8 }, snowwood: { morning: 1.8, noon: 1.8, evening: 2, night: 2 }, woods: { morning: 1.8, noon: 1.9, evening: 1.9, night: 2.2 }, avenue: { morning: 1.8, noon: 1.9, evening: 1.9, night: 1.9 } };
+const DEEP_GLOW = { shore: { morning: 1.75, noon: 2, evening: 1.5, night: 1.5 }, highland: { morning: 1.8, noon: 2, evening: 2.2, night: 2.6 }, clouds: { morning: 1.8, noon: 1.9, evening: 1.7, night: 1.8 }, tower: { morning: 1.9, noon: 2, evening: 1.9, night: 1.8 }, snowwood: { morning: 1.8, noon: 1.8, evening: 2, night: 2 }, woods: { morning: 1.8, noon: 1.9, evening: 1.9, night: 2.2 }, avenue: { morning: 1.8, noon: 1.9, evening: 1.9, night: 1.9 }, garden: { morning: 1.8, noon: 1.8, evening: 1.9, night: 2.2 }, momiji: { morning: 1.7, noon: 1.7, evening: 1.7, night: 2.1 } };
 const deepPic = new Map(), deepBad = new Set(); let deepShown = '', deepWant = '', deepMat = null, onDeep = () => {};
 const deepNow = name => REAL && !!DEEP[name] && !deepBad.has(name);
 function deepLoad(file, color) {

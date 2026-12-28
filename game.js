@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const WALL_H = 2.5, KEY = 'my-room-v1', CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const snap = (v, s) => Math.round(v / s) * s;
+const Stick = makeStick({ get S() { return S; }, get selected() { return selected; }, get drag() { return drag; }, get views() { return views; }, get camera() { return camera; }, get ray() { return ray; }, byId: id => byId(id), defOf: it => defOf(it), hits: (...a) => hits(...a), area: it => area(it), clamp, snap, placeView, findSpot, toast, get TUCK() { return TUCK; } }); // 家具の横に付ける物(stick.js)
 
 // ---------- 部屋のデータ ----------
 // items: { id, t:種類, c:色, 床の物は x z r(90度単位) p(乗っている家具のid), 壁の物は wall u y, 天井の物は x z r と len(コードの長さ), 明かりは lit と lc(光の色) }
@@ -96,7 +97,7 @@ function clean(raw, lk) {
     if (def.three && hex(i.c3)) it.c3 = i.c3; if (def.three && kind(i.m3)) it.m3 = i.m3;
     if (def.fill && (Object.hasOwn(MIXES, i.fc) || hex(i.fc))) it.fc = i.fc;
     if (def.photo && isPhotoId(i.ph)) { it.ph = i.ph; if (i.fit) it.fit = 1; if (Number.isFinite(i.pos)) it.pos = clamp(i.pos, 0, 1); }
-    if (def.wall) Object.assign(it, { wall: 'nesw'.includes(i.wall) ? i.wall : 'n', u: num(i.u, -4, 4, 0), y: num(i.y, 0, WALL_H, def.y) });
+    if (def.wall) Object.assign(it, { wall: 'nesw'.includes(i.wall) ? i.wall : 'n', u: num(i.u, -4, 4, 0), y: num(i.y, 0, WALL_H, def.y) }), def.stick && Stick.read(it, i);
     else Object.assign(it, { x: num(i.x, -4, 4, 0), z: num(i.z, -4, 4, 0), r: ((i.r | 0) % 4 + 4) % 4 });
     if (def.small && Number.isInteger(i.p)) { it.p = i.p; if (Number.isInteger(i.s) && i.s > 0) it.s = i.s; }
     if (def.ceil && !def.flush) it.len = num(i.len, 0.1, longest(def), def.len);
@@ -108,7 +109,7 @@ function clean(raw, lk) {
     out.items.push(it); out.next = Math.max(out.next, i.id + 1);
   }
   for (const it of out.items) if (it.p) { const c = CATALOG[out.items.find(o => o.id === it.p)?.t]; if (!c?.top && !c?.steps || c.pad && CATALOG[it.t].pad) delete it.p; if (it.s && !(it.p && c.steps?.[it.s])) delete it.s; }
-  return out;
+  Stick.check(out.items); return out;
 }
 
 // 天井から吊るす物。コードの長さと、かさの下端の高さ
@@ -424,7 +425,8 @@ function buildView(it) {
 }
 function placeView(it) {
   const g = views.get(it.id), def = defOf(it); if (!g) return;
-  if (def.wall) {
+  if (it.on) { const f = frameOf(it); g.position.set(f.x, f.y, f.z); g.rotation.y = f.r * Math.PI / 2; } // 家具に付けた物(stick.js)
+  else if (def.wall) {
     const { wall: n, u, y } = it;
     g.position.set(n === 'w' ? -S.w / 2 : n === 'e' ? S.w / 2 : u, y, n === 'n' ? -S.d / 2 : n === 's' ? S.d / 2 : u);
     g.rotation.y = { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[n];
@@ -432,7 +434,7 @@ function placeView(it) {
     const parent = it.p && byId(it.p);
     g.position.set(it.x, def.ceil ? WALL_H : parent ? baseOf(it) : def.rug ? 0.003 + S.items.filter(i => defOf(i).rug).indexOf(it) * 0.006 : 0, it.z);
     if (def.reach) { const [x, z] = TURN[it.r](0, reachOf(it) || 0); g.position.x += x; g.position.z += z; }
-    g.rotation.y = it.r * Math.PI / 2; if (def.over && g.userData.cloth !== clothKey(it)) reshape();
+    g.rotation.y = it.r * Math.PI / 2; if (def.over && g.userData.cloth !== clothKey(it)) reshape(); Stick.follow(it);
   }
   redraw();
 }
@@ -455,7 +457,7 @@ const wallArea = it => { const d = defOf(it); return [it.u - d.w / 2, it.u + d.w
 // 上に乗っている物。クッションの上の猫のように、重なっていれば全部
 const kids = it => S.items.filter(i => i.p === it.id).flatMap(i => defOf(i).pad ? [i, ...kids(i)] : [i]);
 // 物の置いてある場所と向き。壁に付けた物も、床の物と同じ形で返す
-const frameOf = p => p.wall ? { x: p.wall === 'w' ? -S.w / 2 : p.wall === 'e' ? S.w / 2 : p.u, z: p.wall === 'n' ? -S.d / 2 : p.wall === 's' ? S.d / 2 : p.u, y: p.y, r: { n: 0, w: 1, s: 2, e: 3 }[p.wall] } : { x: p.x, z: p.z, y: 0, r: p.r };
+const frameOf = p => p.on ? Stick.frame(p) : p.wall ? { x: p.wall === 'w' ? -S.w / 2 : p.wall === 'e' ? S.w / 2 : p.u, z: p.wall === 'n' ? -S.d / 2 : p.wall === 's' ? S.d / 2 : p.u, y: p.y, r: { n: 0, w: 1, s: 2, e: 3 }[p.wall] } : { x: p.x, z: p.z, y: 0, r: p.r };
 // it が was から動いたとき、上の物を一緒に連れていく
 function carry(it, was) {
   const now = frameOf(it), t = (now.r - was.r + 4) % 4;
@@ -475,7 +477,7 @@ const tipOf = it => (it.p ? topAt(byId(it.p), it) : 0) + defOf(it).h; // 物の�
 const over = it => defOf(it).cat || defOf(it).cozy ? 0.05 : 0.01; // 猫は、しっぽや足が少しはみ出してもよい
 
 function fits(it) {
-  const def = defOf(it), e = 0.01;
+  const def = defOf(it), e = 0.01; if (it.on) return Stick.fits(it);
   if (def.wall) {
     const a = wallArea(it), L = wallLen(it.wall) / 2;
     return a[0] >= -L - e && a[1] <= L + e && a[2] >= -e && a[3] <= WALL_H + e && !S.items.some(o => o !== it && o.id !== it.id && o.wall === it.wall && hits(a, wallArea(o)));
@@ -492,7 +494,7 @@ function fits(it) {
   if (S.items.some(o => defOf(o).ceil && !defOf(o).veil && tipOf(it) > lowOf(o) && hits(a, area(o)))) return false;
   return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && !defOf(o).ceil && (o.p || 0) === (it.p || 0) && (o.s || 0) === (it.s || 0) && (!it.p || layerOf(o) === layerOf(it)) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it));
 }
-function keepIn(it) {
+function keepIn(it) { if (it.on) return Stick.keep(it);
   if (defOf(it).wall) {
     const d = defOf(it), L = wallLen(it.wall) / 2;
     it.u = clamp(it.u, Math.min(0, -L + d.w / 2), Math.max(0, L - d.w / 2)); it.y = d.onFloor ? d.y : clamp(it.y, d.h / 2, WALL_H - d.h / 2);
@@ -529,9 +531,9 @@ function clawSpot(it, x, z, max, any) {
   return null;
 }
 // ほかの家具が動いたあと、爪とぎの猫の手を合わせ直す
-const touchUp = () => S.items.forEach(i => { if (defOf(i).reach) placeView(i); });
+const touchUp = () => S.items.forEach(i => { if (defOf(i).reach || i.on) placeView(i); });
 
-function findSpot(it) {
+function findSpot(it) { if (defOf(it).stick && Stick.find(it)) return true;
   if (defOf(it).reach) { const p = clawSpot(it, it.x, it.z, Infinity); if (p) { Object.assign(it, p); delete it.p; delete it.s; return true; } }
   const def = defOf(it), spots = (a, step) => {
     const list = []; for (let x = a[0]; x <= a[1] + 1e-6; x += step) for (let z = a[2]; z <= a[3] + 1e-6; z += step) list.push([x, z]);
@@ -575,7 +577,7 @@ function findSpot(it) {
 }
 
 // ---------- 操作 ----------
-function commit() {
+function commit() { Stick.tidy();
   touchUp();
   if (!$('toastundo').hidden) $('toast').hidden = true; // 古い「もどす」で別の操作を取り消さないように
   history = history.slice(0, cursor + 1).slice(-79); history.push(JSON.stringify(S)); cursor = history.length - 1; buttons(); save(); Ambient.room(S);
@@ -643,10 +645,10 @@ function copyItem(it) {
   S.next++; S.items.push(n); buildView(n); pop(n); setLamps(); select(n.id); commit(); find(n);
 }
 function removeItem(it) {
-  const gone = [it, ...kids(it)];
+  const gone = [it, ...kids(it)], up = gone.length; gone.push(...Stick.of(gone)); // 横に付けた物も一緒に
   S.items = S.items.filter(i => !gone.includes(i)); gone.forEach(i => { dropView(views.get(i.id)); views.delete(i.id); });
   S.items.forEach(placeView); select(null); setLamps(); commit();
-  toast(gone.length > 1 ? `${defOf(it).name}と上の小物をしまいました` : `${defOf(it).name}をしまいました`, true);
+  toast(gone.length > up ? `${defOf(it).name}と付けた物をしまいました` : up > 1 ? `${defOf(it).name}と上の小物をしまいました` : `${defOf(it).name}をしまいました`, true);
 }
 function nudge(it, dx, dz) {
   const def = defOf(it), old = { ...it }, ks = kids(it), was = frameOf(it), step = def.small ? 0.0625 : 0.125;
@@ -1031,7 +1033,7 @@ function closeView(it) {
   for (const { v, cost } of tries) { const face = front == null ? 1 : Math.cos(v.az - front), ok = face > (wallOfItem(it) ? 0.4 : -0.1), { seen } = howSeen(it, v); if (ok && seen >= 0.6) return v; const score = seen - cost * 0.05 - (ok ? 0 : 0.3); if (!best || score > best.score) best = { score, v }; }
   return best.v;
 }
-const wallOfItem = it => it.wall || it.p && byId(it.p)?.wall, frontOf = it => { const n = wallOfItem(it); return n ? { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[n] : defOf(it).ceil ? null : it.r * Math.PI / 2; };
+const wallOfItem = it => it.wall || it.p && byId(it.p)?.wall, frontOf = it => { if (it.on) return frameOf(it).r * Math.PI / 2; const n = wallOfItem(it); return n ? { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[n] : defOf(it).ceil ? null : it.r * Math.PI / 2; };
 $('card').addEventListener('click', e => { if (!e.target.closest('header')) designing(); });
 $('card').addEventListener('input', () => { if (design?.id !== selected) designing(); });
 function find(it) { dim(); seek = { id: it.id, wait: 3 }; }
@@ -1117,7 +1119,8 @@ const onPlane = (nx, ny, nz, c) => { plane.normal.set(nx, ny, nz); plane.constan
 function dragItem(it) {
   const def = defOf(it);
   if (def.wall) {
-    let best = null; const was = frameOf(it);
+    if (def.stick && Stick.drag(it)) { placeView(it); drawMark(it, fits(it)); return redraw(); }
+    let best = null; const was = frameOf(it); Stick.drop(it);
     for (const n of ['n', 's', 'w', 'e'].filter(wallShown)) {
       const alongX = n === 'n' || n === 's', c = { n: -S.d / 2, s: S.d / 2, w: -S.w / 2, e: S.w / 2 }[n];
       const p = alongX ? onPlane(0, 0, 1, c) : onPlane(1, 0, 0, c); if (!p) continue;
@@ -1269,7 +1272,7 @@ function drawRoomTab() {
   drawGlow();
   $('wnum').textContent = S.w.toFixed(1) + ' m'; $('dnum').textContent = S.d.toFixed(1) + ' m';
   $('papers').innerHTML = (REAL ? REAL_WALLS : WALLPAPERS).map(([k, n], i) => tile(`data-paper="${k}"`, S.paper === k, n, at.wall + i)).join('') + texTile('wall');
-  $('views').innerHTML = viewsFor(REAL).map(([k, n], i) => tile(`data-view="${k}"`, S.view === k, n, TILES.view + i)).join('');
+  $('views').innerHTML = viewsFor(REAL).map(([k, n], i) => tile(`data-view="${k}"`, S.view === k, n, VIEW_PIC[k] ? ` class="pic" style="background-image:url('views/${k}.jpg')"></i>` : TILES.view + i)).join('');
   $('floors').innerHTML = (REAL ? REAL_FLOORS : FLOORS).map(([k, n], i) => tile(`data-floor="${k}"`, S.floor === k, n, at.floor + i)).join('') + texTile('floor');
   $('wallcs').innerHTML = (REAL ? REAL_WALL_COLORS : WALL_COLORS).map(c => `<button style="--c:${c}" data-wallc="${c}" aria-label="壁の色 ${c}" aria-pressed="${S.wallc === c}"></button>`).join('');
   $('wallany').value = S.wallc; $('wallcolors').hidden = drawTex('wall'); $('floorcolors').hidden = drawTex('floor') || !REAL;
@@ -1288,7 +1291,7 @@ function resize(key, by) {
   const before = JSON.stringify(S), v = clamp(S[key] + by, 3, 7); if (v === S[key]) return;
   const roots = S.items.filter(i => !i.p).map(i => [i, frameOf(i)]); S[key] = v;
   roots.forEach(([it, was]) => { keepIn(it); carry(it, was); });
-  if (!S.items.every(fits)) { S = JSON.parse(before); return toast('家具がぶつかるので、これ以上せまくできません'); }
+  if (!S.items.every(i => i.on || fits(i))) { S = JSON.parse(before); return toast('家具がぶつかるので、これ以上せまくできません'); }
   rebuild(); drawRoomTab(); commit();
 }
 $('tabs').innerHTML = [['plans', 'レイアウト'], ['room', '部屋の設定'], ...GROUPS].map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('');
@@ -1734,7 +1737,7 @@ function placeCamera() {
 function showItems(inside) {
   for (const n in walls) walls[n].visible = wallShown(n);
   const wallOf = it => it.wall || it.p && byId(it.p)?.wall; // 壁の段に乗った猫は、壁と一緒に隠す
-  for (const it of S.items) views.get(it.id).visible = (!wallOf(it) || walls[wallOf(it)].visible) && !(inside && blocking(it));
+  for (const it of S.items) views.get(it.id).visible = (!wallOf(it) || walls[wallOf(it)].visible) && !(inside && blocking(it.on ? byId(it.on) : it));
   const sel = selected && byId(selected); if (sel && wallOf(sel)) mark.visible = walls[wallOf(sel)].visible;
 }
 function drawNow() {
