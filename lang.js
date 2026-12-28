@@ -4,7 +4,9 @@
 const JA = /[\u3040-\u30ff\u3400-\u9fff]/, ATTRS = ['aria-label', 'title', 'alt', 'placeholder', 'aria-valuetext'];
 const LANGS = { ja: '日本語', en: 'English' }, KEY = 'my-room-lang';
 const asked = new URLSearchParams(location.search).get('lang'); let saved = null; try { saved = localStorage.getItem(KEY); } catch {}
-const pick = [asked, saved, ...(navigator.languages || []).map(l => l.slice(0, 2))].find(l => LANGS[l]) || 'en';
+// 選んだ言葉が無いとき: ブラウザの言葉のどこかに日本語があるか、日本の時刻で使っていれば日本語。ブラウザ自体が英語でも、日本の人には日本語で出す
+const langs = [...(navigator.languages || []), navigator.language || ''].map(l => l.slice(0, 2).toLowerCase()); let zone = ''; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch {}
+const pick = [asked, saved].find(l => Object.hasOwn(LANGS, l ?? '')) || (langs.includes('ja') || /^(Asia\/Tokyo|Japan)$/.test(zone) ? 'ja' : 'en');
 const W = (window.WORDS || {})[pick] || { words: {}, rules: [] }, lost = new Set();
 // 同じ日本語でも場所で訳が変わる物は at に「場所: 訳」で書く(ふとん = 家具なら Futon、ベッドの部分なら Bedding)。
 // 決まった文はそのまま引く。数や名前が入る文は rules の形で引き、中の名前も訳す。translate="no" を付けた所は遊ぶ人が付けた名前なので訳さない
