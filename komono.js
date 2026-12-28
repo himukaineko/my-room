@@ -201,7 +201,7 @@ function ihFace(x, w, h, s) { // s: 1m が何ピクセルか
   x.fillStyle = '#0d0e10'; x.fillRect(0, 0, w, h); if (w < h) { ring(0, -0.035, 0.105); pad(0); } else { ring(-0.14, 0.03, 0.1); ring(0.14, 0.03, 0.1); ring(0, -0.15, 0.062); pad(-0.14); pad(0.14); }
 }
 function hobUnit(k) {
-  const ih = k.pose.startsWith('ih'), W = k.pose.endsWith('1') ? 0.36 : 0.6, D = 0.5; k.box(W, 0.0055, D, 0, 0, 0, k.c2, 0.0022); k.box(W - 0.012, 0.0085, D - 0.012, 0, 0, 0, k.c, 0.003);
+  const p = k.pose || 'gas', ih = p.startsWith('ih'), W = p.endsWith('1') ? 0.36 : 0.6, D = 0.5; k.box(W, 0.0055, D, 0, 0, 0, k.c2, 0.0022); k.box(W - 0.012, 0.0085, D - 0.012, 0, 0, 0, k.c, 0.003);
   if (ih) { const m = k.add(plainPlane(W - 0.028, D - 0.028), picturePaint(W < 0.5 ? 'ihone' : 'ihtop', W < 0.5 ? 1024 : 1536, Math.round((W < 0.5 ? 1024 : 1536) * (D - 0.028) / (W - 0.028)), W < 0.5 ? ART.ihone : ART.ihtop, { roughness: 0.1 }), 0, 0.0088, 0); m.rotation.x = -Math.PI / 2; m.castShadow = false; return; }
   const g = k.sub(0, 0.0085 - 0.8875, 0), GAP = M('matte', '#2b2927'), INOX = M('metal', '#b9bcbf'), knobs = W < 0.5 ? [0] : [-0.14, 0, 0.14]; if (W < 0.5) burner(g, 0, -0.035, 0.084); else { burner(g, -0.145, 0.035, 0.084); burner(g, 0.145, 0.035, 0.074); burner(g, 0, -0.112, 0.052); }
   k.box(W - 0.12, 0.006, 0.028, 0, 0.008, -0.214, INOX, 0.002); const n = Math.round((W - 0.15) / 0.029); for (let i = 0; i < n; i++) k.box(0.018, 0.0012, 0.014, (i - (n - 1) / 2) * 0.029, 0.0133, -0.214, GAP, 0.0005).castShadow = false; // 奥の排気口

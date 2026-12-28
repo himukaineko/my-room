@@ -1258,7 +1258,7 @@ let sub = '', roomPart = 'floor', tab = 'rest', taste = 'all', pumping = false;
 // 一覧の画像は、1コマに少しずつ作る(家具が増えても画面が止まらないように)
 function pump() {
   const t0 = performance.now(); let img; pumping = false;
-  while ((img = document.querySelector('#goods img[data-thumb]'))) { if (performance.now() - t0 > 10) { pumping = true; requestAnimationFrame(pump); return; } img.src = thumb(img.dataset.thumb, img.dataset.pose); img.removeAttribute('data-thumb'); }
+  while ((img = document.querySelector('#goods img[data-thumb]'))) { if (performance.now() - t0 > 10) { pumping = true; requestAnimationFrame(pump); return; } try { img.src = thumb(img.dataset.thumb, img.dataset.pose); } catch (e) { console.error('一覧の絵を作れません', img.dataset.thumb, e); } img.removeAttribute('data-thumb'); }
 }
 const goodsHTML = list => list.map(([t, d, p]) => { const at = p ? ` data-pose="${p}"` : '', url = thumbs[thumbKey(t, p)]; return `<button data-add="${t}"${at}><img ${url ? `src="${url}"` : `data-thumb="${t}"${at}`} alt="" width="88" height="88" draggable="false"><span>${d.label || d.name}</span>${formCount(t, d)}</button>`; }).join('');
 // 検索(find.js の findItems)。開いている間は、タブの代わりに文字を入れる欄を出す

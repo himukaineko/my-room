@@ -1049,6 +1049,7 @@
   "大きな置き型の照明と、床から照らす小さなスポット、和の衝立が増えました": "New large standing lamps, small floor spotlights and a Japanese tsuitate screen",
   "窓の外の景色に「日本庭園」と「紅葉の庭」が増えました": "New window views: Japanese garden and Autumn garden",
   "明かりをつけたとき、一度に照らせる数をこえていたら、お知らせが出ます": "A notice appears when too many lamps are on at once",
+  "一覧で、コンロから先の絵が出なくなっていたのを直しました": "Fixed item pictures missing after the countertop burner in the list",
   "部屋を回すバーを、上下にも動かせると分かる見た目にしました": "The dial that rotates the room now shows that it tilts up and down too",
   "家具や小物を置くと、置いた所がふわっと光ります。見つけにくい所なら、カメラがそっちを向きます。デザインを変えている間は、その家具に寄ります": "Items glow softly when placed, and the camera turns if they're hard to spot. It also moves in while you change a design",
   "家具に「ロマンティック」が増えました。フリルのベッドやドレッサー、ドレスなどです。レイアウトに見本の部屋もあります": "New Romantic furniture, including a ruffled bed, vanity and dresses, with sample rooms under “Layouts”",
