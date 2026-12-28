@@ -66,11 +66,12 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 #goback{position:absolute;top:12px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2;white-space:nowrap}.viewing #goback{display:none}#toast:not([hidden])~#goback{top:64px}
 #glow{position:absolute;pointer-events:none;z-index:1;opacity:0;filter:drop-shadow(0 0 3px #ffd873) drop-shadow(0 0 10px #ffc95a);animation:glow 2s ease-in-out}@keyframes glow{35%,50%{opacity:.9}}
 .near #hint{display:none}
-#dial{position:absolute;bottom:18px;left:50%;translate:-50%;width:min(300px,calc(100% - 168px));height:48px;border-radius:24px;background:var(--paper);color:var(--ink);z-index:2;display:grid;place-items:center;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
-#dial::before{content:"";position:absolute;inset:15px 0;background:repeating-linear-gradient(90deg,var(--soft) 0 2px,transparent 2px 15px) var(--at,0) 0/15px 100%;opacity:.55;-webkit-mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent);mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent)}
-#dial span{position:relative;background:var(--paper);padding:0 10px;font-size:14px;font-weight:700}
-#dial.used span{display:none}
-#dial.used::after{content:"";position:relative;width:4px;height:26px;border-radius:2px;background:var(--ink)}
+#dial{position:absolute;bottom:18px;left:50%;translate:-50%;width:min(300px,calc(100% - 168px));height:48px;border-radius:24px;background:var(--paper);color:var(--ink);z-index:2;display:grid;place-items:center;overflow:hidden;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#dial::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--soft) 1.3px,transparent 1.9px) calc(50% + var(--at,0px)) calc(50% + var(--up,0px))/12px 12px;opacity:.6;-webkit-mask:radial-gradient(closest-side,#000 55%,transparent);mask:radial-gradient(closest-side,#000 55%,transparent)}
+#dial span{position:relative;background:var(--paper);border-radius:12px;padding:0 18px;font-size:14px;line-height:20px;font-weight:700;white-space:nowrap;box-shadow:0 0 6px 8px var(--paper)}
+#dial span::before{content:"";position:absolute;inset:-12px 2px;background:var(--ink);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M7.5 2.5L4 6l3.5 3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 50%/12px 12px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 100% 50%/12px 12px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 7.5L6 4l3.5 3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 0/12px 12px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 100%/12px 12px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M7.5 2.5L4 6l3.5 3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 0 50%/12px 12px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M4.5 2.5L8 6l-3.5 3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 100% 50%/12px 12px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 7.5L6 4l3.5 3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 0/12px 12px no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5L6 8l3.5-3.5' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 50% 100%/12px 12px no-repeat}
+#dial.used span{width:40px;height:20px;padding:0;font-size:0}
+#dial.used span::after{content:"";position:absolute;inset:calc(50% - 3px) auto auto calc(50% - 3px);width:6px;height:6px;border-radius:3px;background:var(--ink)}
 .round svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #hint{position:absolute;left:16px;right:16px;bottom:74px;margin:0;text-align:center;color:var(--on-sky);font-size:15px;pointer-events:none}
 #card{position:absolute;left:50%;bottom:12px;translate:-50%;width:min(480px,calc(100% - 168px));background:var(--paper);border-radius:20px;padding:10px 14px;z-index:3;box-shadow:0 6px 0 rgb(40 10 40/.16)}
@@ -228,7 +229,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 .lying #card,.lying #card:not(.folded){position:fixed;left:0;top:0;bottom:0;translate:none;width:var(--col);max-height:none;padding:8px 12px 10px 14px;border-radius:0 20px 20px 0;overflow:hidden auto;z-index:7}.lying #more{display:none!important}.lying.moving #card{opacity:0}
 .lying #card header button{min-height:38px}.lying #card .colors button:not(.mix){width:28px;height:28px;min-height:28px;border-width:3px}.lying #card .any{min-height:36px;margin:0;font-size:12px;gap:4px}.lying #kinds{margin-bottom:2px}.lying #parts{margin-bottom:4px}.lying :is(#catposes,#catcoats){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding-right:12px}.lying #catcard .chip{flex:none}.lying #usedlist{gap:3px}.lying #usedlist button{width:26px!important;height:26px!important;min-height:26px!important}.lying .colors>#used{gap:6px}.lying #used span{white-space:nowrap;font-size:12px}
 .lying #soundbox{position:fixed;top:6px;right:10px;max-height:calc(100dvh - 12px);z-index:8}#soundbox .row button{white-space:nowrap}#soundgo{min-width:84px}#soundauto{padding:0 10px}
-.lying.picked #shelf{width:var(--col)!important}.lying #dial{left:62px;translate:none;bottom:8px;width:124px;height:40px}.lying .round{bottom:6px;width:44px;height:44px}.lying #left{left:10px}.lying #right{right:10px}.lying #hint{bottom:auto;top:0}
+.lying.picked #shelf{width:var(--col)!important}.lying #dial{left:62px;translate:none;bottom:8px;width:124px;height:44px}.lying #dial span{font-size:12px;padding:0 15px}.lying #dial.used span{padding:0;font-size:0}.lying .round{bottom:6px;width:44px;height:44px}.lying #left{left:10px}.lying #right{right:10px}.lying #hint{bottom:auto;top:0}
 .lying.shooting{display:grid;grid-template:"top bar" auto "stage bar" minmax(0,1fr)/minmax(0,1fr) clamp(290px,40vw,340px)}.lying.shooting #top{grid-area:top}.lying.shooting #stage{grid-area:stage}.lying.shooting #snapbar{grid-area:bar;align-content:safe center;overflow:hidden auto;border-radius:20px 0 0 20px;padding:8px 14px;gap:4px 10px}.lying.shooting #snapbar .set button{padding:0 10px;font-size:14px;min-height:38px}.lying.shooting #snapbar .set button[aria-pressed=true]{min-height:32px;margin:3px 0}.lying.shooting #snapbar label:not(.check){flex:1 1 100%;min-height:36px;font-size:14px}.lying.shooting #snapbar input[type=range]{flex:1;width:auto}.lying #snapback{flex-wrap:nowrap;gap:3px}.lying #snapback>span,.lying #snapback .any b{display:none}.lying #snapcolors{flex:none;flex-wrap:nowrap;gap:3px}.lying #snapcolors button{width:27px;height:27px;min-height:0;border-width:3px}.lying #snapback .any{min-height:36px;margin:0}.lying #snapback .any input{width:32px}.lying.shooting #snapgo{flex:1;min-width:110px;padding:0 12px}.lying.shooting #whole{bottom:58px}}
 @media(max-width:345px){h1{font-size:14px}#top{padding:8px 6px 0 8px}.set button{padding:0 7px}#menu{padding:0 8px}}
 @media(prefers-reduced-motion:reduce){body,.viewing .tools,.viewing .round{transition:none}}
@@ -273,7 +274,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <div id="toast" role="status" hidden><span id="toasttext"></span><button id="toastundo">もどす</button></div>
   <button id="left" class="round" aria-label="部屋を左に回す"><svg viewBox="0 0 24 24"><path d="M4 12a8 5 0 1 0 8-5H6M9 3.5 5.5 7 9 10.500"/></svg></button>
   <button id="right" class="round" aria-label="部屋を右に回す"><svg viewBox="0 0 24 24"><path d="M20 12a8 5 0 1 1-8-5h6M15 3.500 18.500 7 15 10.500"/></svg></button>
-  <div id="dial" role="slider" tabindex="0" aria-label="なぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>なぞって回す</span></div>
+  <div id="dial" role="slider" tabindex="0" aria-label="上下左右になぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>上下左右に回す</span></div>
   <p id="hint">家具も部屋も、つかんで動かせます</p>
   <button id="whole" hidden>全体を見る</button>
   <button id="goback" hidden>元の見え方に戻す</button>
@@ -328,7 +329,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 15v-5a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5"/><path class="f" d="M4 17a3 3 0 0 1 6 0v2h12v-2a3 3 0 0 1 6 0v8H4z"/><path d="M8 25v3M24 25v3"/></svg>置く</dt><dd>下の棚から選んで押すと、部屋に入ります</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M4 16h24M12 8l4-4 4 4M12 24l4 4 4-4M8 12l-4 4 4 4M24 12l4 4-4 4"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>動かす</dt><dd>家具をつかんでドラッグします</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="11" r="7"/><circle cx="10.5" cy="20.5" r="7"/><circle cx="21.5" cy="20.5" r="7"/></svg>デザイン</dt><dd>家具を押すと、色や素材、向きを選べます。壁や床は棚の「部屋の設定」から</dd></div>
-        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 16a11 11 0 1 1-3.5-8M24 2.5V8h-5.5"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>眺める</dt><dd>「なぞって回す」を横になぞると回り、縦になぞると見下ろしたり見上げたり。ホイールか指2本でアップに</dd></div>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 16a11 11 0 1 1-3.5-8M24 2.5V8h-5.5"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>眺める</dt><dd>「上下左右に回す」を横になぞると回り、縦になぞると見下ろしたり見上げたり。ホイールか指2本でアップに</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 9l2-4h6l2 4"/><rect class="f" x="4" y="9" width="24" height="17" rx="4"/><circle class="p" cx="16" cy="17.5" r="5"/></svg>残す</dt><dd>「写真」で撮って、保存やXへの共有。部屋は「レイアウト」に取っておけます</dd></div>
       </dl>
       <p class="small" id="aboutsave">部屋と、入れた画像は、このブラウザの中にだけ自動で保存されます。ブラウザのデータを消すと、部屋も消えます。</p>
@@ -352,6 +353,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
         <li><i>新しい</i>大きな置き型の照明と、床から照らす小さなスポット、和の衝立が増えました</li>
         <li><i>新しい</i>窓の外の景色に「日本庭園」と「紅葉の庭」が増えました</li>
         <li><i>新しい</i>明かりをつけたとき、一度に照らせる数をこえていたら、お知らせが出ます</li>
+        <li><i class="fix">直した</i>部屋を回すバーを、上下にも動かせると分かる見た目にしました</li>
         <li><i>新しい</i>韓国語でも遊べるようになりました</li>
         <li><i>新しい</i>英語でも遊べるようになりました。ブラウザの言葉に合わせて切りかわり、「？」の中のボタンでも変えられます</li>
         <li><i>新しい</i>家具や小物を置くと、置いた所がふわっと光ります。見つけにくい所なら、カメラがそっちを向きます。デザインを変えている間は、その家具に寄ります</li>
@@ -440,8 +442,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="lang-en.js?v=46599e99"></script>
-<script src="lang-ko.js?v=9e49e576"></script>
+<script src="lang-en.js?v=7b587a3e"></script>
+<script src="lang-ko.js?v=9375941c"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
@@ -495,7 +497,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="tastes.js?v=f917fd61"></script>
 <script src="stick.js?v=24331f02"></script>
 <script src="find.js?v=d1dd051d"></script>
-<script src="game.js?v=628f497c"></script>
+<script src="game.js?v=a609746f"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {
