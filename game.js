@@ -70,7 +70,7 @@ const timeNow = () => (REAL ? REAL_TIMES : TIMES)[S.time];
 const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable', 'bcounter', 'hround'], LOW = ['low', 'kotatsu', 'mcoffee', 'jchabu', 'jdesk'];
 const TUCK = { chair: TABLES, stool: TABLES, mchair: TABLES, mshell: TABLES, cchair: TABLES, rstool: TABLES, bstool: ['bcounter'], hseat: [...TABLES, 'hdress'], floorcushion: [...TABLES, ...LOW], jzabu: LOW, jzaisu: LOW };
 
-const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'tv.real', 'xtree', 'nkado', 'ttana', 'cattower', 'aspk', 'tpedal', 'tbasket', 'gbar', 'hbed', 'hdress', 'hsofa', 'hstand', 'hside'];
+const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'tv.real', 'xtree', 'nkado', 'ttana', 'cattower', 'aspk', 'tpedal', 'tbasket', 'gbar', 'hbed', 'hdress', 'hsofa', 'hstand', 'hside', 'oarc', 'otripod', 'oobje', 'oup', 'oloft'];
 
 // 写真の番号。l: で始まる物は、このブラウザの中だけにある写真
 const isPhotoId = v => typeof v === 'string' && /^(l:)?[\w-]{1,80}$/.test(v), ALBUM = 60;
@@ -161,7 +161,8 @@ const lamps = Array.from({ length: 8 }, () => { const l = new THREE.PointLight('
 // ランプの光が、壁や床に何度もはね返って届く分。明かりが多いほど部屋全体が明るくなる
 const BOUNCE = ['#ffe0bd', '#c99c74'], bounce = new THREE.HemisphereLight(...BOUNCE, 0); scene.add(bounce);
 // ダウンライトのように、真下へ向ける明かり。部屋に1つもないときは描く手間をかけない
-const spotAt = (x, y, z, l) => { l.position.set(x, y, z); l.target.position.set(x, 0, z); }, newCone = () => { const l = new THREE.SpotLight('#ffcf9a', 0, 7, 0.62, 0.85, 2); l.visible = false; scene.add(l, l.target); return l; };
+// d: 光の向き(aim)。なければ真下
+const spotAt = (x, y, z, l, d) => { l.position.set(x, y, z); d ? l.target.position.set(x + d.x, y + d.y, z + d.z) : l.target.position.set(x, 0, z); }, newCone = () => { const l = new THREE.SpotLight('#ffcf9a', 0, 7, 0.62, 0.85, 2); l.visible = false; scene.add(l, l.target); return l; };
 const cones = Array.from({ length: 6 }, newCone);
 const house = new THREE.Group(), furniture = new THREE.Group(); scene.add(house, furniture);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.2, color: '#2a0f2a' }));
@@ -225,7 +226,7 @@ function drawReal(fresh) {
   skyLight.position.set(Math.cos(a) * h, y, Math.sin(a) * h).multiplyScalar(12); skyLight.intensity = t.skyI; skyLight.shadow.autoUpdate = true; hemi.intensity = 0; for (const l of [...lamps, ...cones]) l.intensity = 0;
   const ja = i * 2.39996, jr = Math.sqrt(frac(i * 0.618034 + 0.3)) * 0.028; sun.position.copy(sunDir).addScaledVector(side1, Math.cos(ja) * jr).addScaledVector(side2, Math.sin(ja) * jr).multiplyScalar(12);
   const n = spots.length || 1, s = spots[i % n], turn = Math.floor(i / n); lampLight.shadow.autoUpdate = !!s && !s.cones; coneLight.shadow.autoUpdate = !!s?.cones; lampLight.intensity = coneLight.intensity = 0;
-  if (s?.cones) { const p = s.cones[turn % s.cones.length], u = i * 2.39996, q = Math.sqrt(frac(turn * 0.618034)) * s.r; spotAt(p.x + Math.cos(u) * q, p.y, p.z + Math.sin(u) * q, coneLight); coneLight.intensity = s.power * s.cones.length * n; coneLight.color.set(s.c); }
+  if (s?.cones) { const p = s.cones[turn % s.cones.length], u = i * 2.39996, q = Math.sqrt(frac(turn * 0.618034)) * s.r; spotAt(p.x + Math.cos(u) * q, p.y, p.z + Math.sin(u) * q, coneLight, s.aim); coneLight.intensity = s.power * s.cones.length * n; coneLight.color.set(s.c); }
   else if (s?.strip) { lampLight.position.copy(s.strip[0]).lerp(s.strip[1], frac(turn * 0.618034 + 0.31)); lampLight.intensity = s.power * n; lampLight.color.set(s.c); }
   else if (s) { const u = frac(i * 0.8191725) * 6.283, v = frac(i * 0.6710436) * 2 - 1, q = Math.sqrt(1 - v * v) * s.r; lampLight.position.set(s.p.x + Math.cos(u) * q, s.p.y + v * s.r, s.p.z + Math.sin(u) * q); lampLight.intensity = s.power * spots.length; lampLight.color.set(s.c); }
   oneMore(i, W, H, frac(i * 0.7548777) + frac(i * 0.33) * 0.5 - 0.75, frac(i * 0.5698403) + frac(i * 0.71) * 0.5 - 0.75);
@@ -346,8 +347,15 @@ let builtOff = false;
 const lampColor = it => it.lc || defOf(it).tint || (REAL ? '#ffcf9a' : '#ffc67a'), lightness = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 // 青や紫は暗く見えるので、色を選んだ明かりは、その分だけ強くする
 const evenOut = it => it.lc ? clamp(Math.sqrt(lightness(new THREE.Color(REAL ? '#ffcf9a' : '#ffc67a')) / Math.max(0.02, lightness(new THREE.Color(it.lc)))), 0.85, 2.2) : 1;
+let dark = new Set(), darkSpot = new Set();
+// 照らせる数をこえて明かりをつけたときのお知らせ。dark: 8つをこえた分、darkSpot: かわいい部屋で、スポットの6つをこえた分
+const darkNote = it => {
+  if (!litNow(it)) return; const more = own => own ? 'ほかを消すと、これも照らします' : '代わりに、ほかの1つを休ませました';
+  if (dark.size) toast(`明かりで照らせるのは、一度に${lamps.length}つまでです。` + more(dark.has(it.id)));
+  else if (!REAL && darkSpot.size && defOf(it).cones) toast(`床置きスポットとダウンライトは、合わせて${cones.length}つまでです。` + more(darkSpot.has(it.id)));
+};
 function setLamps() {
-  const lit = S.items.filter(litNow).sort((a, b) => !!defOf(a).screen - !!defOf(b).screen || !!defOf(b).ceil - !!defOf(a).ceil).slice(0, lamps.length), v = new THREE.Vector3(), many = lit.reduce((n, it) => n + (defOf(it).cones?.length || 0), 0) > cones.length; let used = 0; spots = []; for (const l of cones) { l.intensity = 0; l.userData.power = 0; l.visible = many || lit.some(it => defOf(it).cones); } coneLight.visible = REAL && cones[0].visible;
+  const on = S.items.filter(litNow).sort((a, b) => !!defOf(a).screen - !!defOf(b).screen || !!defOf(b).ceil - !!defOf(a).ceil), lit = on.slice(0, lamps.length), v = new THREE.Vector3(), many = lit.reduce((n, it) => n + (defOf(it).cones?.length || 0), 0) > cones.length; let used = 0; spots = []; dark = new Set(on.slice(lamps.length).map(i => i.id)); darkSpot = new Set(); for (const l of cones) { l.intensity = 0; l.userData.power = 0; l.visible = many || lit.some(it => defOf(it).cones); } coneLight.visible = REAL && cones[0].visible;
   lamps.forEach((l, i) => {
     const it = lit[i]; l.intensity = l.userData.power = 0; if (!it) return;
     const [h, power] = defOf(it).light, hung = defOf(it).ceil && [0, -lenOf(it) - h, 0], g = views.get(it.id); g.updateMatrixWorld();
@@ -355,7 +363,7 @@ function setLamps() {
     const def = defOf(it), one = { c: '#' + l.color.getHexString(), p: v.clone(), power: l.intensity, r: def.bulb || 0.06, own: it.lc }, at = (x, y, z) => g.localToWorld(new THREE.Vector3(x, y, z)); spots.push(one);
     if (def.strip) { const [a, b, y, z] = def.strip; one.strip = [at(a, y, z), at(b, y, z)]; }
     if (def.cones) { // 動かしている間とかわいいモードでは、使える数に限りがあるので、多すぎるときは1個を1灯にまとめる
-      one.cones = def.cones.map(([x, z]) => at(x, -0.02, z)); l.intensity = 0; for (const p of many ? [at(0, -0.02, 0)] : one.cones) { const q = cones[used++]; if (!q) break; spotAt(p.x, p.y, p.z, q); q.color.copy(l.color); q.intensity = q.userData.power = one.power; }
+      if (def.aim) one.aim = at(...def.aim).sub(at(0, 0, 0)); one.cones = def.cones.map(([x, z, y = -0.02]) => at(x, y, z)); l.intensity = 0; for (const p of many && !def.aim ? [at(0, -0.02, 0)] : one.cones) { const q = cones[used++]; if (!q) { darkSpot.add(it.id); break; } spotAt(p.x, p.y, p.z, q, one.aim); q.color.copy(l.color); q.intensity = q.userData.power = one.power; }
     }
     l.userData.power = l.intensity;
   });
@@ -369,7 +377,7 @@ function setLamps() {
   if (spots.some(s => s.own)) { // 部屋にはね返る光も、明かりの色に合わせる
     const sum = [bounce.color, bounce.groundColor].map((base, k) => { const mix = new THREE.Color(0, 0, 0), all = spots.reduce((n, s) => n + s.power, 0) || 1; for (const s of spots) { const c = s.own ? new THREE.Color(s.own).multiplyScalar(k ? 0.6 : 1) : base; mix.r += c.r * s.power / all; mix.g += c.g * s.power / all; mix.b += c.b * s.power / all; } return mix; }); bounce.color.copy(sum[0]); bounce.groundColor.copy(sum[1]);
   }
-  bounce.intensity = Math.min(REAL ? 0.8 : 0.6, spots.reduce((s, q) => s + (q.cones ? 4.5 : q.power), 0) * (REAL ? 0.016 : 0.014)) * (S.time === 'night' ? 1 : 0.4);
+  bounce.intensity = Math.min(REAL ? 0.8 : 0.6, spots.reduce((s, q) => s + (q.cones ? q.aim ? 2.4 : 4.5 : q.power), 0) * (REAL ? 0.016 : 0.014)) * (S.time === 'night' ? 1 : 0.4);
   redraw();
 }
 
@@ -476,6 +484,7 @@ const baseOf = it => it.p ? topAt(byId(it.p), it) + onCloth(it) : 0; // 置い�
 const tipOf = it => (it.p ? topAt(byId(it.p), it) : 0) + defOf(it).h; // 物のいちばん上の高さ
 const over = it => defOf(it).cat || defOf(it).cozy ? 0.05 : 0.01; // 猫は、しっぽや足が少しはみ出してもよい
 
+const LOFT = { defOf, area, hits, tipOf, kids, byId, TURN, TUCK };
 function fits(it) {
   const def = defOf(it), e = 0.01; if (it.on) return Stick.fits(it);
   if (def.wall) {
@@ -486,13 +495,15 @@ function fits(it) {
   if (a[0] < -S.w / 2 - e || a[1] > S.w / 2 + e || a[2] < -S.d / 2 - e || a[3] > S.d / 2 + e) return false;
   if (it.p) {
     const p = byId(it.p), b = deckOf(p, it.s), q = over(it) + 1e-6, room = defOf(p).steps?.[it.s || 0][5] ?? defOf(p).head; if (def.h > room || topAt(p, it) + def.h > WALL_H) return false; if (a[0] < b[0] - q || a[1] > b[1] + q || a[2] < b[2] - q || a[3] > b[3] + q) return false;
+    if (!loftRoom(it, S, LOFT)) return false; // ロフトベッドの下の家具に乗せた物(loft.js)
     const under = defOf(p).pad && p.p ? byId(p.p) : p; if (defOf(under).deck && !def.over && S.items.some(o => defOf(o).top && tucked(under, o) && hits(a, area(o)) && topAt(p, it) + def.h > defOf(o).top - 0.06)) return false; // 机に入れた椅子の上
   }
-  if (def.rug) return true;
+  if (def.rug) return true; if (!armClear(it, S, { defOf, area, hits, lowOf, tipOf, TURN })) return false; // アーチランプの頭(oomono.js)
+ 
   // 吊るした物は、下まで届いているときだけ床の物とぶつかる
   if (def.ceil) return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && hits(a, area(o)) && (defOf(o).ceil || !def.veil && tipOf(o) > lowOf(it))); // veil: ベッドにかぶせる天蓋
   if (S.items.some(o => defOf(o).ceil && !defOf(o).veil && tipOf(it) > lowOf(o) && hits(a, area(o)))) return false;
-  return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && !defOf(o).ceil && (o.p || 0) === (it.p || 0) && (o.s || 0) === (it.s || 0) && (!it.p || layerOf(o) === layerOf(it)) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it));
+  return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && !defOf(o).ceil && (o.p || 0) === (it.p || 0) && (o.s || 0) === (it.s || 0) && (!it.p || layerOf(o) === layerOf(it)) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it) && !loftUnder(it, o, LOFT) && !loftUnder(o, it, LOFT));
 }
 function keepIn(it) { if (it.on) return Stick.keep(it);
   if (defOf(it).wall) {
@@ -503,7 +514,7 @@ function keepIn(it) { if (it.on) return Stick.keep(it);
     it.x = clamp(it.x, b[0] + w / 2, Math.max(b[0] + w / 2, b[1] - w / 2)); it.z = clamp(it.z, b[2] + d / 2, Math.max(b[2] + d / 2, b[3] - d / 2));
   }
 }
-const canHold = (parent, it, s = 0) => { const { top, steps } = defOf(parent); if (!(top || steps) || parent.id === it.id || defOf(it).reach || defOf(it).stands || steps && defOf(it).cozy || defOf(parent).pad && (defOf(it).pad || defOf(it).over) || defOf(parent).head && defOf(it).cozy || defOf(it).h > (steps?.[s][5] ?? defOf(parent).head)) return false; const [w, d] = defOf(it).over ? [0.32, 0.32] : size(it), a = deckOf(parent, s), q = over(it) * 2; return w <= a[1] - a[0] + q && d <= a[3] - a[2] + q; };
+const canHold = (parent, it, s = 0) => { const { top, steps } = defOf(parent); if (!(top || steps) || parent.id === it.id || defOf(it).reach || defOf(it).stands || s && !steps?.[s] || defOf(parent).bunk && defOf(it).over || steps && defOf(it).cozy && !steps[s][6] || defOf(parent).pad && (defOf(it).pad || defOf(it).over) || defOf(parent).head && defOf(it).cozy || defOf(it).h > (steps?.[s][5] ?? defOf(parent).head)) return false; const [w, d] = defOf(it).over ? [0.32, 0.32] : size(it), a = deckOf(parent, s), q = over(it) * 2; return w <= a[1] - a[0] + q && d <= a[3] - a[2] + q; };
 const fitsAll = it => fits(it) && kids(it).every(fits);
 
 // 爪とぎの猫。手の先から、すぐ前にある家具や壁の表面までの距離を測る。前に何もなければ null
@@ -626,10 +637,10 @@ function reseat(it, old) {
 }
 function addItem(t, pose) { // pose: テーマで選んだ一覧の画像に写っていた種類(か柄)。そのまま置く
   const def = CATALOG[t], pat = def.pats?.[pose] && pose; if (pat) pose = undefined; const it = { id: S.next, t, c: firstColor(pose ? FORMS[t][pose] : def, REAL) };
-  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.flat) { it.pose = firstForm(def); if (!findSpot(it)) it.pose = def.flat; } else if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; } if (pose) it.pose = pose; if (pat) it.pat = pat;
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.flat) { it.pose = firstForm(def); if (!findSpot(it)) it.pose = def.flat; } else if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; } if (pose) it.pose = pose; if (pat) it.pat = pat; if (defOf(it).light) it.lit ??= true;
   if (def.veil && S.items.some(o => defOf(o).pillow && defOf(o).w > 1.3)) it.pose = 'futari';
   const near = def.bedside && bedsideOf(it) || def.beside && besideOf(it, pose ? [pose === 'country' ? 'ckitchen' : 'kitchen'] : def.beside) || def.facing && facingOf(it, def.facing); if (!near && !it.p && !findSpot(it)) return toast(def.wall ? '壁に空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
-  S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit(); find(it); if (def.over) reshape();
+  S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit(); find(it); if (def.over) reshape(); darkNote(it);
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
 }
 function turnItem(it) {
@@ -642,7 +653,7 @@ function turnItem(it) {
 function copyItem(it) {
   const n = { ...it, id: S.next }; delete n.p; delete n.s;
   if (!findSpot(n)) return toast('コピーを置ける場所がありません');
-  S.next++; S.items.push(n); buildView(n); pop(n); setLamps(); select(n.id); commit(); find(n);
+  S.next++; S.items.push(n); buildView(n); pop(n); setLamps(); select(n.id); commit(); find(n); darkNote(n);
 }
 function removeItem(it) {
   const gone = [it, ...kids(it)], up = gone.length; gone.push(...Stick.of(gone)); // 横に付けた物も一緒に
@@ -723,7 +734,7 @@ function changeCat(d) {
     if (!it.p) delete it.p; if (!it.s) delete it.s;
     if (up.length && !reseat(it, old)) { S = JSON.parse(before); return toast('上に置いてある物の、行き場がありません。先に動かしてください'); }
   } else if (d.pat) it.pat = d.pat; else if (d.coat) it.coat = d.coat; else if (d.collar) it.collar = d.collar; else delete it.collar;
-  buildView(it); up.forEach(k => placeView(k)); pushed.forEach(o => [o, ...S.items.filter(k => k.p === o.id), ...S.items.filter(k => byId(k.p)?.p === o.id)].forEach(k => placeView(k))); if (d.pose) pop(it); showCard(); commit(); if (layerOf(it)) reshape(); if (moved && !defOf(it).reach) toast(lay ? it.p ? `${defOf(byId(it.p)).name}に${defOf(it).over ? 'かけ' : '置き'}ました` : '床に置きました' : 'ここには入らないので、別の場所へ移りました', true);
+  buildView(it); up.forEach(k => placeView(k)); pushed.forEach(o => [o, ...S.items.filter(k => k.p === o.id), ...S.items.filter(k => byId(k.p)?.p === o.id)].forEach(k => placeView(k))); if (d.pose) { const lights = defOf(it).light && it.lit === undefined; if (lights) { it.lit = true; buildView(it); } if (!defOf(it).light) delete it.lit; setLamps(); pop(it); } showCard(); commit(); if (layerOf(it)) reshape(); if (moved && !defOf(it).reach) toast(lay ? it.p ? `${defOf(byId(it.p)).name}に${defOf(it).over ? 'かけ' : '置き'}ました` : '床に置きました' : 'ここには入らないので、別の場所へ移りました', true);
 }
 function drawMark(it, ok) {
   const def = defOf(it), g = views.get(it.id);
@@ -741,7 +752,7 @@ function roomColors(skip, max = 7) {
   const out = []; for (const [c] of [...n].sort((a, b) => b[1] - a[1])) if (out.length < max && !skip.includes(c) && !out.some(o => near(o, c))) out.push(c);
   return out;
 }
-function recolor(c, done) { const it = byId(selected); if (!it) return; const dark = part === 5 && !it.lit; if (dark) it.lit = true; if (c) it[KEYS[part][0]] = c; else delete it[KEYS[part][0]]; buildView(it); setLamps(); if (done) { showCard(); commit(); if (part === 5 && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています'); } }
+function recolor(c, done) { const it = byId(selected); if (!it) return; const woke = part === 5 && !it.lit; if (woke) it.lit = true; if (c) it[KEYS[part][0]] = c; else delete it[KEYS[part][0]]; buildView(it); setLamps(); if (done) { showCard(); commit(); if (part === 5 && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています'); else if (woke) darkNote(it); } }
 
 function setKind(m) {
   const it = byId(selected), was = partOf(defOf(it), it, part), c = KINDS[was.m]?.pal.includes(was.c) || was.c === defOf(it).rc ? KINDS[m].pal[0] : was.c; // 自分で選んだ色は残す
@@ -841,7 +852,7 @@ const CEILING = { morning: ['#cbc4ba', '#fff4e6'], noon: ['#d2cec7', '#fffaf2'],
 const ceilPlane = new THREE.Mesh(), ceiling = new THREE.Group(), ceilBars = new THREE.Group(), barBox = ceilBar(); ceilPlane.rotation.x = Math.PI / 2; ceilPlane.receiveShadow = true;
 const cove = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(barBox); m.receiveShadow = true; return m; }); ceiling.add(ceilPlane, ceilBars, ...cove); ceiling.position.y = WALL_H; ceiling.visible = false; scene.add(ceiling);
 let barKey = '';
-const holesUp = () => S.items.flatMap(i => (defOf(i).cones || []).map(([x]) => i.r % 2 ? i.x : i.x + x)); // ダウンライトの横の位置
+const holesUp = () => S.items.flatMap(i => defOf(i).aim ? [] : (defOf(i).cones || []).map(([x]) => i.r % 2 ? i.x : i.x + x)); // ダウンライトの横の位置
 function buildCeiling() {
   ceilOld = false; const avoid = holesUp(); barKey = avoid.join(); for (const o of [ceilPlane, cove[0]]) o.material.dispose(); ceilPlane.geometry.dispose(); ceilBars.clear();
   const { geo, mat, trim, bars } = makeCeiling(S); ceilPlane.geometry = geo; ceilPlane.material = mat; for (const m of cove) { m.userData.on = !!trim; m.material = trim || mat; }
@@ -1343,7 +1354,7 @@ $('turn').onclick = () => turnItem(byId(selected)); $('copy').onclick = () => co
 $('outside').onclick = () => { select(null); roomPart = 'view'; openTab('room'); document.querySelector('[data-tab=room]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); $('roomset').scrollTop = 0; $('views').querySelector('[aria-pressed=true]')?.focus(); };
 $('lamp').onclick = () => { const it = byId(selected);
   if (roomOff() && isLamp(defOf(it))) { it.lit = true; setOff(false); showCard(); commit(); return toast('部屋の明かりをつけました', true); } // まとめて消しているとき
-  it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); };
+  it.lit = !it.lit; buildView(it); setLamps(); showCard(); commit(); darkNote(it); };
 // 吊るす高さ。下の物に当たる所までで止める
 $('hang').oninput = () => { const it = byId(selected); if (!it) return;
   it.len = clamp(-$('hang').value, 0.1, longest(defOf(it))); while (!fits(it) && it.len > 0.1) it.len = Math.max(0.1, +(it.len - 0.05).toFixed(2)); buildView(it); setLamps(); drawMark(it, fits(it)); };
@@ -1655,7 +1666,7 @@ let undoing = null; // 部屋の「もどす」以外の取り消し
 function toast(text, undo) {
   undoing = typeof undo === 'function' ? undo : null;
   $('toasttext').textContent = text; $('toastundo').hidden = !undo; $('toast').hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 6000 : 3500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, undo ? 6000 : Math.max(3500, text.length * 120));
 }
 $('toastundo').onclick = () => { $('toast').hidden = true; undoing ? undoing() : travel(-1); };
 

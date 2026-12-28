@@ -1,7 +1,7 @@
 // 窓の外の景色。壁の外に1枚の長い絵を置くので、並んだ窓からは続きが見える
 const VIEWS = [['leaf', '木もれび'], ['sakura', '桜'], ['sky', '青空'], ['sea', '海'], ['city', '街'], ['mountain', '山'], ['snow', '雪']];
 // リアルだけの、奥行きのある景色(outlook.js)。3つめは似ている今までの景色で、すりガラスの色、環境音、読み込めないときの代わりに使う
-const DEEP_VIEWS = [['woods', '森の中', 'leaf'], ['avenue', '桜並木', 'sakura'], ['clouds', '雲の上', 'sky'], ['shore', '海辺', 'sea'], ['tower', '高層の街', 'city'], ['highland', '高原', 'mountain'], ['snowwood', '雪の森', 'snow'], ['garden', '日本庭園', 'leaf'], ['momiji', '紅葉の参道', 'leaf']];
+const DEEP_VIEWS = [['woods', '森の中', 'leaf'], ['avenue', '桜並木', 'sakura'], ['clouds', '雲の上', 'sky'], ['shore', '海辺', 'sea'], ['tower', '高層の街', 'city'], ['highland', '高原', 'mountain'], ['snowwood', '雪の森', 'snow'], ['garden', '日本庭園', 'leaf'], ['momiji', '紅葉の庭', 'leaf']];
 const VIEW_PIC = { garden: 1, momiji: 1 }; // 一覧の見本が tiles.jpg ではなく views/<名前>.jpg にある景色
 const viewsFor = real => real ? [...VIEWS, ...DEEP_VIEWS] : VIEWS, plainOf = name => DEEP_VIEWS.find(e => e[0] === name)?.[2] || name;
 const CUTOUT = { leaf: 1, sakura: 1 }; // 切り抜きの絵。すき間から光が差して、床に影が落ちる
