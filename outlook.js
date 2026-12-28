@@ -21,26 +21,27 @@ function deepLoad(file, color) {
   }, undefined, no)));
   return deepPic.get(file);
 }
-function deepView(name, time) {
-  if (!deepMat) deepMat = new THREE.ShaderMaterial({
-    uniforms: { l0: { value: null }, l1: { value: null }, l2: { value: null }, l3: { value: null }, cut: { value: null }, move: { value: [0, 0, 0, 0].map(() => new THREE.Vector2()) }, count: { value: 0 }, plane: { value: 0 }, glow: { value: 1 }, top: { value: new THREE.Color() }, low: { value: new THREE.Color() } },
-    vertexShader: `attribute float turn; varying vec2 at; varying vec3 dir; varying float side;
-      void main() { at = position.xy; side = turn; vec3 eye = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz; dir = position - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-    fragmentShader: `uniform sampler2D l0, l1, l2, l3, cut; uniform vec2 move[4]; uniform int count; uniform float plane, glow; uniform vec3 top, low; varying vec2 at; varying vec3 dir; varying float side;
-      vec2 spot(vec2 s, vec2 k) { vec2 q = at + s * k; return vec2((q.x * side + 4.5) / 9., clamp((q.y + .65) / 3.25, .002, .998)); }
+const windowPaint = () => new THREE.ShaderMaterial({ // fit は大きさ・位置・距離、mist はかすみ、tone は重ねる色(vista.js)
+    uniforms: { ...vistaUniforms(), l0: { value: null }, l1: { value: null }, l2: { value: null }, l3: { value: null }, cut: { value: null }, move: { value: [0, 0, 0, 0].map(() => new THREE.Vector2()) }, count: { value: 0 }, plane: { value: 0 }, glow: { value: 1 }, top: { value: new THREE.Color() }, low: { value: new THREE.Color() } },
+    vertexShader: `attribute float turn; attribute vec2 mid; attribute vec4 area; varying vec2 at, c0; varying vec4 box; varying vec3 dir; varying float side;
+      void main() { at = position.xy; side = turn; c0 = mid; box = area; vec3 eye = (inverse(modelViewMatrix) * vec4(0., 0., 0., 1.)).xyz; dir = position - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform sampler2D l0, l1, l2, l3, cut; uniform vec2 move[4]; uniform int count; uniform float plane, glow, loop; uniform vec3 top, low; uniform vec4 fit, mist, tone; varying vec2 at, c0; varying vec4 box; varying vec3 dir; varying float side;
+      vec2 spot(vec2 s, vec2 k) { vec2 q = (at + s * k * fit.w - c0 - fit.yz) / fit.x + c0; float y = (q.y + box.y) / box.w; return vec2((q.x * side + box.x) / box.z, clamp(loop > 0. ? 1. - abs(1. - abs(y)) : y, .002, .998)); }
       void main() {
         vec3 c = mix(low, top, clamp(at.y / 2.4, 0., 1.)); vec2 s = normalize(dir).xy;
         if (count > 0) {
           vec2 a = spot(s, move[0]), b = spot(s, move[1]), d = spot(s, move[2]), e = spot(s, move[3]);
           if (plane > 0.) { float y = d.y * 3.25 - .65, k = clamp((1.42 - y) / 2.07, 0., 1.); d = spot(s, vec2(move[2].x * (1. - .72 * k), move[2].y)); }
-          c = texture2D(l0, a).rgb; c = mix(c, texture2D(l1, b).rgb, texture2D(cut, b).r); c = mix(c, texture2D(l2, d).rgb, texture2D(cut, d).g);
+          c = texture2D(l0, a).rgb; if (count > 1) { c = mix(c, texture2D(l1, b).rgb, texture2D(cut, b).r); c = mix(c, texture2D(l2, d).rgb, texture2D(cut, d).g); }
           if (count > 3) c = mix(c, texture2D(l3, e).rgb, texture2D(cut, e).b);
         }
-        c = mix(c, c * c * (3. - 2. * c), .4); // ガラスの白さに負けないように、少し締める
+        c = mix(c, c * c * (3. - 2. * c), tone.w) * tone.rgb; c = mix(c, mist.rgb, mist.w); // ガラスの白さに負けないように、少し締める
         gl_FragColor = vec4(c * glow, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
+function deepView(name, time) {
+  deepMat ||= windowPaint(); fitWindow(deepMat.uniforms, name);
   const key = name + '-' + time, U = deepMat.uniforms; if (deepWant === key) return deepMat; deepWant = key;
   if (!U.count.value) { U.top.value.set(AIR[time].sky[0]); U.low.value.set(AIR[time].sky[1]); U.glow.value = DEEP_GLOW[name][time]; }
   const files = DEEP[name].map((_, i) => key + '-' + i), mask = name + '-mask';
@@ -54,6 +55,6 @@ function deepView(name, time) {
 }
 function hangDeep(g, name, time, [x0, x1, y0, y1], n, depth) {
   const e = 0.02, geo = new THREE.PlaneGeometry(x1 - x0 + e * 2, y1 - y0 + e * 2).translate((x0 + x1) / 2, (y0 + y1) / 2, -depth - 0.006);
-  geo.setAttribute('turn', new THREE.BufferAttribute(new Float32Array(4).fill(n % 2 ? -1 : 1), 1));
+  vistaAttr(geo, 'turn', [n % 2 ? -1 : 1]); vistaAttr(geo, 'mid', vistaWins('nesw'[n]).slice(0, 2)); vistaAttr(geo, 'area', [4.5, 0.65, 9, 3.25]);
   const m = new THREE.Mesh(geo, deepView(name, time)); m.userData.geo = true; g.add(m);
 }

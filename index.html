@@ -253,6 +253,10 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 .side #seek{grid-area:dock;justify-self:start;width:40px;padding:0;justify-content:center;margin:10px 0 0 12px}.side #seek span{display:none}.side:not(.lying) #dock{margin-left:56px;padding:0 10px 0 8px;gap:4px;font-size:13px;white-space:nowrap}.side:not(.lying) #stow{margin-right:10px;padding:0 10px 0 6px;font-size:13px}
 .side.seeking #shelf{grid-template:"seek" auto "note" auto "list" minmax(0,1fr)/minmax(0,1fr)!important}.side #seekrow{grid-area:seek;padding:10px 8px 0 12px}.side #seeknote{grid-area:note;padding:4px 16px 0;min-height:32px}.seeking #tabrow{display:none!important}
 .lying.side #subrow{flex-wrap:nowrap;align-items:center;padding:7px 0 0 8px}.lying.side #subs{display:flex;flex-wrap:nowrap}.lying.side #seek{grid-area:stow;min-height:36px;width:36px;margin:6px 0 0 4px}.lying.side #stow{margin-left:44px}
+/* 窓の外の見え方 */
+#roomset #viewset{flex:1 0 100%;gap:2px 20px;font-size:14px}#viewset label{display:flex;align-items:center;gap:8px;flex:1 1 190px;max-width:300px;min-height:38px}#viewset label span{flex:0 0 auto;min-width:3em}#viewset input{flex:1;min-width:0;width:auto;accent-color:var(--ink)}#viewset output{min-width:58px;text-align:right;font-variant-numeric:tabular-nums}#viewset .row{display:flex;flex-wrap:wrap;gap:6px}#viewset [data-do=back]:disabled{visibility:hidden}.side #viewset label{flex:1 0 100%;max-width:none}.side #roomset>#viewset{order:-2}.side #roomset>#viewtex{order:-1}
+@media(max-width:640px){#roomset #viewset{gap:0 14px}#viewset label{flex:1 1 calc(50% - 14px);font-size:13px;gap:6px}#viewset output{min-width:50px;font-size:12px}#viewset label span{min-width:0}}
+@media(min-height:561px){body:not(.side) #roomset[data-part=view]{height:212px}body:not(.side) #roomset[data-part=view]:has(#viewtex:not([hidden])){height:264px}}
 </style>
 </head>
 <body>
@@ -346,6 +350,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
       <h3>2026年12月28日</h3>
       <ul>
+        <li><i>新しい</i>窓の外の景色の大きさ、位置、距離感を調節できます。手持ちの画像も、窓の外の景色にできます</li>
         <li><i>新しい</i>アイテムを検索できます。「小物・植物」は、食べものや本などの種類でも選べます</li>
         <li><i>新しい</i>暮らしの小物が増えました。原稿用紙、缶ビール、ウォーターサーバー、物干し、段ボール、カップ麺、ハンドドリップ、朝ごはん、パンケーキ、読みかけの本、壁につけるキッチンツールです</li>
         <li><i>新しい</i>カウンターや棚の横にも、壁にも付けられるタオル掛けが増えました</li>
@@ -433,6 +438,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
     <div id="ceils" class="tiles ceil" role="group" aria-label="天井の素材"></div>
     <section class="colors ceil" id="ceilcolors"><h2>色</h2><div id="ceilcs" role="group" aria-label="天井の色"></div><label class="any"><input type="color" id="ceilany"><b>好きな色</b></label></section>
     <div id="views" class="tiles view" role="group" aria-label="窓の外の景色"></div>
+    <section id="viewset" class="view" aria-label="景色の見え方"></section>
+    <div id="viewtex" class="tex view" role="group" aria-label="景色の画像" hidden></div>
     <section class="light"><h2 id="lampstime"></h2><button class="chip" id="lampson">つける</button><button class="chip" id="lampsoff">消す</button></section>
     <section class="light" id="glowset"><h2><label for="glow">明かりの強さ</label></h2><input type="range" id="glow" min="0.1" max="2" step="0.05"><output id="glownum" for="glow"></output><button class="chip" id="glowback" aria-label="明かりの強さをふつうに戻す">戻す</button></section>
     <section class="size"><h2>広さ</h2>
@@ -443,14 +450,15 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="lang-en.js?v=82b583cf"></script>
-<script src="lang-ko.js?v=f4230b6e"></script>
+<script src="lang-en.js?v=a2c5f07e"></script>
+<script src="lang-ko.js?v=acc811e1"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
 <script src="modern.js?v=d23fb187"></script>
-<script src="view.js?v=977d1c3e"></script>
-<script src="outlook.js?v=0bee894d"></script>
+<script src="view.js?v=3d2ef16f"></script>
+<script src="outlook.js?v=37469be1"></script>
+<script src="vista.js?v=98c6bc6d"></script>
 <script src="photo.js?v=fc001011"></script>
 <script src="country.js?v=5e8d09f7"></script>
 <script src="japan.js?v=ce67fbdd"></script>
@@ -493,12 +501,12 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="doors.js?v=ae00e421"></script>
 <script src="sound.js?v=913f8bfb"></script>
 <script src="ambient.js?v=93e543a2"></script>
-<script src="export.js?v=9c32416c"></script>
+<script src="export.js?v=7018df43"></script>
 <script src="order.js?v=b1b6a9fe"></script>
 <script src="tastes.js?v=f917fd61"></script>
 <script src="stick.js?v=24331f02"></script>
 <script src="find.js?v=d1dd051d"></script>
-<script src="game.js?v=d6c80310"></script>
+<script src="game.js?v=3f859895"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {
