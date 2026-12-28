@@ -274,7 +274,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <div id="toast" role="status" hidden><span id="toasttext"></span><button id="toastundo">もどす</button></div>
   <button id="left" class="round" aria-label="部屋を左に回す"><svg viewBox="0 0 24 24"><path d="M4 12a8 5 0 1 0 8-5H6M9 3.5 5.5 7 9 10.500"/></svg></button>
   <button id="right" class="round" aria-label="部屋を右に回す"><svg viewBox="0 0 24 24"><path d="M20 12a8 5 0 1 1-8-5h6M15 3.500 18.500 7 15 10.500"/></svg></button>
-  <div id="dial" role="slider" tabindex="0" aria-label="上下左右になぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>上下左右に回す</span></div>
+  <div id="dial" role="slider" tabindex="0" aria-label="上下左右になぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>なぞって回す</span></div>
   <p id="hint">家具も部屋も、つかんで動かせます</p>
   <button id="whole" hidden>全体を見る</button>
   <button id="goback" hidden>元の見え方に戻す</button>
@@ -329,7 +329,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M8 15v-5a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5"/><path class="f" d="M4 17a3 3 0 0 1 6 0v2h12v-2a3 3 0 0 1 6 0v8H4z"/><path d="M8 25v3M24 25v3"/></svg>置く</dt><dd>下の棚から選んで押すと、部屋に入ります</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v24M4 16h24M12 8l4-4 4 4M12 24l4 4 4-4M8 12l-4 4 4 4M24 12l4 4-4 4"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>動かす</dt><dd>家具をつかんでドラッグします</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><circle class="f" cx="16" cy="11" r="7"/><circle cx="10.5" cy="20.5" r="7"/><circle cx="21.5" cy="20.5" r="7"/></svg>デザイン</dt><dd>家具を押すと、色や素材、向きを選べます。壁や床は棚の「部屋の設定」から</dd></div>
-        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 16a11 11 0 1 1-3.5-8M24 2.5V8h-5.5"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>眺める</dt><dd>「上下左右に回す」を横になぞると回り、縦になぞると見下ろしたり見上げたり。ホイールか指2本でアップに</dd></div>
+        <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 16a11 11 0 1 1-3.5-8M24 2.5V8h-5.5"/><circle class="f" cx="16" cy="16" r="4.5"/></svg>眺める</dt><dd>「なぞって回す」を横になぞると回り、縦になぞると見下ろしたり見上げたり。ホイールか指2本でアップに</dd></div>
         <div><dt><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 9l2-4h6l2 4"/><rect class="f" x="4" y="9" width="24" height="17" rx="4"/><circle class="p" cx="16" cy="17.5" r="5"/></svg>残す</dt><dd>「写真」で撮って、保存やXへの共有。部屋は「レイアウト」に取っておけます</dd></div>
       </dl>
       <p class="small" id="aboutsave">部屋と、入れた画像は、このブラウザの中にだけ自動で保存されます。ブラウザのデータを消すと、部屋も消えます。</p>
@@ -442,8 +442,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="lang-en.js?v=7b587a3e"></script>
-<script src="lang-ko.js?v=9375941c"></script>
+<script src="lang-en.js?v=084e63ec"></script>
+<script src="lang-ko.js?v=af045543"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
