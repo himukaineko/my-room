@@ -904,7 +904,7 @@ let shotFile = null, shotPng = null, saver = null, posted = false; // posted = �
 const POST = { text: '#あの子の部屋', url: 'https://himukaineko.github.io/my-room/' }; $('shotx').href = 'https://x.com/intent/post?' + Object.entries(POST).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 const stamp = () => { const n = new Date(), z = v => String(v).padStart(2, '0'); return `${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}-${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}`; };
 // 写真に入れる名前とアドレス。字の形は、写真モードを開いた時に使う分だけ読む。読めなければ手元の明朝体で書く
-const SIGN = ['あの子の部屋', POST.url.replace(/^https:\/\/|\/$/g, '')], MINCHO = '"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
+const SIGN = [LANG.say('あの子の部屋'), POST.url.replace(/^https:\/\/|\/$/g, '')], MINCHO = '"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
 let mincho = null;
 function loadMincho() {
   return mincho ||= new Promise(ok => {
@@ -1430,8 +1430,8 @@ const copyOf = o => JSON.parse(JSON.stringify(o));
 function keepRoom() {
   if (plans.length >= PLANMAX) return toast(`保存できるのは${PLANMAX}個までです。使わないレイアウトを消してください`);
   if (!S.items.length) return toast('家具がまだありません。何か置いてから保存してください');
-  let n = plans.length + 1; while (plans.some(p => p.name === 'レイアウト' + n)) n++;
-  const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'レイアウト' + n, at: Date.now(), look, room: copyOf(S), pic: snapRoom() };
+  let n = plans.length + 1; while (plans.some(p => p.name === LANG.say('レイアウト' + n))) n++;
+  const p = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: LANG.say('レイアウト' + n), at: Date.now(), look, room: copyOf(S), pic: snapRoom() };
   planKind = 'mine'; const ok = savePlan(p); $('plans').scrollLeft = 0; toast(ok ? `「${p.name}」として保存しました` : 'この画面では保存できません');
 }
 function useRoom(room, lk, name) {
@@ -1448,7 +1448,7 @@ function drawPlans() {
   if (planKind === 'now') { $('plans').innerHTML = `<div class="plan"><button class="go new" data-reset="empty"><b aria-hidden="true">□</b><span>からっぽにする</span><small>家具だけしまいます</small></button></div><div class="plan"><button class="go new" data-reset="bring"><b aria-hidden="true">←</b><span>${REAL ? 'かわいい' : 'リアル'}から写す</span><small>家具と部屋の広さ</small></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b><span>部屋だけ書き出す</span></button></div>`; return; }
   if (planKind !== 'mine') { $('plans').innerHTML = ready.filter(p => p.taste === planKind).map(p => `<div class="plan"><button class="go" data-ready="${p.id}"><img src="plans/${p.id}.jpg" alt="" width="128" height="85" draggable="false"><span>${p.name}</span></button></div>`).join(''); return; }
   const x = $('plans').scrollLeft;
-  $('plans').innerHTML = `<div class="plan"><button class="go new" data-keep><b aria-hidden="true">＋</b><span>いまの部屋を保存</span></button></div>` + plans.map(p => `<div class="plan">${p.id === naming ? `<div class="go">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85">` : '<i></i>'}<input id="planname" maxlength="24" aria-label="レイアウトの名前" value="${esc(p.name)}"></div>` : `<button class="go" data-load="${p.id}">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85" draggable="false">` : '<i></i>'}<span>${esc(p.name)}</span></button>`}
+  $('plans').innerHTML = `<div class="plan"><button class="go new" data-keep><b aria-hidden="true">＋</b><span>いまの部屋を保存</span></button></div>` + plans.map(p => `<div class="plan">${p.id === naming ? `<div class="go">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85">` : '<i></i>'}<input id="planname" maxlength="24" aria-label="レイアウトの名前" value="${esc(p.name)}"></div>` : `<button class="go" data-load="${p.id}">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85" draggable="false">` : '<i></i>'}<span translate="no">${esc(p.name)}</span></button>`}
     <div class="acts">${[['over', '上書き', '上書きする'], ['name', '名前', '決定'], ['drop', '消す', '本当に消す']].filter(([k]) => !planArmed.endsWith(':' + p.id) || planArmed === k + ':' + p.id).filter(([k]) => p.id !== naming || k === 'name').map(([k, a, b]) => `<button data-act="${k}" data-id="${p.id}">${planArmed === k + ':' + p.id || p.id === naming ? b : a}</button>`).join('')}${planArmed.endsWith(':' + p.id) ? `<button data-act="stop" data-id="${p.id}">やめる</button>` : ''}</div></div>`).join('');
   $('plans').scrollLeft = x;
 }
