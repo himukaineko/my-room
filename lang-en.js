@@ -1,4 +1,4 @@
-// 英語の訳。家具を足したら、名前と種類の訳をここに1行ずつ足す
+// 英語の訳。家具を足したら、名前と種類の訳をここに1行ずつ足す(lang-ko.js の韓国語も)
 (window.WORDS ||= {}).en = { words: {
   "あの子の部屋": "Anoko no Heya",
   "シングルベッド": "Single bed",
@@ -1013,6 +1013,7 @@
   "みかん、箱ティッシュ、靴、カウンターに置くコンロが増えました。靴は、洋服ラックの下の棚にも並べられます。スリッパとトートバッグの種類も増えました": "New mandarins, tissue box, shoes and countertop burner. Shoes also fit on the clothes rack shelf. More slippers and tote bags too",
   "かわいいから写す": "Copy from Simple",
   "英語でも遊べるようになりました。ブラウザの言葉に合わせて切りかわり、「？」の中のボタンでも変えられます": "Now playable in English. It follows your browser's language, and you can switch with the buttons under “?”",
+  "韓国語でも遊べるようになりました": "Now playable in Korean",
 }, at: [['#forms:has([data-pose=chic]) [data-pose=kawaii]', { 'かわいい': 'Cute' }], ['#forms, #looks', { 'かわいい': 'Simple' }], ['#plans', { '消す': 'Delete', '名前': 'Rename' }], ['#shot', { 'とじる': 'Close' }], ['#more', { 'たたむ': 'Less', 'デザイン': 'Design' }], ['#forms', { '置く': 'Laid flat' }], ['#parts', { 'ふとん': 'Bedding', '柄': 'Handle' }]], rules: [
   [/^レイアウト(\d+)$/, n => 'Layout ' + n], [/^(\d+)種類$/, n => n + (n === '1' ? ' style' : ' styles')], [/^置き方(\d+)$/, n => n + (n === '1' ? ' option' : ' options')], [/^(\d+)件$/, n => n + (n === '1' ? ' item' : ' items')],
   [/^(.+)と上の小物をしまいました$/, n => `Put away: ${LANG.say(n)}, plus the items on top`], [/^(.+)をしまいました$/, n => 'Put away: ' + LANG.say(n)],
