@@ -24,7 +24,7 @@ const FORM_TASTES = {
   shoef: { modern: 'pumps boots', country: 'boots sandal', romance: 'sandal', basic: 'sandal' },
   khob: { modern: 'ih gas ih1 gas1', country: 'gas gas1' },
   lgenko: { japan: 'taba kaki', retro: 'kaki', basic: 'chira' },
-  lfruit: { modern: 'mori', country: 'kago', romance: 'dan' },
+  lfruit: { modern: 'cut', country: 'kago', romance: 'cut' },
   lbeer: { modern: 'kan glass tsubure chira', retro: 'glass kan', japan: 'glass', basic: 'chira tsubure' },
   kdry: { basic: 'hoshi kago', country: 'kago' },
   kdan: { basic: 'tsumi ake tatami', modern: 'ake' },
