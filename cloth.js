@@ -83,7 +83,7 @@ function clothShape(key, make) { key += REAL; let v = clothMemo.get(key); if (v)
 const reliefs = new Map(), CELL = 0.0125;
 function reliefOf(t, fill) {
   const key = t + REAL; if (reliefs.has(key)) return reliefs.get(key);
-  const def = CATALOG[t], g = new THREE.Group(), w = def.w / 2 + 0.1, d = def.d / 2 + 0.1, nx = Math.ceil(w * 2 / CELL), nz = Math.ceil(d * 2 / CELL), H = new Float32Array(nx * nz), cap = def.top + 0.62, v = [V3(), V3(), V3()].map(q => q.clone()); fill(g, def); g.updateMatrixWorld(true);
+  const [id, pose] = t.split('.'), def = FORMS[id]?.[pose] || CATALOG[id], g = new THREE.Group(), w = def.w / 2 + 0.1, d = def.d / 2 + 0.1, nx = Math.ceil(w * 2 / CELL), nz = Math.ceil(d * 2 / CELL), H = new Float32Array(nx * nz), cap = def.top + 0.62, v = [V3(), V3(), V3()].map(q => q.clone()); fill(g, def); g.updateMatrixWorld(true);
   const mark = (i, j, y) => { if (i >= 0 && j >= 0 && i < nx && j < nz && y <= cap && y > H[i + j * nx]) H[i + j * nx] = y; };
   g.traverse(o => {
     if (!o.isMesh || !o.visible) return; const p = o.geometry.attributes.position, I = o.geometry.index, n = I ? I.count : p.count;
@@ -116,7 +116,7 @@ function fringe(C, P, floor) { // 両はしの房
     const a = id(i, j), b = id(i, q), d = norm3(P[a] - P[b] + (rnd(i + j) - 0.5) * 0.02, P[a + 1] - P[b + 1] - 0.012, P[a + 2] - P[b + 2] + (rnd(i + j + 0.5) - 0.5) * 0.012), len = 0.05 + rnd(i * 3 + j) * 0.014, base = pos.length / 3; let p = [P[a], P[a + 1], P[a + 2]];
     for (let s = 0; s < 4; s++) { const r = [0.0028, 0.0042, 0.0036, 0.0016][s]; for (let k = 0; k < 4; k++) { const t = k * 1.5708, c = Math.cos(t), e = Math.sin(t), side = norm3(d[2], 0, -d[0]), up = [d[1] * side[2], d[2] * side[0] - d[0] * side[2], -d[1] * side[0]], n = [0, 1, 2].map(m => side[m] * c + up[m] * e); pos.push(...p.map((v, m) => v + n[m] * r)); nor.push(...n); uv.push(i * 0.02 + k * 0.004, s * 0.018); if (s) { const o = base + s * 4, k2 = (k + 1) % 4; I.push(o + k - 4, o + k, o + k2 - 4, o + k2 - 4, o + k, o + k2); } }
       d[1] -= 0.22; const l = Math.hypot(...d); p = p.map((v, m) => v + d[m] / l * len / 3); const h = floor(p[0], p[2]) + 0.004; if (p[1] < h && h - p[1] < 0.05) p[1] = h; } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.userData.flat = true; return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I.reverse()); g.userData.flat = true; return g;
 }
 const heap = (C, fn) => { const P = new Float32Array(C.at.length * 3); C.at.forEach(([, , x, z], i) => P.set(fn(x, z, i), i * 3)); return P; };
 const foldedCloth = (W, D, T, n) => { // 屏風だたみ
@@ -132,7 +132,7 @@ function blanket(k) {
     else if (pose === 'drape') P = settle(C, heap(C, (x, z) => [x * 0.66 + 0.05 * Math.sin(z * 7), 0.1 + 0.09 * vnoise(x * 6 + 20, z * 6 + 20, 99, 99, 41), z * 0.5 + 0.06 * Math.sin(x * 6 + 1)]), { r: 0.007, steps: 90, self: 0.021 });
     else P = settle(C, heap(C, (x, z) => { const a = z * 13 + 1.6 * Math.sin(x * 5 + 0.6), b = x * 9 + 1.3 * Math.sin(z * 4); return [x * 0.56 + 0.035 * Math.sin(b + 1.2) + z * 0.1, 0.13 + 0.075 * Math.sin(a) + 0.05 * Math.sin(b) + 0.05 * vnoise(x * 4 + 20, z * 4 + 20, 99, 99, 43), z * 0.31 + 0.045 * Math.cos(a) - x * 0.06]; }), { r: 0.007, steps: 80, pen: [0.29, 0.215], self: 0.028 }), iron(C, P, 4, 0.007);
     const floor = u ? u.at : () => 0; [C, P] = finer(C, P); return { ...thicken(C, P, t), f: fringe(C, P, floor) }; });
-  k.add(S2[0], paint(k.c), 0, 0, 0); k.add(S2[1], paint(k.c2), 0, 0, 0); k.add(S2.f, paint(k.c2), 0, 0, 0);
+  k.add(S2[0], paint(k.c), 0, 0, 0); k.add(S2[1], paint(k.pat === 'muji' ? k.c : k.c2), 0, 0, 0); k.add(S2.f, paint(k.c2), 0, 0, 0);
 }
 
 // ---------- カーディガン ----------

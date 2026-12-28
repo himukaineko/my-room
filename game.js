@@ -66,10 +66,10 @@ const REAL_TIMES = {
 };
 const timeNow = () => (REAL ? REAL_TIMES : TIMES)[S.time];
 // 天板の下に半分まで入れてよい組み合わせ
-const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable', 'bcounter'], LOW = ['low', 'kotatsu', 'dkotatsu', 'mcoffee', 'jchabu', 'jdesk'];
-const TUCK = { chair: TABLES, stool: TABLES, mchair: TABLES, mshell: TABLES, cchair: TABLES, rstool: TABLES, bstool: ['bcounter'], floorcushion: [...TABLES, ...LOW], jzabu: LOW, jzaisu: LOW };
+const TABLES = ['desk', 'round', 'mdesk', 'mdining', 'ctable', 'rtable', 'bcounter', 'hround'], LOW = ['low', 'kotatsu', 'mcoffee', 'jchabu', 'jdesk'];
+const TUCK = { chair: TABLES, stool: TABLES, mchair: TABLES, mshell: TABLES, cchair: TABLES, rstool: TABLES, bstool: ['bcounter'], hseat: [...TABLES, 'hdress'], floorcushion: [...TABLES, ...LOW], jzabu: LOW, jzaisu: LOW };
 
-const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'mtv', 'xtree', 'nkado', 'ttana', 'cattower', 'aguitar', 'dmonstera', 'aspk', 'tpedal', 'tbasket', 'gbar'];
+const HUG = ['bed', 'dbed', 'sofa', 'desk', 'floorlamp', 'plant', 'guitar', 'mbed', 'msofa', 'mdesk', 'mglobe', 'mtree', 'cbed', 'csofa', 'cstove', 'cbench', 'jfuton', 'jdesk', 'jbyobu', 'jandon', 'rsofa', 'rjuke', 'mtvboard', 'ceasel', 'tv.real', 'xtree', 'nkado', 'ttana', 'cattower', 'aspk', 'tpedal', 'tbasket', 'gbar', 'hbed', 'hdress', 'hsofa', 'hstand', 'hside'];
 
 // 写真の番号。l: で始まる物は、このブラウザの中だけにある写真
 const isPhotoId = v => typeof v === 'string' && /^(l:)?[\w-]{1,80}$/.test(v), ALBUM = 60;
@@ -87,10 +87,12 @@ function clean(raw, lk) {
   const glow = num(raw.glow, 0.1, 2, 1); if (glow !== 1) out.glow = glow; // 明かりの強さ。1 がふつう
   const off = Object.keys(TIMES).filter(t => Array.isArray(raw.off) && raw.off.includes(t)); if (off.length) out.off = off; // 明かりをまとめて消している時間帯
   if (real) out.floorc = hex(raw.floorc, (FL.find(e => e[0] === out.floor) || FL[0])[2]);
-  for (const i of raw.items.slice(0, 300)) {
+  for (let i of raw.items.slice(0, 300)) {
+    const moved = { ldrape: 'hlace', lheap: 'hlace', lace: 'hlong', ltorso: 'hlong' }[i?.pose]; if (moved && ['lblanket', 'hgown'].includes(i.t)) i = { ...i, t: moved }; i = unmerge(i); // 前は、ブランケットとドレスの種類の1つだった
+    if (i?.t === 'lmuki') i = { ...i, t: 'lmikan', pose: 'muki' }; if (i?.t === 'shoef' && i.pose === 'canvas') i = { ...i, t: 'shoem', pose: 'sneaker' }; // むいたみかんは、前は別の家具だった。レディースのスニーカーは、メンズのほうにまとめた
     if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
-    const def = CATALOG[i.t], it = { id: i.id, t: i.t, c: hex(i.c, firstColor(def, real)) };
-    if (kind(i.m)) it.m = i.m; if (def.two && hex(i.c2)) it.c2 = i.c2; if (def.two && kind(i.m2)) it.m2 = i.m2;
+    const base = CATALOG[i.t], def = base.mixed && FORMS[i.t][Object.hasOwn(base.forms, i.pose) ? i.pose : 'kawaii'] || base, it = { id: i.id, t: i.t, c: hex(i.c, firstColor(def, real)) }, two = def.two || FORMS[i.t]?.[i.pose]?.two; // 取っ手などは、種類によってあったりなかったりする
+    if (kind(i.m)) it.m = i.m; if (two && hex(i.c2)) it.c2 = i.c2; if (two && kind(i.m2)) it.m2 = i.m2;
     if (def.three && hex(i.c3)) it.c3 = i.c3; if (def.three && kind(i.m3)) it.m3 = i.m3;
     if (def.fill && (Object.hasOwn(MIXES, i.fc) || hex(i.fc))) it.fc = i.fc;
     if (def.photo && isPhotoId(i.ph)) { it.ph = i.ph; if (i.fit) it.fit = 1; if (Number.isFinite(i.pos)) it.pos = clamp(i.pos, 0, 1); }
@@ -102,6 +104,7 @@ function clean(raw, lk) {
     if (def.light) it.lit = i.lit !== false; if (def.light && !def.screen && !def.still && hex(i.lc)) it.lc = i.lc;
     if (def.cat) { it.pose = Object.hasOwn(POSES, i.pose) ? i.pose : 'sit'; it.coat = Object.hasOwn(COATS, i.coat) ? i.coat : 'kiji'; if (hex(i.collar)) it.collar = i.collar; }
     if (def.forms) it.pose = Object.hasOwn(def.forms, i.pose) ? i.pose : firstForm(def);
+    if (def.pats && Object.hasOwn(def.pats, i.pat)) it.pat = i.pat; // 書いていなければ、先頭の柄
     out.items.push(it); out.next = Math.max(out.next, i.id + 1);
   }
   for (const it of out.items) if (it.p) { const c = CATALOG[out.items.find(o => o.id === it.p)?.t]; if (!c?.top && !c?.steps || c.pad && CATALOG[it.t].pad) delete it.p; if (it.s && !(it.p && c.steps?.[it.s])) delete it.s; }
@@ -287,7 +290,7 @@ const dadoRects = (n, h) => S.items.filter(i => i.wall === n).map(i => { const d
 const dadoKey = () => S.low ? '#' + [S.low, S.lowc, S.lowh, S.w, S.d].join() + ['n', 's', 'w', 'e'].map(n => dadoRects(n, lowH() + 0.02).map(r => r.map(v => v.toFixed(3)).join()).join(';')).join('/') : '';
 const lowH = () => S.lowh ?? DADO_H;
 const dadoOf = n => ({ kind: S.low, h: lowH(), c: S.lowc || lowFirst(S.low, REAL), rects: dadoRects(n, lowH() + 0.02), cache: texCache });
-const holeList = () => (REAL ? S.items.filter(i => defOf(i).hole).map(i => [i.wall, i.u, i.y, i.t, seeOut(i)].join()).join('|') : '') + dadoKey(); // 下の壁の枠や板は、壁の物をよけて作りなおす
+const holeList = () => (REAL ? S.items.filter(i => defOf(i).hole).map(i => [i.wall, i.u, i.y, i.t, i.pose, seeOut(i)].join()).join('|') : '') + dadoKey(); // 下の壁の枠や板は、壁の物をよけて作りなおす
 function buildRealRoom(own) {
   const T = 0.12, H = WALL_H; holesNow = holeList();
   const slab = own(meterUV(new THREE.BoxGeometry(S.w + T * 2, 0.15, S.d + T * 2)), S.paper === 'board' || S.paper === 'brick' ? surface('concrete', '#a9a8a4') : imgOf(S.paper) ? surface('matte', '#dcd8d0') : surface(S.paper, S.wallc));
@@ -372,24 +375,29 @@ function setLamps() {
 // ---------- 家具の表示 ----------
 // 部分ごとの { 色, 素材 }。n は 0:本体 1:二つめ(two) 4:三つめ(three)
 const KEYS = { 0: ['c', 'm'], 1: ['c2', 'm2'], 2: ['fc'], 4: ['c3', 'm3'], 5: ['lc'] }; // 5:明かりの色
-const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const first = n === 1 ? def.two[2] : def.three[1], d = REAL ? realOf(first) : { c: hexOf(first) }, [c, m] = KEYS[n]; return { c: it[c] || d.c, m: it[m] || d.m }; };
+const partOf = (def, it, n) => { if (!n) return { c: it.c || firstColor(def, REAL), m: it.m || def.m }; const first = n === 1 ? def.two[2] : def.three[1], d = n === 1 && def.pats?.[it.pat]?.[1] ? partOf(def, it, 0) : REAL ? realOf(first) : { c: hexOf(first) }, [c, m] = KEYS[n]; return { c: it[c] || d.c, m: it[m] || d.m }; };
 const kitFor = (g, def, it) => {
   const f = n => { const p = partOf(def, it, n); return REAL || imgOf(p.m) ? p : p.c; }, k = new Kit(g, f(0), it.id ? litNow(it) : it.lit, def.two && f(1), def.three && f(4)), img = it.ph && getPhoto(it.ph).img;
   if (def.ceil) k.len = it.len ?? def.len; if (def.slide) k.open = it.id ? openOf(it) : def.slide; k.fc = def.fill && it.fc; k.tint = isLamp(def) && it.lc || undefined; if (img) k.pic = { img, fit: it.fit, pos: it.pos ?? 0.5 }; if (def.cat) { k.pose = it.pose; k.coat = it.coat; k.collar = it.collar; }
-  if (def.forms) { k.pose = it.pose; if (hung(it)) k.under = underOf(it); } return k;
+  if (def.pats) k.pat = it.pat; if (def.forms) { k.pose = it.pose; if (hung(it)) k.under = underOf(it); } return k;
 };
 // 家具にかけた布。家具の形に沿わせるので、位置が変わったら作り直す
 const hung = it => !!it.p && !!defOf(it).over;
+// 布の重なる順。0: 布でない物 1: ブランケットなど 2: その上に広げるドレス
+const layerOf = it => defOf(it).over ? defOf(it).layer || 1 : 0;
+const nearCloth = (it, test) => S.items.some(o => o.id !== it.id && o.p === it.p && hung(o) && test(layerOf(o)) && Math.abs(o.x - it.x) < 0.5 && Math.abs(o.z - it.z) < 0.5);
+const liftOf = it => layerOf(it) > 1 && nearCloth(it, n => n < layerOf(it)) ? 0.016 : 0;
 function underOf(it) {
   const p = byId(it.p), [ox, oz] = TURN[(4 - p.r) % 4](it.x - p.x, it.z - p.z), a = area(p), m = defOf(p).top < 0.25 ? 0.5 : 0.055, W = S.w / 2 - 0.012, D = S.d / 2 - 0.012, back = TURN[(4 - it.r) % 4];
   const [x0, z0] = back(Math.max(a[0] - m, -W) - it.x, Math.max(a[2] - m, -D) - it.z), [x1, z1] = back(Math.min(a[1] + m, W) - it.x, Math.min(a[3] + m, D) - it.z);
-  return underCloth(p.t, (g, def) => def.build(kitFor(g, def, {})), ox, oz, (it.r - p.r + 4) % 4, topAt(p, it), [Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]);
+  const lift = liftOf(it), get = underCloth(p.pose ? p.t + '.' + p.pose : p.t, (g, def) => def.build(kitFor(g, def, { pose: p.pose })), ox, oz, (it.r - p.r + 4) % 4, topAt(p, it), [Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]);
+  return () => { const u = get(); return { ...u, lift, key: u.key + '/' + lift }; };
 }
-const clothKey = it => { if (!hung(it)) return 'floor'; const p = byId(it.p), a = area(p), r = v => v.toFixed(2); return [p.id, r(it.x - p.x), r(it.z - p.z), it.r, p.r, r(Math.min(0.51, a[0] + S.w / 2)), r(Math.min(0.51, S.w / 2 - a[1])), r(Math.min(0.51, a[2] + S.d / 2)), r(Math.min(0.51, S.d / 2 - a[3]))].join(); };
+const clothKey = it => { if (!hung(it)) return 'floor'; const p = byId(it.p), a = area(p), r = v => v.toFixed(2); return [p.id, p.pose, r(it.x - p.x), r(it.z - p.z), it.r, p.r, r(Math.min(0.51, a[0] + S.w / 2)), r(Math.min(0.51, S.w / 2 - a[1])), r(Math.min(0.51, a[2] + S.d / 2)), r(Math.min(0.51, S.d / 2 - a[3])), liftOf(it)].join(); };
 let clothTimer = 0;
 const reshape = () => { clearTimeout(clothTimer); clothTimer = setTimeout(() => S.items.forEach(i => { if (defOf(i).over && views.get(i.id)?.userData.cloth !== clothKey(i)) buildView(i); }), 110); };
 // かけた布の上に置いた物は、布の厚みだけ持ち上げる
-const onCloth = it => !defOf(it).over && S.items.some(o => o.p === it.p && hung(o) && Math.abs(o.x - it.x) < 0.5 && Math.abs(o.z - it.z) < 0.5) ? 0.014 : 0;
+const onCloth = it => defOf(it).over ? 0 : nearCloth(it, n => n > 1) ? 0.03 : nearCloth(it, n => n === 1) ? 0.014 : 0;
 // 同じ素材の部品を1つの形にまとめる(描く回数を減らして軽くする)
 function fuse(g) {
   g.updateMatrixWorld(true); const sets = new Map(), own = [];
@@ -482,7 +490,7 @@ function fits(it) {
   // 吊るした物は、下まで届いているときだけ床の物とぶつかる
   if (def.ceil) return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && hits(a, area(o)) && (defOf(o).ceil || !def.veil && tipOf(o) > lowOf(it))); // veil: ベッドにかぶせる天蓋
   if (S.items.some(o => defOf(o).ceil && !defOf(o).veil && tipOf(it) > lowOf(o) && hits(a, area(o)))) return false;
-  return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && !defOf(o).ceil && (o.p || 0) === (it.p || 0) && (o.s || 0) === (it.s || 0) && (!it.p || !!defOf(o).over === !!def.over) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it));
+  return !S.items.some(o => o.id !== it.id && !defOf(o).wall && !defOf(o).rug && !defOf(o).ceil && (o.p || 0) === (it.p || 0) && (o.s || 0) === (it.s || 0) && (!it.p || layerOf(o) === layerOf(it)) && hits(a, area(o)) && !tucked(it, o) && !tucked(o, it));
 }
 function keepIn(it) {
   if (defOf(it).wall) {
@@ -493,7 +501,7 @@ function keepIn(it) {
     it.x = clamp(it.x, b[0] + w / 2, Math.max(b[0] + w / 2, b[1] - w / 2)); it.z = clamp(it.z, b[2] + d / 2, Math.max(b[2] + d / 2, b[3] - d / 2));
   }
 }
-const canHold = (parent, it, s = 0) => { const { top, steps } = defOf(parent); if (!(top || steps) || parent.id === it.id || defOf(it).reach || steps && defOf(it).cozy || defOf(parent).pad && (defOf(it).pad || defOf(it).over) || defOf(parent).head && defOf(it).cozy || defOf(it).h > (steps?.[s][5] ?? defOf(parent).head)) return false; const [w, d] = defOf(it).over ? [0.32, 0.32] : size(it), a = deckOf(parent, s), q = over(it) * 2; return w <= a[1] - a[0] + q && d <= a[3] - a[2] + q; };
+const canHold = (parent, it, s = 0) => { const { top, steps } = defOf(parent); if (!(top || steps) || parent.id === it.id || defOf(it).reach || defOf(it).stands || steps && defOf(it).cozy || defOf(parent).pad && (defOf(it).pad || defOf(it).over) || defOf(parent).head && defOf(it).cozy || defOf(it).h > (steps?.[s][5] ?? defOf(parent).head)) return false; const [w, d] = defOf(it).over ? [0.32, 0.32] : size(it), a = deckOf(parent, s), q = over(it) * 2; return w <= a[1] - a[0] + q && d <= a[3] - a[2] + q; };
 const fitsAll = it => fits(it) && kids(it).every(fits);
 
 // 爪とぎの猫。手の先から、すぐ前にある家具や壁の表面までの距離を測る。前に何もなければ null
@@ -540,17 +548,18 @@ function findSpot(it) {
   if (def.ceil && !def.veil) { // まず机やテーブルの真上、なければ部屋の真ん中から
     for (const o of S.items.filter(o => [...TABLES, ...LOW].includes(o.t))) { it.x = o.x; it.z = o.z; keepIn(it); if (fits(it)) return true; }
   }
-  if (def.small && !def.low) { // low: 床から探す
-    const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck || !!defOf(o).pad && !defOf(o).hard, liking = o => def.cozy ? soft(o) * 2 + (def.t0 === defOf(o).group) : def.cat ? (!!defOf(o).steps && !defOf(o).split) * 4 + soft(o) * 2 + (defOf(o).group === 'rest') : def.tint || def.sound ? defOf(o).group === 'store' : 0; // 猫はキャットタワー、ソファ、ベッドの順に、テレビは棚の上から探す
-    for (const p of S.items.filter(o => (def.cat && defOf(o).steps && !defOf(o).split ? !o.wall || wallShown(o.wall) : defOf(o).top < 1 && !defOf(o).head && !defOf(o).hard) && (def.cat || def.cozy === soft(o) || !def.cozy && !soft(o))).sort((a, b) => liking(b) - liking(a)))
+  const liked = o => !!def.likes?.includes(o.t); // likes: 部屋にあれば、まずそこに置く相手
+  if (def.small && (!def.low || S.items.some(liked))) { // low: 床から探す
+    const soft = o => defOf(o).group === 'rest' || !!defOf(o).deck && !defOf(o).board || !!defOf(o).pad && !defOf(o).hard, liking = o => def.cozy ? soft(o) * 2 + (def.t0 === defOf(o).group) : def.cat ? (!!defOf(o).steps && !defOf(o).split) * 4 + soft(o) * 2 + (defOf(o).group === 'rest') : def.tint || def.sound ? defOf(o).group === 'store' : 0; // board: deck があっても机。猫はキャットタワー、ソファ、ベッドの順に、テレビは棚の上から探す
+    for (const p of S.items.filter(o => liked(o) || !def.low && (def.cat && defOf(o).steps && !defOf(o).split ? !o.wall || wallShown(o.wall) : defOf(o).top < 1 && !defOf(o).head && !defOf(o).hard) && (def.cat || def.cozy === soft(o) || !def.cozy && !soft(o))).sort((a, b) => liked(b) - liked(a) || liking(b) - liking(a)))
       for (const s of seatsOf(p).sort((a, b) => (defOf(p).steps?.[b][4] || 0) - (defOf(p).steps?.[a][4] || 0))) {
-        const r = it.r; if (p.wall || def.lean) it.r = frameOf(p).r; // 壁の段では、部屋のほうを向く。lean: 背もたれに寄りかかる物は、ソファと同じ向き
-        if (canHold(p, it, s)) { seat(it, p.id, s); const list = spots(deckOf(p, s), 0.0625), foot = def.over && defOf(p).pillow ? TURN[p.r](0, 0.28) : def.lean && TURN[p.r](-1, -2); if (foot) list.sort((a, b) => Math.hypot(a[0] - p.x - foot[0], a[1] - p.z - foot[1]) - Math.hypot(b[0] - p.x - foot[0], b[1] - p.z - foot[1])); // ベッドなら足もとにかける。クッションは、背もたれのすみから
+        const r = it.r; if (p.wall || def.lean || def.turns) it.r = frameOf(p).r; // 壁の段では、部屋のほうを向く。lean: 背もたれに寄りかかる物は、ソファと同じ向き
+        if (canHold(p, it, s)) { seat(it, p.id, s); const list = spots(deckOf(p, s), 0.0625), foot = def.over && defOf(p).pillow ? TURN[p.r](0, def.foot || 0.28) : def.lean ? TURN[p.r](-1, -2) : def.low && TURN[p.r](-9, 0); if (foot) list.sort((a, b) => Math.hypot(a[0] - p.x - foot[0], a[1] - p.z - foot[1]) - Math.hypot(b[0] - p.x - foot[0], b[1] - p.z - foot[1])); // ベッドなら足もとにかける。クッションは、背もたれのすみから。靴は、棚の左から
           for (const [x, z] of list) { it.x = x; it.z = z; keepIn(it); if (fits(it)) return true; } } it.r = r;
       }
-    delete it.p; delete it.s; if (def.over) return false; // かける布は、家具がなければ置けない
-  } else if (def.small) { delete it.p; delete it.s; }
-  if (def.group === 'store' && !def.split || HUG.includes(it.t)) { // 大きな家具は、見えている壁ぎわから探す
+    delete it.p; delete it.s; if (def.over && !def.lie) return false; // かける布は、家具がなければ置けない
+  } else if (def.small || def.stands) { delete it.p; delete it.s; } // stands: 小物でも、床に立つ形
+  if (def.group === 'store' && !def.split || def.stands || HUG.includes(it.t) || HUG.includes(it.t + '.' + it.pose)) { // 大きな家具は、見えている壁ぎわから探す
     const r0 = it.r;
     for (const [n, turn] of [['n', 0], ['w', 1], ['e', 3], ['s', 2]]) {
       if (!wallShown(n)) continue; it.r = turn;
@@ -584,12 +593,25 @@ function besideOf(it, mates) {
   for (const s of [1, -1]) { const [x, z] = TURN[m.r](s * (defOf(m).w + defOf(it).w) / 2, 0); Object.assign(it, { x: m.x + x, z: m.z + z, r: m.r }); if (fits(it)) return true; }
   it.r = 0; return false;
 }
-// 部屋に相手(ドレッサー)があれば、色と形をそろえて、その前に向かい合わせに置く
+// ベッドがあれば、まくらもとの横に置く。フリルのベッドとは、色もそろえる
+function bedsideOf(it) {
+  const base = { ...it };
+  for (const m of S.items.filter(o => defOf(o).pillow).sort((a, b) => (b.t === 'hbed') - (a.t === 'hbed'))) {
+    const b = defOf(m); if (m.t === 'hbed') for (const [to, from] of [['c', 'c2'], ['m', 'm2']]) if (m[from]) it[to] = m[from];
+    for (const s of [1, -1]) { const [x, z] = TURN[m.r](s * ((b.w + defOf(it).w) / 2 + 0.03), (defOf(it).d - b.d) / 2); Object.assign(it, { x: m.x + x, z: m.z + z, r: m.r }); if (fits(it)) return true; }
+    for (const k in it) delete it[k]; Object.assign(it, base);
+  }
+  return false;
+}
+// 部屋に相手(ドレッサー、猫足の丸テーブル)があれば、色と形をそろえて、向かい合わせに置く。around の相手は、4つの向きの空いている所
 function facingOf(it, mates) {
-  const m = S.items.find(i => mates.includes(i.t)); if (!m) return false;
-  const d = defOf(m), put = (to, from) => { if (m[from]) it[to] = m[from]; }; if (d.shut) { it.pose = 'furiru'; put('c', 'c3'); put('m', 'm3'); } else { put('c', 'c'); put('m', 'm'); } put('c2', 'c2'); put('m2', 'm2');
-  for (const o of d.shut ? [defOf(it).d / 2 + 0.05] : [0.2, 0.3]) { const [x, z] = TURN[m.r](0, d.d / 2 + o); Object.assign(it, { x: m.x + x, z: m.z + z, r: (m.r + 2) % 4 }); if (fits(it)) return true; }
-  it.r = 0; return false;
+  const base = { ...it }, put = (to, m, from) => { if (m[from]) it[to] = m[from]; }; let first;
+  for (const m of mates.flatMap(t => S.items.filter(i => i.t === t))) {
+    const d = defOf(m); if (d.around && d.shut) continue; for (const k in it) delete it[k]; Object.assign(it, base);
+    if (d.shut) { it.pose = 'furiru'; put('c', m, 'c3'); put('m', m, 'm3'); } else { put('c', m, 'c'); put('m', m, 'm'); } put('c2', m, 'c2'); put('m2', m, 'm2'); first ||= { ...it };
+    for (const q of d.around ? [0, 2, 1, 3] : [0]) for (const o of d.around ? [0.12, 0.2] : d.shut ? [defOf(it).d / 2 + 0.05] : [0.2, 0.3]) { const [x, z] = TURN[(m.r + q) % 4](0, d.d / 2 + o); Object.assign(it, { x: m.x + x, z: m.z + z, r: (m.r + q + 2) % 4 }); if (fits(it)) return true; }
+  }
+  for (const k in it) delete it[k]; Object.assign(it, first || base, { r: 0 }); return false;
 }
 // 種類を変えて大きさや向きが変わった家具の、上に乗っている物を置きなおす
 function reseat(it, old) {
@@ -600,12 +622,12 @@ function reseat(it, old) {
   }
   return true;
 }
-function addItem(t, pose) { // pose: テーマで選んだ一覧の画像に写っていた種類。そのまま置く
-  const def = CATALOG[t], it = { id: S.next, t, c: firstColor(pose ? FORMS[t][pose] : def, REAL) };
-  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; } if (pose) it.pose = pose;
+function addItem(t, pose) { // pose: テーマで選んだ一覧の画像に写っていた種類(か柄)。そのまま置く
+  const def = CATALOG[t], pat = def.pats?.[pose] && pose; if (pat) pose = undefined; const it = { id: S.next, t, c: firstColor(pose ? FORMS[t][pose] : def, REAL) };
+  if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.flat) { it.pose = firstForm(def); if (!findSpot(it)) it.pose = def.flat; } else if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; } if (pose) it.pose = pose; if (pat) it.pat = pat;
   if (def.veil && S.items.some(o => defOf(o).pillow && defOf(o).w > 1.3)) it.pose = 'futari';
-  const near = def.beside && besideOf(it, pose ? [pose === 'country' ? 'ckitchen' : 'kitchen'] : def.beside) || def.facing && facingOf(it, def.facing); if (!near && !it.p && !findSpot(it)) return toast(def.wall ? '壁に空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
-  S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit();
+  const near = def.bedside && bedsideOf(it) || def.beside && besideOf(it, pose ? [pose === 'country' ? 'ckitchen' : 'kitchen'] : def.beside) || def.facing && facingOf(it, def.facing); if (!near && !it.p && !findSpot(it)) return toast(def.wall ? '壁に空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
+  S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit(); find(it); if (def.over) reshape();
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
 }
 function turnItem(it) {
@@ -618,7 +640,7 @@ function turnItem(it) {
 function copyItem(it) {
   const n = { ...it, id: S.next }; delete n.p; delete n.s;
   if (!findSpot(n)) return toast('コピーを置ける場所がありません');
-  S.next++; S.items.push(n); buildView(n); pop(n); setLamps(); select(n.id); commit();
+  S.next++; S.items.push(n); buildView(n); pop(n); setLamps(); select(n.id); commit(); find(n);
 }
 function removeItem(it) {
   const gone = [it, ...kids(it)];
@@ -640,25 +662,27 @@ function nudge(it, dx, dz) {
 
 let part = 0; // 0:本体 1:もう一つの部分 2:中身 3:写真
 const isScreen = def => !!def.screen;
+const flipCard = g => $('card').classList.toggle('flip', (g.position.clone().project(camera).x + 1) / 2 * stage.clientWidth > stage.clientWidth - 420);
 function select(id) {
   if (id) Ambient.close();
   if (id !== selected) {
     part = id && defOf(byId(id)).photo ? 3 : 0; dropArmed = false; if (texOpen === 'item') texOpen = ''; const g = id && views.get(id); // 右のほうの物を選んだら、隠れないようにカードを左に出す
-    if (g) $('card').classList.toggle('flip', (g.position.clone().project(camera).x + 1) / 2 * stage.clientWidth > stage.clientWidth - 420);
+    if (g) flipCard(g);
   }
   if (id !== selected) $('card').scrollTop = 0;
   selected = id; showCard(); if (id) $('hint').hidden = true;
 }
 function showCard() {
   const it = selected && byId(selected), card = $('card'); card.hidden = !it; mark.visible = !!it; redraw(); if (!it) return;
-  const def = defOf(it);
+  const def = defOf(it); if (part && ![0, def.two, def.fill, def.photo, def.three, isLamp(def)][part]) part = 0; // 種類を変えて、選んでいた部分がなくなったとき
   $('cardname').textContent = def.name; $('turn').hidden = !!def.wall; $('lamp').hidden = !def.light; $('lamp').textContent = litNow(it) ? '消す' : 'つける';
   $('hangwrap').hidden = !def.ceil || !!def.flush; if (!$('hangwrap').hidden) Object.assign($('hang'), { min: -longest(def), max: -0.1, value: -lenOf(it) });
   $('openwrap').hidden = !def.slide; $('open').value = openOf(it); $('outside').hidden = !seeOut(it); drawPhotoCard(it);
   const texOn = drawTex('item'); $('kinds').hidden = texOn || !!def.dyed || !!def.plainColor || part === 2 || part === 3 || part === 5 || !!def.cat; $('colors').hidden = texOn || part === 3 || !!def.cat; $('catcard').hidden = !def.cat; if (def.cat) drawCatCard(it);
-  $('forms').hidden = !def.forms; if (def.forms) $('forms').setAttribute('aria-label', def.forms.heap ? '置き方' : '種類'); if (def.forms) $('forms').innerHTML = Object.entries(def.forms).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
+  $('forms').hidden = !def.forms; if (def.forms) $('forms').setAttribute('aria-label', def.forms.heap ? '置き方' : '種類'); if (def.forms) $('forms').innerHTML = Object.entries(def.forms).sort(([a], [b]) => REAL ? (a === 'kawaii') - (b === 'kawaii') : 0).map(([k, [n]]) => `<button class="chip" data-pose="${k}" aria-pressed="${it.pose === k}">${n}</button>`).join('');
+  $('pats').hidden = !def.pats; if (def.pats) $('pats').innerHTML = Object.entries(def.pats).map(([k, [n]], i) => `<button class="chip" data-pat="${k}" aria-pressed="${it.pat ? it.pat === k : !i}">${n}</button>`).join('');
   const now = part === 2 || part === 3 ? { c: /^#/.test(it.fc) ? it.fc : MIXES[it.fc]?.[1] || '#8f7c62' } : part === 5 ? { c: lampColor(it) } : partOf(def, it, part), pal = REAL ? KINDS[now.m]?.pal || def.two?.[3] || [] : part === 1 ? def.two[3] : part === 4 ? def.three[2] : def.pal;
-  const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.two?.[1], def.fill, def.photo && '写真', def.three?.[0], isLamp(def) && '明かりの色'];
+  const names = [def.two?.[0] || (def.fill === '下の本以外' ? '下の本' : def.photo && !isScreen(def) ? '枠' : '本体'), def.pats?.[it.pat]?.[1] || def.two?.[1], def.fill, def.photo && '写真', def.three?.[0], isLamp(def) && '明かりの色'];
   $('parts').hidden = !!def.cat || names.filter(Boolean).length < 2; $('parts').innerHTML = [3, 0, 1, 4, 2, 5].map(n => [names[n], n]).map(([t, n]) => t ? `<button data-part="${n}" aria-pressed="${n === part}">${t}</button>` : '').join('');
   if (now.m === 'leaf') $('kinds').hidden = true; // 葉っぱは色だけ選ぶ
   if (!$('kinds').hidden) $('kinds').innerHTML = `<button data-tex="item"><i>${PICTURE}</i><span>手持ちの画像</span></button>` + (REAL ? Object.entries(KINDS) : []).map(([k, v]) => `<button data-kind="${k}" aria-pressed="${k === now.m}"><img src="${kindThumb(k)}" alt="" width="44" height="44" draggable="false"><span>${v.name}</span></button>`).join('');
@@ -677,11 +701,11 @@ function drawCatCard(it) {
   $('catneck').hidden = !CATS[it.pose]().neck;
   for (const row of [$('catposes'), $('catcoats')]) { const b = row.querySelector('[aria-pressed=true]'); if (b) row.scrollLeft += b.getBoundingClientRect().right - row.getBoundingClientRect().right + 24; } // スマホでは横に並ぶので、選んだ物を見える所に出す
 }
-// 下に入れられない種類に変えるときは、入れてあった椅子を前へ引き出す。[椅子, もとに戻す] の一覧を返す
+// 下に入れられない種類に変えるときは、入れてあった椅子を前へ(丸テーブルでは外へ)引き出す。[椅子, もとに戻す] の一覧を返す
 function slideOut(it) {
-  const [fx, fz] = TURN[it.r](0, 1), out = [];
+  const front = TURN[it.r](0, 1), out = [];
   for (const o of S.items.filter(o => !o.p && TUCK[o.t]?.includes(it.t) && hits(area(o), area(it)))) {
-    const was = frameOf(o), x = o.x, z = o.z, back = () => { const now = frameOf(o); o.x = x; o.z = z; carry(o, now); };
+    const ex = o.x - it.x, ez = o.z - it.z, [fx, fz] = !defOf(it).around ? front : Math.abs(ex) > Math.abs(ez) ? [Math.sign(ex), 0] : [0, Math.sign(ez) || 1], was = frameOf(o), x = o.x, z = o.z, back = () => { const now = frameOf(o); o.x = x; o.z = z; carry(o, now); };
     for (let i = 0; i < 10 && hits(area(o), area(it)); i++) { o.x += fx * 0.0625; o.z += fz * 0.0625; } carry(o, was); if (fits(o)) out.push([o, back]); else back();
   }
   return out;
@@ -690,14 +714,14 @@ function changeCat(d) {
   const it = byId(selected), old = { ...it }, before = JSON.stringify(S), up = kids(it); let moved = false, lay = false, pushed = [];
   if (d.pose) { // 大きさが変わるので、入らなければ向きを変え、それでもだめなら別の場所へ
     const was = defOf(it); it.pose = d.pose; if ((was.plush || was.tinted) && it.c === firstColor(was, REAL)) it.c = firstColor(defOf(it), REAL); // ぬいぐるみ、おふだ、羊の置物は、色を選んでいなければ、その種類の色になる
-    if (was.wall) { keepIn(it); moved = !fits(it); if (moved && !findSpot(it)) { Object.assign(it, old); return toast('この大きさで貼れる場所がありません'); } }
+    if (was.wall) { if (was.onFloor && !defOf(it).onFloor) it.y = defOf(it).y; keepIn(it); moved = !fits(it); if (moved && !findSpot(it)) { Object.assign(it, old); return toast('この大きさで貼れる場所がありません'); } }
     const slid = defOf(it).shut ? slideOut(it) : []; pushed = slid.map(e => e[0]);
-    const at = { x: it.x, z: it.z, r: it.r, p: it.p, s: it.s }; lay = !!defOf(it).over && !it.p; const tries = was.wall || !lay && !defOf(it).reach && [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it, it.s)) return false; keepIn(it); return fits(it); });
-    if (!tries) { Object.assign(it, at); moved = findSpot(it); if (!moved) { slid.forEach(e => e[1]()); for (const k in it) delete it[k]; Object.assign(it, old); return toast(old.pose && d.pose === 'drape' ? 'かけられる家具がありません。ソファや椅子、ベッドを置いてください' : defOf(it).plush ? 'この大きさで置ける場所がありません' : defOf(it).forms ? 'この置き方で置ける場所がありません' : 'このポーズで置ける場所がありません'); } }
+    const at = { x: it.x, z: it.z, r: it.r, p: it.p, s: it.s }; lay = !!(defOf(it).over && !defOf(it).lie || was.stands && defOf(it).cozy) && !it.p; const tries = was.wall || !lay && !defOf(it).reach && [0, 1, 3, 2].some(q => { Object.assign(it, at); it.r = (at.r + q) % 4; if (it.p && !canHold(byId(it.p), it, it.s)) return false; keepIn(it); return fits(it); });
+    if (!tries) { Object.assign(it, at); moved = findSpot(it); if (!moved) { slid.forEach(e => e[1]()); for (const k in it) delete it[k]; Object.assign(it, old); return toast(FORMS[it.t]?.[d.pose]?.over && !FORMS[it.t][d.pose].lie ? 'かけられる家具がありません。ソファや椅子、ベッドを置いてください' : defOf(it).plush ? 'この大きさで置ける場所がありません' : defOf(it).forms ? 'この置き方で置ける場所がありません' : 'このポーズで置ける場所がありません'); } }
     if (!it.p) delete it.p; if (!it.s) delete it.s;
     if (up.length && !reseat(it, old)) { S = JSON.parse(before); return toast('上に置いてある物の、行き場がありません。先に動かしてください'); }
-  } else if (d.coat) it.coat = d.coat; else if (d.collar) it.collar = d.collar; else delete it.collar;
-  buildView(it); up.forEach(k => placeView(k)); pushed.forEach(o => [o, ...S.items.filter(k => k.p === o.id), ...S.items.filter(k => byId(k.p)?.p === o.id)].forEach(k => placeView(k))); if (d.pose) pop(it); showCard(); commit(); if (moved && !defOf(it).reach) toast(lay ? `${defOf(byId(it.p)).name}にかけました` : 'ここには入らないので、別の場所へ移りました', true);
+  } else if (d.pat) it.pat = d.pat; else if (d.coat) it.coat = d.coat; else if (d.collar) it.collar = d.collar; else delete it.collar;
+  buildView(it); up.forEach(k => placeView(k)); pushed.forEach(o => [o, ...S.items.filter(k => k.p === o.id), ...S.items.filter(k => byId(k.p)?.p === o.id)].forEach(k => placeView(k))); if (d.pose) pop(it); showCard(); commit(); if (layerOf(it)) reshape(); if (moved && !defOf(it).reach) toast(lay ? it.p ? `${defOf(byId(it.p)).name}に${defOf(it).over ? 'かけ' : '置き'}ました` : '床に置きました' : 'ここには入らないので、別の場所へ移りました', true);
 }
 function drawMark(it, ok) {
   const def = defOf(it), g = views.get(it.id);
@@ -743,7 +767,7 @@ addEventListener('pointerdown', e => { if (!$('menubox').hidden && !e.target.clo
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('menubox').hidden) { e.stopPropagation(); openMenu(false); $('menu').focus(); } }, true);
 compact.addEventListener('change', () => { setMenu(); makeRoom(); layout(); }); setMenu();
 function setViewing(on) {
-  if (!on && shot.on) closeSnap(); viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on); setMenu();
+  if (!on && shot.on) closeSnap(); endDesign(); viewing = on; if (on) { select(null); $('toast').hidden = true; } document.body.classList.toggle('viewing', on); setMenu();
   $('preview').textContent = on ? '編集にもどる' : 'プレビュー'; canvas.style.cursor = 'grab'; wake(); layout();
 }
 $('preview').onclick = () => setViewing(!viewing);
@@ -952,32 +976,136 @@ function pointOn() {
   return found.filter(p => p && Math.abs(p.x) < W + 0.01 && Math.abs(p.z) < D + 0.01 && p.y > -0.01 && p.y < WALL_H).sort((a, b) => a.distanceTo(camera.position) - b.distanceTo(camera.position))[0] || null;
 }
 const distOf = zoom => { const v = Math.tan(camera.fov * Math.PI / 360), across = Math.hypot(S.w, S.d) / 2 + 0.35; return Math.max(across / (v * camera.aspect), (across * 0.62 + 1.25) / v) * zoom + across * 0.1; };
-function keepView() { goal.x = clamp(goal.x, -S.w / 2, S.w / 2); goal.y = clamp(goal.y, 0, WALL_H); goal.z = clamp(goal.z, -S.d / 2, S.d / 2); $('whole').hidden = goal.zoom > 0.97 && Math.hypot(goal.x, goal.y - HOME.y, goal.z) < 0.05; $('stage').classList.toggle('near', !$('whole').hidden); redraw(); }
+function keepView() { goal.x = clamp(goal.x, -S.w / 2, S.w / 2); goal.y = clamp(goal.y, 0, WALL_H); goal.z = clamp(goal.z, -S.d / 2, S.d / 2); const all = goal.zoom > 0.97 && Math.hypot(goal.x, goal.y - HOME.y, goal.z) < 0.05; $('goback').hidden = !wasView; $('goback').textContent = design?.away ? '近くで見る' : '元の見え方に戻す'; $('whole').hidden = all || !!wasView; $('stage').classList.toggle('near', !all || !!wasView); redraw(); }
 // k 倍に引く。寄る時は p が画面の同じ所にとどまり、引く時は部屋の真ん中へ戻っていく
 function zoomBy(k, p) {
-  const was = goal.zoom; goal.zoom = clamp(was * k, 0.12, 1.6); const near = goal.zoom < was, to = near ? p : HOME;
+  handled();  const was = goal.zoom; goal.zoom = clamp(was * k, 0.12, 1.6); const near = goal.zoom < was, to = near ? p : HOME;
   if (to) { const f = near ? distOf(goal.zoom) / distOf(was) : was < 1 ? clamp((1 - goal.zoom) / (1 - was), 0, 1) : 0; for (const a of 'xyz') goal[a] = to[a] + (goal[a] - to[a]) * f; }
   keepView();
 }
 function slide(dx, dy) { // 画面の上で dx, dy だけ部屋をずらす
-  const s = 2 * Math.tan(camera.fov * Math.PI / 360) * distOf(goal.zoom) / canvas.clientHeight, a = -dx * s, b = dy * s / Math.max(Math.sin(cam.el), 0.4);
+  handled();  const s = 2 * Math.tan(camera.fov * Math.PI / 360) * distOf(goal.zoom) / canvas.clientHeight, a = -dx * s, b = dy * s / Math.max(Math.sin(cam.el), 0.4);
   goal.x += Math.cos(cam.az) * a - Math.sin(cam.az) * b; goal.z += -Math.sin(cam.az) * a - Math.cos(cam.az) * b; keepView();
 }
 const follow = () => { for (const a of ['x', 'y', 'z', 'zoom']) cam[a] = goal[a]; placeCamera(); };
 // つかんだ場所 p が、いつもマウスや指の下に来るように部屋をずらす。真横に近い向きなど、うまく追えない時は動かした分だけずらす
 function haul(e, last, p) {
-  follow(); aim(e); const h = p && ray.ray.direction.y < -0.2 && camera.position.y - p.y > 0.5 && onPlane(0, 1, 0, p.y);
+  handled(); follow(); aim(e); const h = p && ray.ray.direction.y < -0.2 && camera.position.y - p.y > 0.5 && onPlane(0, 1, 0, p.y);
   if (h) { goal.x += p.x - h.x; goal.z += p.z - h.z; keepView(); } else slide(e.clientX - last[0], e.clientY - last[1]);
   follow();
 }
 // 見下ろす角度が EL_LOW より下がったら、カメラが床の近くへ降りて部屋に寄り、天井のほうを見上げる。0 はふつう、1 はいちばん見上げた所
 const EL_LOW = 0.15, EL_UP = -0.45, rise = () => shot.on ? 0 : clamp((EL_LOW - cam.el) / (EL_LOW - EL_UP), 0, 1), mix = (a, b, k) => a + (b - a) * k;
-function turnView(dx, dy) { goal.az = cam.az -= dx * 0.008; if (shot.on && shot.inside) goal.y = cam.y = clamp(cam.y + dy * 0.008, 0, WALL_H); else goal.el = cam.el = clamp(cam.el + dy * 0.006, shot.on ? 0 : EL_UP, 1.45); redraw(); }
+function turnView(dx, dy) { handled(); goal.az = cam.az -= dx * 0.008; if (shot.on && shot.inside) goal.y = cam.y = clamp(cam.y + dy * 0.008, 0, WALL_H); else goal.el = cam.el = clamp(cam.el + dy * 0.006, shot.on ? 0 : EL_UP, 1.45); keepView(); }
 // 天井を選んだら、見える所までカメラを下げる
-function lookUp() { if (rise() < 0.5) { goal.el = -0.22; toast('天井が見えるように、カメラを下げました'); } redraw(); }
-function comeClose(p) { Object.assign(goal, { x: p.x, y: p.y, z: p.z, zoom: Math.min(goal.zoom, 0.4) }); keepView(); }
-function seeAll() { Object.assign(goal, HOME, { zoom: 1 }); keepView(); }
+function lookUp() { handled(); if (rise() < 0.5) { goal.el = -0.22; toast('天井が見えるように、カメラを下げました'); } keepView(); }
+function comeClose(p) { handled(); Object.assign(goal, { x: p.x, y: p.y, z: p.z, zoom: Math.min(goal.zoom, 0.4) }); keepView(); }
+function seeAll() { handled(); Object.assign(goal, HOME, { zoom: 1 }); keepView(); }
 $('whole').onclick = () => { seeAll(); canvas.focus({ preventScroll: true }); };
+
+// ---------- 置いた物を見つける ----------
+// 置いた物がどのくらい見えているかを、小さな絵に描いて数える。見つけにくいときだけカメラを動かし、着いたら物の形をふわっと光らせる
+const VIEW = ['az', 'el', 'zoom', 'x', 'y', 'z'], viewOf = v => Object.fromEntries(VIEW.map(k => [k, v[k]]));
+const SMALL = 18, NEAR = 0.5; // 画面で SMALL(px)より小さい物には、NEAR まで寄る。部屋のようすも見えるくらいの近さ
+let seek = null, wasView = null, tween = null; // wasView: カメラを動かす前の見え方
+const seenRT = new THREE.WebGLRenderTarget(4, 4), shade = c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }), othersMat = shade('#000000'), itemMat = shade('#ffffff');
+// デザインを変えている間は、その物に寄る。終わったら(選ぶのをやめる、デザイン欄をたたむ)元の見え方に戻る
+let design = null; // id: 変えている物、hand: 人がカメラを動かした、away: ボタンで元の見え方に戻している、wait: 寄るまでのコマ数
+function designing() {
+  const it = selected && byId(selected); if (!it || viewing) return; if (design?.id !== it.id) { endDesign(); design = { id: it.id, bar: !folded }; }
+  if (!design.hand && !design.away) { seek = null; design.wait = 3; }
+}
+function endDesign() { if (!design) return; design = null; const v = wasView; wasView = null; if (v) glideTo(v); else keepView(); }
+function designStep() {
+  if (pointers.size) return; if (!design && selected && !folded && !wide.matches) designing(); // デザイン欄を開いたまま、別の物を選んだとき
+  if (!design) return; if (selected !== design.id || !byId(design.id) || design.bar && folded && !wide.matches) return endDesign(); // つかんでいる間は、指の下で部屋が動かないように待つ
+  if (!design.wait || --design.wait || anims.has(design.id) && (design.wait = 1)) return; const to = closeView(byId(design.id)); if (to) { wasView ||= viewOf(goal); glideTo(to); }
+}
+// デザインがよく見える所。もう近くで見えていれば null。なるべく今の向きのまま、裏側と陰は避ける
+function closeView(it) {
+  const now = viewOf(goal), def = defOf(it), want = Math.min(stage.clientWidth, stage.clientHeight) * 0.32, first = howSeen(it, now); if (first.seen >= 0.6 && first.size >= want * 0.6 && first.size <= want * 2) return null;
+  const mid = new THREE.Box3().setFromObject(views.get(it.id)).getCenter(new THREE.Vector3()), front = frontOf(it), el = now.el < EL_LOW && !def.ceil ? 0.6 : now.el, at = v => ({ ...v, x: clamp(mid.x, -S.w / 2, S.w / 2), y: clamp(mid.y, 0, WALL_H), z: clamp(mid.z, -S.d / 2, S.d / 2) });
+  let zoom = Math.min(now.zoom, 0.5); for (let i = 0; i < 2; i++) { const { size } = howSeen(it, at({ ...now, el, zoom, az: front ?? now.az })); zoom = clamp(zoom * (size || 1) / want, 0.14, 1); } // 1回目はおおまかに、2回目で合わせる
+  const tries = []; for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) for (const e of def.ceil ? [el] : [...new Set([el, Math.max(el, 1.05)])]) tries.push({ v: at({ ...now, zoom, el: e, az: now.az + turn }), cost: Math.abs(turn) + Math.abs(e - el) * 0.8 });
+  tries.sort((a, b) => a.cost - b.cost); let best = null;
+  for (const { v, cost } of tries) { const face = front == null ? 1 : Math.cos(v.az - front), ok = face > (wallOfItem(it) ? 0.4 : -0.1), { seen } = howSeen(it, v); if (ok && seen >= 0.6) return v; const score = seen - cost * 0.05 - (ok ? 0 : 0.3); if (!best || score > best.score) best = { score, v }; }
+  return best.v;
+}
+const wallOfItem = it => it.wall || it.p && byId(it.p)?.wall, frontOf = it => { const n = wallOfItem(it); return n ? { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[n] : defOf(it).ceil ? null : it.r * Math.PI / 2; };
+$('card').addEventListener('click', e => { if (!e.target.closest('header')) designing(); });
+$('card').addEventListener('input', () => { if (design?.id !== selected) designing(); });
+function find(it) { dim(); seek = { id: it.id, wait: 3 }; }
+function dim() { $('glow').hidden = true; }
+// カメラを人が動かしたら、そこからはその見え方が元になる
+function handled() { tween = null; if (design) design.hand = true; else wasView = null; if (seek?.go) seek = null; dim(); }
+function stopThere() { if (tween) { tween = null; Object.assign(goal, viewOf(cam)); if (seek?.go) seek = null; keepView(); } }
+function glideTo(v) { Object.assign(goal, v); tween = CALM ? null : { from: viewOf(cam), t0: performance.now() }; keepView(); }
+// 物だけを白く描いた絵を返す。others なら、手前にある家具に隠れた所は黒くなる
+function maskOf(it, w, h, others) {
+  const g = views.get(it.id), hid = [], hide = o => { if (o.visible) { o.visible = false; hid.push(o); } }, size = g.scale.x, px = new Uint8Array(w * h * 4), auto = renderer.shadowMap.autoUpdate, shown = g.visible;
+  scene.children.forEach(o => { if (o !== furniture && !o.isLight) hide(o); }); g.scale.setScalar(1); renderer.shadowMap.autoUpdate = false;
+  seenRT.setSize(w, h); renderer.setRenderTarget(seenRT); renderer.setClearColor(0, 0); renderer.clear(); renderer.autoClear = false;
+  if (others) {
+    furniture.traverse(o => { const m = o.material; if (o.isMesh && (m.transmission > 0 || m.transparent && m.opacity < 0.6)) hide(o); }); // ガラスの向こうは見える
+    g.visible = false; scene.overrideMaterial = othersMat; renderer.render(scene, camera);
+    while (hid.length && hid[hid.length - 1].isMesh) hid.pop().visible = true;
+    scene.children.forEach(o => { if (o !== furniture && !o.isLight) hide(o); });
+  }
+  furniture.children.forEach(o => { if (o !== g) hide(o); }); g.visible = true; scene.overrideMaterial = itemMat; renderer.render(scene, camera);
+  renderer.readRenderTargetPixels(seenRT, 0, 0, w, h, px);
+  scene.overrideMaterial = null; renderer.autoClear = true; renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = auto; hid.forEach(o => { o.visible = true; }); g.visible = shown; g.scale.setScalar(size); return px;
+}
+// v の見え方にしたとき、it がどのくらい見えるか。seen: 見えている割合、size: 画面での大きさ(px)
+function howSeen(it, v) {
+  const was = viewOf(cam), W = stage.clientWidth, H = stage.clientHeight, k = Math.min(1, 800 / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k), c = $('card'), own = wide.matches && !cardSpots[spotKey()];
+  Object.assign(cam, v); placeCamera(); showItems(rise() > 0); let seen = 0, all = 0;
+  if (views.get(it.id).visible) {
+    const s = stage.getBoundingClientRect(), b = c.hidden || own ? null : c.getBoundingClientRect(), under = (x, y) => b && x > b.left - s.left && x < b.right - s.left && y > b.top - s.top && y < b.bottom - s.top; // カードに隠れる所は数えない
+    camera.setViewOffset(w, h, -w / 2, -h / 2, w * 2, h * 2); let px = maskOf(it, w, h, false); camera.clearViewOffset(); for (let i = 0; i < px.length; i += 4) if (px[i] > 127) all += 4; // 画面の外へはみ出した所も数える
+    if (all) { px = maskOf(it, w, h, true); for (let i = 0; i < px.length; i += 4) if (px[i] > 127 && !under((i / 4 % w + 0.5) / k, H - (Math.floor(i / 4 / w) + 0.5) / k)) seen++; }
+  }
+  Object.assign(cam, was); placeCamera(); redraw(); return { seen: all ? Math.min(1, seen / all) : 0, size: Math.sqrt(all) / k };
+}
+function bestView(it) {
+  const now = viewOf(goal), first = howSeen(it, now); if (first.seen >= 0.4 && first.size >= SMALL) return null;
+  const def = defOf(it), mid = new THREE.Box3().setFromObject(views.get(it.id)).getCenter(new THREE.Vector3()), low = now.el < EL_LOW && !def.ceil, base = { ...now, el: low ? 0.6 : now.el }, on = v => ({ ...v, x: clamp(mid.x, -S.w / 2, S.w / 2), y: clamp(mid.y, 0, WALL_H), z: clamp(mid.z, -S.d / 2, S.d / 2) });
+  // 大きさは、物が見える向きで測る。壁の物は、裏からだと数えられない
+  const face = wallOfItem(it), turnTo = face ? { n: 0, s: Math.PI, w: Math.PI / 2, e: -Math.PI / 2 }[face] : now.az, { size } = howSeen(it, on({ ...base, az: turnTo })), most = Math.min(stage.clientWidth, stage.clientHeight) * 0.6;
+  let zoom = now.zoom; if (size < SMALL) zoom = Math.min(zoom, NEAR); else if (size > most) zoom = Math.max(zoom, Math.min(1, zoom * size / most));
+  const near = zoom < 0.97, tries = [], els = [...new Set([base.el, def.ceil ? base.el : Math.max(base.el, 1.05)])]; let best = null;
+  for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, Math.PI]) for (const el of els) tries.push({ v: { ...base, zoom, el, az: now.az + turn }, cost: Math.abs(turn) + Math.abs(el - base.el) * 0.8 });
+  tries.sort((a, b) => a.cost - b.cost); const full = howSeen(it, on({ ...base, zoom, az: turnTo })).size; // 壁の物は、ななめすぎて細く見える向きも避ける
+  for (const center of near ? [true] : [false, true]) { // 部屋の全体が見えているときは、なるべく回すだけにする
+    for (const { v, cost } of tries) { const to = center ? on(v) : v, s = howSeen(it, to), seen = s.seen * (face && full ? Math.min(1, s.size / full / 0.7) : 1); if (seen >= 0.6) return to; const score = seen - cost * 0.05; if (seen && (!best || score > best.score)) best = { score, seen, to }; }
+    if (best?.seen > 0.3) break;
+  }
+  return best && (best.seen > first.seen + 0.1 || size < SMALL) ? best.to : null; // どこから見ても隠れる物は、動かさずに光だけで教える
+}
+function seekStep(now) {
+  designStep();
+  if (tween) {
+    const t = Math.min(1, (now - tween.t0) / 1000), e = t * t * (3 - 2 * t); for (const k of VIEW) cam[k] = mix(tween.from[k], goal[k], Math.max(0, e)); dirty = true; if (t >= 1) tween = null;
+  }
+  if (!seek) return; const it = byId(seek.id); if (!it || selected !== it.id || viewing) { seek = null; return; }
+  if (seek.go) { if (!tween && VIEW.every(k => Math.abs(goal[k] - cam[k]) < 0.002)) { seek = null; shine(it); } return; }
+  if (pointers.size || anims.has(it.id) || --seek.wait > 0) return; // 置いた動きと、一覧がしまわれるのを待つ
+  const to = bestView(it); seek.go = true;
+  if (to) { wasView ||= viewOf(goal); glideTo(to); const was = viewOf(cam); Object.assign(cam, to); placeCamera(); flipCard(views.get(it.id)); Object.assign(cam, was); placeCamera(); }
+}
+// 物の形に光らせる。部屋の絵とは別の紙に描いて重ねるので、部屋の絵は荒れない
+function shine(it) {
+  const W = stage.clientWidth, H = stage.clientHeight, box = new THREE.Box3().setFromObject(views.get(it.id)), v = new THREE.Vector3(); let l = W, r = 0, t = H, b = 0; placeCamera();
+  for (let i = 0; i < 8; i++) { v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera); const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+  l = Math.max(0, Math.floor(l) - 2); t = Math.max(0, Math.floor(t) - 2); const w = Math.min(W, Math.ceil(r) + 2) - l, h = Math.min(H, Math.ceil(b) + 2) - t; if (w < 1 || h < 1) return;
+  const k = Math.min(2, devicePixelRatio), pw = Math.round(w * k), ph = Math.round(h * k); camera.setViewOffset(W, H, l, t, w, h); const px = maskOf(it, pw, ph, false); camera.clearViewOffset(); redraw();
+  const c = $('glow'), im = new ImageData(pw, ph); for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) { const o = (y * pw + x) * 4; im.data[o] = 255; im.data[o + 1] = 244; im.data[o + 2] = 205; im.data[o + 3] = px[((ph - 1 - y) * pw + x) * 4] * 0.55; }
+  // 小さい物は形だけでは気づきにくいので、まわりに輪も出す
+  const R = Math.hypot(w, h) / 2 + 14, ring = Math.max(w, h) < 64, m = ring ? Math.ceil(R + 3 - Math.min(w, h) / 2) : 0, g = c.getContext('2d'); c.width = pw + m * 2 * k; c.height = ph + m * 2 * k; g.putImageData(im, m * k, m * k);
+  if (ring) { g.strokeStyle = '#fff4cdd8'; g.lineWidth = 2 * k; g.beginPath(); g.arc(c.width / 2, c.height / 2, R * k, 0, Math.PI * 2); g.stroke(); }
+  Object.assign(c.style, { left: l - m + 'px', top: t - m + 'px', width: c.width / k + 'px', height: c.height / k + 'px' }); c.hidden = true; void c.offsetWidth; c.hidden = false;
+}
+$('glow').onanimationend = dim; for (const t of ['pointerdown', 'keydown']) addEventListener(t, dim, true);
+$('goback').onclick = () => { const v = wasView; if (!v) return; seek = null; dim(); if (design) { design.away = !design.away; design.hand = false; if (design.away) glideTo(v); else { designing(); keepView(); } } else { wasView = null; glideTo(v); } canvas.focus({ preventScroll: true }); };
 
 // つかんだ物を動かす先。見上げていて床や棚の面をうまく指せないときは、横の動きを左右、縦の動きを奥と手前にする
 function under(y) {
@@ -1005,7 +1133,7 @@ function dragItem(it) {
       const h = under(steps ? frameOf(p).y + steps[s][4] : defOf(p).pad ? topAt(p, it) : top); if (!h || !inside(h.x, h.z, deckOf(p, s))) continue;
       const far = drag.flat ? Math.abs(h.clone().project(camera).y - ptr.y) : h.distanceTo(camera.position); if (!best || far < best.far) best = { far, p: p.id, s, x: h.x, z: h.z };
     }
-    if (best) { if (def.lean && it.p !== best.p) it.r = frameOf(byId(best.p)).r; seat(it, best.p, best.s); } else { delete it.p; delete it.s; const h = under(0); if (!h) return; best = { x: h.x, z: h.z }; }
+    if (best) { if ((def.lean || def.turns) && it.p !== best.p) it.r = frameOf(byId(best.p)).r; seat(it, best.p, best.s); } else { delete it.p; delete it.s; const h = under(0); if (!h) return; best = { x: h.x, z: h.z }; }
     const claw = def.reach && clawSpot(it, best.x, best.z, 0.45, true); if (claw) Object.assign(it, claw); else { it.x = snap(best.x, 0.0625); it.z = snap(best.z, 0.0625); keepIn(it); }
     if (ks.length) { carry(it, was); ks.forEach(placeView); } // クッションの上の猫も一緒に
   } else {
@@ -1019,7 +1147,7 @@ function dragItem(it) {
 canvas.addEventListener('pointerdown', e => {
   if (e.button > 2) return; if (e.button === 1) e.preventDefault();
   try { canvas.setPointerCapture(e.pointerId); } catch {}
-  pointers.set(e.pointerId, [e.clientX, e.clientY]);
+  stopThere(); pointers.set(e.pointerId, [e.clientX, e.clientY]);
   if (pointers.size === 2) { if (drag?.moved && drag.it) cancelDrag(); drag = tap = null; const [a, b] = [...pointers.values()], x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2, d = Math.hypot(a[0] - b[0], a[1] - b[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]); pinch = { d, x, y, t, d0: d, x0: x, y0: y, t0: t, p: pointAt({ clientX: x, clientY: y }) }; return; }
   if (pointers.size > 2) return;
   aim(e); const hit = e.button === 0 && !e.shiftKey && !viewing && pick();
@@ -1088,7 +1216,7 @@ addEventListener('keydown', e => {
   const arrow = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
   if (arrow && !e.target.closest('#shelf')) { e.preventDefault(); nudge(it, ...arrow); }
 });
-function orbit(dir) { goal.az = (Math.round((goal.az - 0.72) / (Math.PI / 2)) + dir) * Math.PI / 2 + 0.72; if (CALM) cam.az = goal.az; redraw(); }
+function orbit(dir) { handled(); goal.az = (Math.round((goal.az - 0.72) / (Math.PI / 2)) + dir) * Math.PI / 2 + 0.72; if (CALM) cam.az = goal.az; keepView(); }
 
 // ---------- 下の棚(カタログ)と部屋の設定 ----------
 let thumbGL, thumbScene, thumbCam, thumbSun, thumbHemi; const thumbs = {};
@@ -1108,8 +1236,8 @@ function shoot(key, fill, dir, tight) {
 }
 const thumbKey = (t, pose) => look + t + (pose ? '.' + pose : '');
 function thumb(t, pose) {
-  const def = pose ? FORMS[t][pose] : CATALOG[t];
-  return shoot(thumbKey(t, pose), g => (def.icon || def.build)(kitFor(g, def, { pose, lit: !!def.light, len: def.flush ? 0 : 0.14 })), def.ceil ? [0.6, def.flush ? -0.7 : 0.12, 1] : def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
+  const pat = CATALOG[t].pats?.[pose] && pose, def = pose && !pat ? FORMS[t][pose] : CATALOG[t];
+  return shoot(thumbKey(t, pose), g => (def.icon || def.build)(kitFor(g, def, { pose: pat ? undefined : pose, pat, lit: !!def.light, len: def.flush ? 0 : 0.14 })), def.ceil ? [0.6, def.flush ? -0.7 : 0.12, 1] : def.wall ? [0.45, 0.2, 1] : def.rug ? [0.5, 1.3, 1] : [0.75, 0.6, 1], 0.93);
 }
 const kindThumb = k => shoot('kind' + k, g => new Kit(g).ball(0.12, 0, 0, 0, { m: k, c: KINDS[k].pal[0] }), [0.4, 0.5, 1], 0.6);
 let roomPart = 'floor', tab = 'rest', taste = 'all', pumping = false;
@@ -1164,7 +1292,7 @@ function resize(key, by) {
   rebuild(); drawRoomTab(); commit();
 }
 $('tabs').innerHTML = [['plans', 'レイアウト'], ['room', '部屋の設定'], ...GROUPS].map(([k, n]) => `<button role="tab" data-tab="${k}">${n}</button>`).join('');
-$('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['country', 'カントリー'], ['japan', '和風'], ['retro', 'レトロ'], ['basic', 'ベーシック']].map(([k, n]) => `<button data-taste="${k}">${n}</button>`).join('');
+$('tastes').innerHTML = [['all', 'すべて'], ['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ'], ['basic', 'ベーシック']].map(([k, n]) => `<button data-taste="${k}">${n}</button>`).join('');
 $('tastes').onclick = e => { const b = e.target.closest('button'); if (b) { taste = b.dataset.taste; openTab(tab); } };
 $('roomkinds').onclick = e => { const b = e.target.closest('button'); if (b) { roomPart = b.dataset.part; texOpen = ''; drawRoomTab(); showPicked(); $('roomkinds').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); } };
 $('tabs').onclick = e => { const b = e.target.closest('button'); if (b) openTab(b.dataset.tab); };
@@ -1199,12 +1327,12 @@ $('times').onclick = e => { const b = e.target.closest('button'); if (b) { S.tim
 $('looks').onclick = e => { const b = e.target.closest('button'); if (b) setLook(b.dataset.look); };
 $('parts').onclick = e => { const b = e.target.closest('button'); if (b) { part = +b.dataset.part; dropArmed = false; if (texOpen === 'item') texOpen = ''; showCard(); } };
 $('kinds').onclick = e => { const b = e.target.closest('button'); if (b?.dataset.tex) return openTex('item'); if (b) { const x = $('kinds').scrollLeft; setKind(b.dataset.kind); $('kinds').scrollLeft = x; } };
-$('forms').onclick = $('catcard').onclick = e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-pressed') !== 'true') changeCat(b.dataset); };
+$('forms').onclick = $('pats').onclick = $('catcard').onclick = e => { const b = e.target.closest('button'); if (b && b.getAttribute('aria-pressed') !== 'true') changeCat(b.dataset); };
 $('undo').onclick = () => travel(-1); $('redo').onclick = () => travel(1);
 $('left').onclick = () => orbit(-1); $('right').onclick = () => orbit(1);
 // 回すバー。横になぞると部屋が回り、縦になぞると見下ろす角度が変わる
 const dial = $('dial'); let dialAt = null;
-dial.onpointerdown = e => { if (e.button || dialAt) return; try { dial.setPointerCapture(e.pointerId); } catch {} dialAt = [e.pointerId, e.clientX, e.clientY]; };
+dial.onpointerdown = e => { if (e.button || dialAt) return; stopThere(); try { dial.setPointerCapture(e.pointerId); } catch {} dialAt = [e.pointerId, e.clientX, e.clientY]; };
 dial.onpointermove = e => { if (dialAt?.[0] !== e.pointerId) return; const dx = e.clientX - dialAt[1], dy = e.clientY - dialAt[2]; if (dx || dy) dial.classList.add('used'); turnView(dx * 1.4, dy * 0.8); dialAt = [e.pointerId, e.clientX, e.clientY]; };
 dial.onpointerup = dial.onpointercancel = dial.onlostpointercapture = e => { if (dialAt?.[0] === e.pointerId) dialAt = null; };
 dial.onkeydown = e => { const s = { ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); turnView(...s); } };
@@ -1246,7 +1374,7 @@ cardHead.addEventListener('pointermove', e => { const g = cardGrab; if (!g || g.
 for (const t of ['pointerup', 'pointercancel']) cardHead.addEventListener(t, () => { if (cardGrab?.on) { cardSpots[spotKey()] = { x: $('card').offsetLeft, y: $('card').offsetTop }; keepCard(); } cardGrab = null; $('card').classList.remove('held'); });
 cardHead.addEventListener('dblclick', e => { if (e.target.closest('button')) return; delete cardSpots[spotKey()]; keepCard(); placeCard(); });
 const cardWatch = new ResizeObserver(placeCard); cardWatch.observe($('card')); cardWatch.observe(stage); wide.addEventListener('change', placeCard);
-$('more').onclick = () => fold(!folded); $('cardclose').onclick = () => { select(null); canvas.focus({ preventScroll: true }); };
+$('more').onclick = () => { fold(!folded); if (!folded) designing(); }; $('cardclose').onclick = () => { select(null); canvas.focus({ preventScroll: true }); };
 // 障子の開けぐあい
 $('open').oninput = () => { const it = byId(selected); if (!it) return; if (+$('open').value || defOf(it).ajar) it.open = +$('open').value; else delete it.open; buildView(it); redraw(); };
 $('open').onchange = () => { if (byId(selected)) { showCard(); commit(); } };
@@ -1316,7 +1444,7 @@ function startOver(how) {
 }
 function drawPlans() {
   if (tab !== 'plans') return;
-  $('plankinds').innerHTML = [['now', 'いまの部屋'], ['mine', '保存した部屋'], ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['japan', '和風'], ['retro', 'レトロ']] : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
+  $('plankinds').innerHTML = [['now', 'いまの部屋'], ['mine', '保存した部屋'], ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ']] : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
   if (planKind === 'now') { $('plans').innerHTML = `<div class="plan"><button class="go new" data-reset="empty"><b aria-hidden="true">□</b><span>からっぽにする</span><small>家具だけしまいます</small></button></div><div class="plan"><button class="go new" data-reset="bring"><b aria-hidden="true">←</b><span>${REAL ? 'かわいい' : 'リアル'}から写す</span><small>家具と部屋の広さ</small></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b><span>部屋だけ書き出す</span></button></div>`; return; }
   if (planKind !== 'mine') { $('plans').innerHTML = ready.filter(p => p.taste === planKind).map(p => `<div class="plan"><button class="go" data-ready="${p.id}"><img src="plans/${p.id}.jpg" alt="" width="128" height="85" draggable="false"><span>${p.name}</span></button></div>`).join(''); return; }
   const x = $('plans').scrollLeft;
@@ -1566,7 +1694,7 @@ async function connect() {
 // ---------- 描画 ----------
 let movedAt = 0; patternBusy = () => !!drag || performance.now() - movedAt < 250; patternDone = () => { if (REAL) redraw(); };
 function layout() {
-  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || shot.busy) return;
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h || shot.busy) return; dim();
   if (shot.on) { // 写真の形に切りとる。下は回すボタンのために空けておく
     const [, sw, sh] = SHAPES[shot.shape], H = Math.max(80, h - (lying.matches ? 62 : 84)), fw = Math.round(Math.min(w - 24, H * sw / sh)), fh = Math.round(fw * sh / sw);
     Object.assign(canvas.style, { left: (w - fw) / 2 + 'px', top: 8 + (H - fh) / 2 + 'px', width: fw + 'px', height: fh + 'px' }); return setCanvas(fw, fh, Math.min(devicePixelRatio, 2, Math.sqrt(3.2e6 / (fw * fh))));
@@ -1581,7 +1709,7 @@ function setCanvas(w, h, ratio) {
 }
 function frame(now) {
   requestAnimationFrame(frame); if (shot.busy) return develop();
-  for (const k of ['az', 'el', 'zoom', 'x', 'y', 'z']) { const d = goal[k] - cam[k]; if (Math.abs(d) > 0.0005) { cam[k] += d * (CALM ? 1 : 0.16); dirty = true; } }
+  seekStep(now); if (!tween) for (const k of VIEW) { const d = goal[k] - cam[k]; if (Math.abs(d) > 0.0005) { cam[k] += d * (CALM ? 1 : 0.16); dirty = true; } }
   for (const [id, t0] of anims) {
     const t = Math.min(1, (now - t0) / 260), g = views.get(id); dirty = true;
     if (g) g.scale.setScalar(t >= 1 ? 1 : Math.max(0.01, 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2)); if (t >= 1) anims.delete(id);
@@ -1603,14 +1731,17 @@ function placeCamera() {
   camera.position.set(cam.x + Math.sin(cam.az) * Math.cos(cam.el) * dist, cam.y + Math.sin(cam.el) * dist, cam.z + Math.cos(cam.az) * Math.cos(cam.el) * dist);
   camera.lookAt(cam.x, cam.y, cam.z); camera.updateMatrixWorld();
 }
-function drawNow() {
-  layers = 0; placeCamera(); $('dial').style.setProperty('--at', (-cam.az * 90).toFixed(1) + 'px'); $('dial').setAttribute('aria-valuenow', Math.round(((cam.az * 57.3) % 360 + 360) % 360));
+function showItems(inside) {
   for (const n in walls) walls[n].visible = wallShown(n);
   const wallOf = it => it.wall || it.p && byId(it.p)?.wall; // 壁の段に乗った猫は、壁と一緒に隠す
-  const inside = shot.on && shot.inside || rise() > 0; ceiling.visible = inside; if (inside) drawCeiling();
-  if (shot.on && !shot.inside && document.activeElement !== $('snapeye')) $('snapeye').value = cam.el;
   for (const it of S.items) views.get(it.id).visible = (!wallOf(it) || walls[wallOf(it)].visible) && !(inside && blocking(it));
   const sel = selected && byId(selected); if (sel && wallOf(sel)) mark.visible = walls[wallOf(sel)].visible;
+}
+function drawNow() {
+  layers = 0; placeCamera(); $('dial').style.setProperty('--at', (-cam.az * 90).toFixed(1) + 'px'); $('dial').setAttribute('aria-valuenow', Math.round(((cam.az * 57.3) % 360 + 360) % 360));
+  const inside = shot.on && shot.inside || rise() > 0; ceiling.visible = inside; if (inside) drawCeiling();
+  if (shot.on && !shot.inside && document.activeElement !== $('snapeye')) $('snapeye').value = cam.el;
+  showItems(inside);
   if (REAL) return drawReal(true);
   sun.position.copy(sunAt).applyAxisAngle(UP, cam.az - 0.72); // 光は見ている側から当てる
   renderer.render(scene, camera);

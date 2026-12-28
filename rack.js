@@ -108,6 +108,6 @@ function clothesRack(k) {
 }
 
 joinCatalog({
-  hrack: { fill: '服', group: 'store', name: '洋服ラック', w: 0.98, d: 0.46, h: 1.58, deck: [0.88, 0.28, 0, 0, 0.214], top: 0.214, head: 0.24, m: 'matte', rc: '#232325', two: ['フレーム', '棚板', M('wood', '#a87848'), WOOD], forms: { iroiro: ['いろいろ'], shirt: ['シャツとニット'], mens: ['メンズ'], dress: ['ワンピース'], nashi: ['服なし'] }, build: clothesRack },
+  hrack: { fill: '服', group: 'store', name: '洋服ラック', w: 0.98, d: 0.46, h: 1.58, deck: [0.92, 0.3, 0, 0, 0.214], top: 0.214, head: 0.24, m: 'matte', rc: '#232325', two: ['フレーム', '棚板', M('wood', '#a87848'), WOOD], forms: { iroiro: ['いろいろ'], shirt: ['シャツとニット'], mens: ['メンズ'], dress: ['ワンピース'], nashi: ['服なし'] }, build: clothesRack },
 }, 'modern');
 FORMS.hrack = Object.fromEntries(Object.keys(OUTFITS).map(p => [p, p === 'nashi' ? { ...CATALOG.hrack, fill: undefined } : CATALOG.hrack]));

@@ -4,12 +4,12 @@ const pilAt = (w, h, t, chop, X, Y, s) => { const e = (1 - Math.abs(X) ** 2.6) *
 function pillow(g, w, h, t, col, chop = 0) { for (const s of [-1, 1]) g.add(sheet(['pil', w, h, t, chop, s].join('/'), (u, v) => pilAt(w, h, t, chop, u * 2 - 1, v * 2 - 1, s), 34, 34, h, w), bothSides(col), 0, 0, 0); }
 const pilEdge = (w, h, chop, n = 14, out = 0) => { const p = []; for (const [f, d] of [[a => [a, -1], 0], [a => [1, a], 1], [a => [-a, 1], 2], [a => [-1, -a], 3]]) for (let i = 0; i < n; i++) { const [X, Y] = f(i / n * 2 - 1), q = pilAt(w, h, 0.1, chop, X, Y, 1); p.push([+(q[0] + X * out).toFixed(4), +(q[1] + Y * out).toFixed(4), 0]); } return p; };
 const piping = (g, w, h, chop, col, r = 0.0045) => himo(g, pilEdge(w, h, chop), r, col, true, 200);
-// ふちの形 R(角度)=[x,y] を、まん中からふくらませる
+// ふちの形 R(角度)=[x,y] を、まん中からふくらませる。R が時計回りの形(ハート)は cw。手前の面が裏返って、自分の影で暗くなるのを防ぐ
 const faceOn = (G, nu) => { // 柄が正面からまっすぐ見えるようにして、つなぎ目の線を消す
   if (G.userData.faceOn) return G; G.userData.faceOn = true; const p = G.attributes.position, uv = G.attributes.uv, n = G.attributes.normal; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getY(i));
   for (let i = 0; i < p.count; i += nu + 1) { const j = i + nu, v = V3(n.getX(i) + n.getX(j), n.getY(i) + n.getY(j), n.getZ(i) + n.getZ(j)).normalize(); n.setXYZ(i, v.x, v.y, v.z); n.setXYZ(j, v.x, v.y, v.z); } return G;
 };
-function blob(g, key, R, t, col, fold = 0) { for (const s of [-1, 1]) g.add(faceOn(sheet(['blob', key, t, s].join('/'), (u, v) => { const a = u * 6.28319, r = 1 - v, [x, y] = R(a), e = Math.pow(Math.max(0, 1 - r ** 2.8), 0.5), k1 = fold ? 1 - fold * Math.abs(Math.sin(a * 14)) * Math.min(1, r * 2.2) * (0.4 + 0.6 * e) : 1; return [x * r, y * r, s * t / 2 * e * k1 * (fold ? 1 - 0.5 * Math.exp(-((r / 0.16) ** 2)) : 1)]; }, fold ? 168 : 64, 16, 1.1, 0.2), fold ? 168 : 64), bothSides(col), 0, 0, 0); }
+function blob(g, key, R, t, col, fold = 0, cw = false) { for (const s of [-1, 1]) g.add(faceOn(sheet(['blob', key, t, s].join('/'), (u, v) => { const a = (cw && s > 0 ? 1 - u : u) * 6.28319, r = 1 - v, [x, y] = R(a), e = Math.pow(Math.max(0, 1 - r ** 2.8), 0.5), k1 = fold ? 1 - fold * Math.abs(Math.sin(a * 14)) * Math.min(1, r * 2.2) * (0.4 + 0.6 * e) : 1; return [x * r, y * r, s * t / 2 * e * k1 * (fold ? 1 - 0.5 * Math.exp(-((r / 0.16) ** 2)) : 1)]; }, fold ? 168 : 64, 16, 1.1, 0.2), fold ? 168 : 64), bothSides(col), 0, 0, 0); }
 const circle = r => a => [Math.cos(a) * r, Math.sin(a) * r], heartAt = q => a => { const s = Math.sin(a), y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); const m = 0.86; return [(16 * s ** 3 * m + 13.5 * s * (1 - m)) * q, ((y + 2.4) * m + 12 * Math.cos(a) * (1 - m)) * q]; };
 const faceAt = r => a => { const c = Math.cos(a), s = Math.sin(a), q = r / Math.pow(Math.abs(c) ** 2.5 + Math.abs(s) ** 2.5, 0.4); return [c * q * 1.13, s * q * 0.93]; };
 const earAt = r => a => { const b = a - 1.5708, q = r * (0.5 / Math.cos(((b + 9.42478 + 1.0472) % 2.0944) - 1.0472)) * 0.86 + r * 0.13; return [Math.cos(a) * q, Math.sin(a) * q * 1.12]; };
@@ -29,14 +29,14 @@ function sofaCushion(k) {
   else if (p === 'fusa') { const q = g(); pillow(q, W, W, 0.17, k.c); piping(q, W, W, 0, k.c2, 0.0032); for (const X of [-0.56, -0.44, 0.44, 0.56]) himo(q, Array.from({ length: 13 }, (_, i) => { const a = pilAt(W, W, 0.17, 0, X, (i / 6 - 1) * 0.985, 1); a[2] += 0.0012; return a.map(v => +v.toFixed(4)); }), 0.0026, k.c2); for (const s of [-1, 1]) { tassel(q, s * W * 0.497, W * 0.995, s * 0.62, k.c2); tassel(q, s * W * 0.497, 0.012, s * 1.25, k.c2); } }
   else if (p === 'furiru') { const q = leaning(k, 0, 0.04, 0.03, 0.24); pillow(q, 0.36, 0.36, 0.16, k.c); frill(q, 0.36, 0.36, k.c2); }
   else if (p === 'maru') roundCush(leaning(k, 0, 0.188, -0.008, 0.24), 0.188, k.c, k.c2);
-  else if (p === 'heart') { const q = leaning(k, 0, 0.172, -0.005, 0.24), R = heartAt(0.0122); blob(q, 'heart', R, 0.15, k.c); himo(q, ringOf(R, 60), 0.004, k.c2, true, 200); }
+  else if (p === 'heart') { const q = leaning(k, 0, 0.172, -0.005, 0.24), R = heartAt(0.0122); blob(q, 'heart', R, 0.15, k.c, 0, true); himo(q, ringOf(R, 60), 0.004, k.c2, true, 200); }
   else nekoCushion(leaning(k, 0, 0.158, -0.005, 0.22), 0.17, k.c, k.c2);
 }
 function pairCushion(k) { // うしろに大きめ、手前に小さめ
   const p = k.pose, B = leaning(k, -0.095, 0.002, -0.03, 0.22, 0.03), W = 0.43;
   if (p === 'natural') { pillow(B, W, W, 0.16, k.c, 1); piping(B, W, W, 1, shade(k.c, -0.1), 0.004); const f = leaning(k, 0.075, 0.002, 0.115, 0.3, -0.03); pillow(f, 0.44, 0.27, 0.13, k.c2); piping(f, 0.44, 0.27, 0, M('fabric', '#f1ece0'), 0.004); }
   else if (p === 'chic') { pillow(B, W, W, 0.16, k.c, 1); piping(B, W, W, 1, BRASS, 0.0032); roundCush(leaning(k, 0.14, 0.15, 0.078, 0.3), 0.15, k.c2, BRASS); }
-  else if (p === 'kawaii') { const b = leaning(k, -0.09, 0.036, -0.03, 0.22, 0.03); pillow(b, 0.37, 0.37, 0.15, k.c); frill(b, 0.37, 0.37, M('fabric', '#f6efe6'), 0.038); const f = leaning(k, 0.145, 0.137, 0.09, 0.3, -0.1), R = heartAt(0.0096); blob(f, 'heart2', R, 0.125, k.c2); himo(f, ringOf(R, 60), 0.0032, shade(k.c2, -0.08), true, 180); }
+  else if (p === 'kawaii') { const b = leaning(k, -0.09, 0.036, -0.03, 0.22, 0.03); pillow(b, 0.37, 0.37, 0.15, k.c); frill(b, 0.37, 0.37, M('fabric', '#f6efe6'), 0.038); const f = leaning(k, 0.145, 0.137, 0.09, 0.3, -0.1), R = heartAt(0.0096); blob(f, 'heart2', R, 0.125, k.c2, 0, true); himo(f, ringOf(R, 60), 0.0032, shade(k.c2, -0.08), true, 180); }
   else { pillow(B, W, W, 0.16, k.c, 1); piping(B, W, W, 1, M('fabric', '#f6efe6')); nekoCushion(leaning(k, 0.135, 0.128, 0.09, 0.28, -0.06), 0.137, k.c2, M('fabric', '#dba6a0')); }
 }
 { const soft = { small: true, cozy: true, lean: true, t0: 'rest', group: 'small', hit: true, tinted: true }, F = (id, o) => ({ ...CATALOG[id], ...o, pal: [o.rc, ...FABRIC] }), t = (a, b, c) => ({ two: [a, b, c, FABRIC] });

@@ -63,6 +63,8 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 .round{position:absolute;bottom:16px;width:52px;height:52px;border-radius:50%;background:var(--paper);display:grid;place-items:center;z-index:2}
 #left{left:20px}#right{right:20px}
 #whole{position:absolute;top:12px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2}
+#goback{position:absolute;top:12px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2;white-space:nowrap}.viewing #goback{display:none}#toast:not([hidden])~#goback{top:64px}
+#glow{position:absolute;pointer-events:none;z-index:1;opacity:0;filter:drop-shadow(0 0 3px #ffd873) drop-shadow(0 0 10px #ffc95a);animation:glow 2s ease-in-out}@keyframes glow{35%,50%{opacity:.9}}
 .near #hint{display:none}
 #dial{position:absolute;bottom:18px;left:50%;translate:-50%;width:min(300px,calc(100% - 168px));height:48px;border-radius:24px;background:var(--paper);color:var(--ink);z-index:2;display:grid;place-items:center;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
 #dial::before{content:"";position:absolute;inset:15px 0;background:repeating-linear-gradient(90deg,var(--soft) 0 2px,transparent 2px 15px) var(--at,0) 0/15px 100%;opacity:.55;-webkit-mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent);mask:linear-gradient(90deg,transparent,#000 25% 75%,transparent)}
@@ -155,7 +157,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #kinds img{display:block;margin:0 auto 2px}
 #kinds button:hover{background:var(--tint)}
 #kinds button[aria-pressed=true]{background:var(--tint);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
-#forms{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}#forms[hidden]{display:none}#forms .chip{min-height:36px;padding:0 12px;font-size:13px}
+:is(#forms,#pats){display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}:is(#forms,#pats)[hidden]{display:none}:is(#forms,#pats) .chip{min-height:36px;padding:0 12px;font-size:13px}
 #catcard section{display:flex;align-items:center;gap:8px;margin-top:4px}
 #catcard h3{flex:none;width:3.2em;margin:0;font-size:13px;color:var(--soft)}
 #catcard section>div{display:flex;flex-wrap:wrap;gap:4px}
@@ -255,6 +257,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <div id="dial" role="slider" tabindex="0" aria-label="なぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>なぞって回す</span></div>
   <p id="hint">家具も部屋も、つかんで動かせます</p>
   <button id="whole" hidden>全体を見る</button>
+  <button id="goback" hidden>元の見え方に戻す</button>
+  <canvas id="glow" aria-hidden="true" hidden></canvas>
   <i id="ring" hidden></i>
   <section id="soundbox" aria-label="環境音" hidden>
     <div class="row"><button id="soundgo">鳴らす</button><button id="soundauto" class="chip" aria-pressed="false">部屋におまかせ</button><button id="soundclose">とじる</button></div>
@@ -266,6 +270,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <div id="card" role="group" aria-label="選んだ家具" hidden>
     <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button><button id="more" aria-expanded="false" aria-controls="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg><span>デザイン</span></button><button id="cardclose" aria-label="とじる"><span>一覧へ</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div id="forms" role="group" aria-label="置き方" hidden></div>
+    <div id="pats" role="group" aria-label="柄" hidden></div>
     <div id="parts" role="group" aria-label="変える部分"></div>
     <div id="photo" role="group" aria-label="写真" hidden>
       <div class="row"><button id="pick" class="chip">写真を入れる</button><button id="fit" class="chip"></button><button id="unpick" class="chip"></button></div>
@@ -319,6 +324,17 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   </section>
   <section role="tabpanel" id="p-log" aria-labelledby="t-log">
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
+      <h3>2026年12月28日</h3>
+      <ul>
+        <li><i>新しい</i>家具や小物を置くと、置いた所がふわっと光ります。見つけにくい所なら、カメラがそっちを向きます。デザインを変えている間は、その家具に寄ります</li>
+        <li><i>新しい</i>家具に「ロマンティック」が増えました。フリルのベッドやドレッサー、ドレスなどです。レイアウトに見本の部屋もあります</li>
+        <li><i>新しい</i>ソファや本棚、ベッド、テーブル、いす、明かり、ドア、ラグなどに、作りこんだ「リアル」の種類が増えました</li>
+        <li><i class="fix">直した</i>冷蔵庫やこたつなど、2つずつあった家具を1つにまとめました。「種類」で選べます。置いてある家具はそのままです</li>
+        <li><i>新しい</i>みかん、箱ティッシュ、靴、カウンターに置くコンロが増えました。靴は、洋服ラックの下の棚にも並べられます。スリッパとトートバッグの種類も増えました</li>
+        <li><i>新しい</i>ブランケットに、ラインの入っていないデザインが増えました</li>
+        <li><i class="fix">直した</i>クリームソーダを作りなおしました。ソーダが透けて、氷やストローが見えます</li>
+        <li><i class="fix">直した</i>ハートのクッションが、日なたで暗く見えるのを直しました</li>
+      </ul>
       <h3>2026年12月27日</h3>
       <ul>
         <li><i>新しい</i>テーマで選ぶと、そのテーマに合うデザインが一覧に出ます。種類の数も、画像のすみに出ます</li>
@@ -395,21 +411,21 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
-<script src="modern.js?v=33bb5ecb"></script>
+<script src="modern.js?v=d23fb187"></script>
 <script src="view.js?v=e5c43fc7"></script>
 <script src="outlook.js?v=e4de4523"></script>
 <script src="photo.js?v=fc001011"></script>
 <script src="country.js?v=5e8d09f7"></script>
 <script src="japan.js?v=ce67fbdd"></script>
-<script src="retro.js?v=beae324e"></script>
+<script src="retro.js?v=967acf27"></script>
 <script src="tv.js?v=f25627b7"></script>
 <script src="music.js?v=91d7899e"></script>
 <script src="sculpt.js?v=669f7378"></script>
 <script src="detail.js?v=a56a6d5c"></script>
 <script src="kitchen.js?v=89ffedff"></script>
 <script src="windows.js?v=bccae505"></script>
-<script src="cloth.js?v=e72cba6f"></script>
-<script src="life.js?v=1662c833"></script>
+<script src="cloth.js?v=f57d933e"></script>
+<script src="life.js?v=bbb62e3c"></script>
 <script src="plush.js?v=0f3b1b68"></script>
 <script src="divide.js?v=20bbce34"></script>
 <script src="audio.js?v=a1a15bbb"></script>
@@ -419,22 +435,27 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="season.js?v=69c7d822"></script>
 <script src="sheep.js?v=204cb57a"></script>
 <script src="bar.js?v=46e2f6aa"></script>
-<script src="rack.js?v=b7f8fa3b"></script>
+<script src="rack.js?v=e7991ce0"></script>
 <script src="cook.js?v=905a2fad"></script>
-<script src="fridge.js?v=d4407a6e"></script>
-<script src="sofacush.js?v=d7aedb69"></script>
+<script src="fridge.js?v=cfdd4266"></script>
+<script src="real.js?v=4cb979cd"></script>
+<script src="sofacush.js?v=b32b25ba"></script>
+<script src="romance.js?v=24eb1faa"></script>
+<script src="salon.js?v=d07a8b59"></script>
+<script src="boudoir.js?v=af90bba3"></script>
+<script src="komono.js?v=d06dcf5f"></script>
 <script src="dado.js?v=adbefcab"></script>
 <script src="pendant.js?v=885eb246"></script>
 <script src="hidden.js?v=0fa27c30"></script>
 <script src="ceiling.js?v=8bd1a3f9"></script>
-<script src="plans.js?v=1db24950"></script>
+<script src="plans.js?v=09adf86b"></script>
 <script src="doors.js?v=ae00e421"></script>
 <script src="sound.js?v=913f8bfb"></script>
 <script src="ambient.js?v=93e543a2"></script>
 <script src="export.js?v=3a1fd2c7"></script>
-<script src="order.js?v=ec406549"></script>
-<script src="tastes.js?v=0198b184"></script>
-<script src="game.js?v=23a37a5d"></script>
+<script src="order.js?v=02e24824"></script>
+<script src="tastes.js?v=f50c48e4"></script>
+<script src="game.js?v=7852da23"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {

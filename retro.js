@@ -9,6 +9,61 @@ const ringTo = (k, r, t, y, col, key = '') => k.add(cached(geoCache, 'ring' + r 
 // 光を通すステンドグラス
 const stainPaint = lit => cached(matCache, 'stain' + REAL + lit, () => { const t = canvasTexture(1024, 256, ART.glass), q = new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.25, emissive: lit ? '#ffffff' : '#000000', emissiveMap: t, emissiveIntensity: REAL ? 1.5 : 0.7 }); q.userData.env = 1; q.envMapIntensity = envPower; realMats.push(q); return q; });
 
+// ---------- クリームソーダ ----------
+// ソーダは透ける。中の氷とストローを先に描き、ソーダ、グラスの順に重ねる(renderOrder)
+const sodaPaint = c => cached(matCache, 'soda' + c + REAL, () => {
+  const deep = new THREE.Color(c).offsetHSL(0, 0.16, -0.05); // 透けるとうすく見えるので、少しこくする
+  const m = new THREE.MeshPhysicalMaterial({ color: deep, emissive: deep, emissiveIntensity: REAL ? 0.3 : 0.3, roughness: REAL ? 0.08 : 0.4, transparent: true, opacity: 0.76, vertexColors: true });
+  m.userData = { env: 0.8 }; m.envMapIntensity = REAL ? 0.8 * envPower : 1; if (REAL) realMats.push(m); return m;
+});
+const icePaint = () => cached(matCache, 'ice' + REAL, () => {
+  const m = new THREE.MeshPhysicalMaterial({ color: '#f1faf6', roughness: 0.12, transparent: true, opacity: 0.62 });
+  m.userData = { env: 1.2 }; m.envMapIntensity = REAL ? 1.2 * envPower : 1; if (REAL) realMats.push(m); return m;
+});
+// 内と外の2枚が重なるので、ふつうのガラスより薄くする
+const sodaGlass = () => cached(matCache, 'sodaglass' + REAL, () => {
+  const m = new THREE.MeshPhysicalMaterial({ color: REAL ? '#e6efec' : '#d3ebf0', roughness: REAL ? 0.03 : 0.25, transparent: true, opacity: REAL ? 0.13 : 0.2, side: THREE.DoubleSide, depthWrite: false });
+  m.userData = { env: 1.5 }; m.envMapIntensity = REAL ? 1.5 * envPower : 1; if (REAL) realMats.push(m); return m;
+});
+const latheGeo = (key, pts, n = 48, seg = 6) => cached(geoCache, 'sodalathe' + key, () => new THREE.LatheGeometry(new THREE.SplineCurve(pts.map(p => new THREE.Vector2(...p))).getPoints(pts.length * seg), n));
+function creamSoda(k) {
+  const TOP = 0.149, own = REAL ? k.c.m === 'gloss' : !k.c.m, cream = M('matte', '#f8efd8');
+  // コースター。ふちが波の、白い紙
+  k.add(sheet('sodamat', (u, v) => { const a = -u * 6.28319, r = v * (0.0565 + 0.0022 * Math.cos(a * 18)); return [Math.sin(a) * r, 0.0016 - (v > 0.95 ? 0.0012 : 0) + (v > 0.7 && v < 0.9 ? 0.0004 : 0), Math.cos(a) * r]; }, 144, 10, 0.3, 0.05), bothSides(M('matte', REAL ? '#ddd6c8' : '#f7f3ea')), 0, 0, 0);
+  // グラス。外がわから口のふちを回って、内がわの底まで
+  const glass = k.add(latheGeo('glass', [[0.0005, 0.0022], [0.02, 0.0022], [0.0345, 0.0026], [0.0355, 0.0045], [0.031, 0.007], [0.014, 0.0115], [0.0066, 0.018], [0.0062, 0.025], [0.0095, 0.029], [0.0098, 0.0325], [0.0075, 0.036], [0.012, 0.041], [0.0225, 0.05], [0.0295, 0.066], [0.0335, 0.092], [0.0372, 0.13], [0.0405, 0.164], [0.0412, 0.1675], [0.0402, 0.169], [0.039, 0.1665], [0.0355, 0.13], [0.0318, 0.092], [0.0278, 0.067], [0.02, 0.0535], [0.0005, 0.0485]], 56, 5), sodaGlass(), 0, 0, 0);
+  glass.castShadow = false; glass.renderOrder = 2;
+  // ソーダ。下は濃く、上はとけたアイスで少し白い
+  const soda = k.add(cached(geoCache, 'sodabody', () => {
+    const g = new THREE.LatheGeometry([[0.0005, 0.0488], [0.012, 0.0502], [0.0198, 0.0539], [0.0245, 0.0595], [0.0276, 0.0672], [0.03, 0.079], [0.0316, 0.092], [0.0334, 0.11], [0.0353, 0.13], [0.0368, TOP + 0.0006], [0.0355, TOP - 0.0006], [0.0325, TOP - 0.001], [0.02, TOP - 0.001], [0.0005, TOP - 0.001]].map(p => new THREE.Vector2(...p)), 48), y = g.attributes.position, c = [];
+    for (let i = 0; i < y.count; i++) { const t = (y.getY(i) - 0.0488) / (TOP - 0.0488), l = 0.62 + 0.5 * t, w = Math.max(0, t - 0.72) * 1.1; c.push(l + w * 1.5, l + w * 0.7, l + w * 1.3); }
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 3)); return g;
+  }), own ? sodaPaint(hexOf(k.c)) : paint(k.c), 0, 0, 0); soda.renderOrder = 1;
+  // 氷。かどの丸い、少しいびつな四角。上の2つは水面から顔を出す
+  const ice = icePaint(); [[0.0195, 0.1435, 0.0115, 0.3, 1.1, 0.25], [-0.0195, 0.1435, 0.012, -0.3, 2.1, 0.2], [-0.007, 0.143, -0.0225, 0.2, 0.3, -0.25], [0.0125, 0.117, 0.0125, 0.5, 0.8, 0.4], [-0.012, 0.108, 0.012, 0.2, 0.9, 0.6], [0.003, 0.087, 0.0095, 0.7, 0.2, 0.3], [0.011, 0.105, -0.012, 0.4, 0.7, 0.1]].forEach(([x, y, z, ...r], i) => { const s = 0.015 + rnd(i + 3) * 0.002, m = k.box(s, s * 0.92, s * 1.06, x, y - s / 2, z, WHITE, 0.0035); m.rotation.set(...r); m.material = ice; m.castShadow = false; });
+  // あわ。グラスの内がわについた小さな粒と、水面のふちの粒
+  const fizz = M('gloss', '#f4fff8'); for (let i = 0; i < 26; i++) { const a = rnd(i + 5) * 6.283, up = i > 13, y = up ? TOP : 0.062 + rnd(i + 60) * 0.075, r = up ? 0.0352 : 0.0246 + 0.0108 * Math.min(1, (y - 0.06) / 0.07) ** 0.6, q = up ? 0.0009 + rnd(i + 90) * 0.0008 : 0.0005 + rnd(i + 90) * 0.0004; k.add(cached(geoCache, 'fizz', () => new THREE.SphereGeometry(1, 7, 5)), paint(fizz), Math.sin(a) * r, y, Math.cos(a) * r).scale.setScalar(q); }
+  // アイス。すくった時のすじと、下にはみ出したひだ
+  const X = -0.004, Z = -0.001, Y = 0.169; k.add(sheet('sodaice', (u, v) => {
+    const a = -u * 6.28319, t = v * Math.PI, s = Math.sin(t), nx = Math.sin(a) * s, ny = Math.cos(t), nz = Math.cos(a) * s, tilt = ny * 0.9 + nx * 0.32;
+    const line = Math.abs(Math.sin(tilt * 15 + noise3(nx * 3 + 9, ny * 3 + 9, nz * 3 + 9) * 5)), grain = noise3(nx * 14 + 20, ny * 26 + 20, nz * 14 + 20) - 0.5, low = Math.exp(-(((ny + 0.42) / 0.17) ** 2));
+    const r = 0.0275 - 0.0009 * (1 - line) ** 3 + grain * 0.0016 + low * (0.0034 + 0.0022 * Math.sin(a * 7 + 1.3) + 0.0016 * Math.sin(a * 13));
+    return [nx * r, ny * r * 0.94, nz * r];
+  }, 96, 64, 0.2, 0.1), bothSides(cream), X, Y, Z);
+  // とけて水面に広がったアイス
+  k.add(sheet('sodamelt', (u, v) => { const a = -u * 6.28319, r = v * (0.0295 + 0.003 * Math.sin(a * 3 + 0.7) + 0.0016 * Math.sin(a * 7)); return [Math.sin(a) * r, 0.0022 * Math.sqrt(Math.max(0, 1 - v * v)), Math.cos(a) * r]; }, 72, 10, 0.2, 0.04), bothSides(cream), X, TOP - 0.0008, Z);
+  // さくらんぼ。上がくぼみ、軸の先は少し太い
+  const ch = k.sub(0.003, 0.1935, 0.008, 0.22, 0.3); ch.add(latheGeo('cherry', [[0.0004, 0], [0.006, 0.0008], [0.0098, 0.0052], [0.0103, 0.0105], [0.0078, 0.0158], [0.0038, 0.0172], [0.0012, 0.0158], [0.0003, 0.0152]], 28, 4), bothSides(M('gloss', '#a5121f')), 0, 0, 0);
+  ch.tube([[0, 0.0152, 0], [0.0012, 0.024, 0], [0.0052, 0.034, -0.001], [0.0125, 0.0425, -0.002]], 0.0007, M('matte', '#6b7a3c')); ch.ball(0.0013, 0.0127, 0.0427, -0.002, M('matte', '#5a4a2c'));
+  // ストロー。白に赤のしま。中は空いている
+  const st = k.sub(0.0205, 0.082, -0.0165); st.g.rotation.set(-0.05, 0, -0.105); const L = 0.17, R = 0.0031, pipe = (r, key) => cached(geoCache, 'strawpipe' + key, () => { const g = new THREE.CylinderGeometry(r, r, L, 14, 1, true); g.translate(0, L / 2, 0); return g; });
+  st.add(pipe(R, 'a'), bothSides(M('gloss', '#f8f4ec')), 0, 0, 0); for (const o of [0, Math.PI]) st.add(sheet('strawline' + o, (u, v) => { const y = (v * 0.0072 + u * (L - 0.0072)), a = o + u * 24; return [Math.sin(a) * (R + 0.00012), y, Math.cos(a) * (R + 0.00012)]; }, 120, 1, 0.1, 0.01), bothSides(M('gloss', '#c92f35')), 0, 0, 0);
+  // 長いスプーン。すくうほうはソーダの中。上に出ている柄は細く平たいまま、先を丸める
+  const sp = k.sub(-0.0165, 0.064, -0.0125); sp.g.rotation.set(-0.075, 0.25, 0.085);
+  sp.add(sheet('spoonbar', (u, v) => { const a = u * 6.28319, y = 0.012 + v * 0.172, t = Math.max(0, (v - 0.72) / 0.28), end = Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.982) / 0.018) ** 2)), w = (0.00115 + 0.0012 * t * t * (3 - 2 * t)) * end; return [Math.sin(a) * w, y, Math.cos(a) * (0.0009 - 0.0003 * t) * end]; }, 12, 60, 0.02, 0.2), bothSides(STEEL), 0, 0, 0);
+  sp.add(sheet('spoonbowl', (u, v) => { const a = -u * 6.28319; return [Math.sin(a) * v * 0.0068, Math.cos(a) * v * 0.0105 + 0.003, -0.0034 * (1 - v * v)]; }, 24, 8, 0.05, 0.02), bothSides(STEEL), 0, 0, 0);
+}
+
 const RETRO = {
   rsofa: { group: 'rest', name: '喫茶店のソファ', w: 1.3, d: 0.75, h: 0.9, m: 'velvet', rc: '#6d2633', two: ['布', '木', TEAK, WOOD], build: k => { k.box(1.26, 0.09, 0.66, 0, 0, 0, k.c2, 0.006); k.puff(1.26, 0.2, 0.62, 0, 0.08, 0.03, k.c, { r: 0.03, dep: 0, soft: 0.003 }); k.puff(1.24, 0.17, 0.58, 0, 0.27, 0.07, k.c, { r: 0.07, nx: 8, dep: 0.022, soft: 0.004, pow: 0.45 }); const b = k.puff(1.24, 0.5, 0.16, 0, 0.37, -0.25, k.c, { r: 0.06, nx: 8, dep: 0.026, axis: 'z', soft: 0.004, pow: 0.45 }); b.rotation.x = -0.1; k.box(1.3, 0.05, 0.1, 0, 0.85, -0.32, k.c2, 0.02); k.box(1.28, 0.8, 0.03, 0, 0.05, -0.355, k.c2, 0.006); } },
   rball: { group: 'rest', name: 'ボールチェア', w: 1, d: 0.95, h: 1.15, m: 'gloss', rc: '#f4f2ee', two: ['から', '中の布', M('velvet', '#b5502f'), FABRIC], build: k => {
@@ -33,7 +88,7 @@ const RETRO = {
 
   rtv: { photo: true, group: 'small', name: 'ブラウン管テレビ', small: true, w: 0.6, d: 0.42, h: 0.62, m: 'wood', rc: '#7a4a30', build: k => { k.box(0.56, 0.4, 0.34, 0, 0.05, -0.01, k.c, 0.02); for (const x of [-0.22, 0.22]) for (const z of [-0.12, 0.1]) k.rod([x * 1.08, 0, z * 1.1], [x, 0.055, z], 0.01, BRASS); k.box(0.53, 0.37, 0.012, 0, 0.065, 0.163, M('matte', '#d8cfba'), 0.01); k.box(0.38, 0.31, 0.02, -0.06, 0.095, 0.166, IRON, 0.05); const crt = sheet('crt', (u, v) => { const x = u * 2 - 1, y = v * 2 - 1, q = 1 - 0.06 * (x * x * y * y); return [x * 0.17 * q, y * 0.135 * q, 0.02 * (1 - x * x) * (1 - y * y)]; }, 16, 16, 1, 1), pic = k.lit && (k.photo(0.34, 0.27, true) || program('bars')); k.add(pic ? cached(geoCache, 'crtphoto', () => { const g = crt.clone(), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); return g; }) : crt, pic || picturePaint('crt', 256, 200, ART.screen, { roughness: 0.12 }), -0.06, 0.25, 0.178); for (const y of [0.36, 0.28]) { k.disc(0.026, 0.02, 0.2, y, 0.175, BRASS); k.box(0.005, 0.03, 0.006, 0.2, y - 0.015, 0.186, IRON, 0.001); } for (let i = 0; i < 6; i++) k.box(0.07, 0.005, 0.006, 0.2, 0.11 + i * 0.018, 0.171, IRON, 0.001); for (const t of [-1, 1]) k.rod([0, 0.45, -0.05], [t * 0.13, 0.62, -0.08], 0.0025, STEEL); k.ball(0.022, 0, 0.45, -0.05, IRON); } },
   rphone: { group: 'small', name: '黒電話', small: true, w: 0.26, d: 0.24, h: 0.15, m: 'gloss', rc: '#161618', build: k => { k.add(cached(geoCache, 'phone', () => { const g = new THREE.CylinderGeometry(0.085, 0.155, 0.095, 4, 1); g.rotateY(Math.PI / 4); g.scale(1, 1, 0.95); return g; }), paint(k.c), 0, 0.0555, 0); k.box(0.225, 0.014, 0.215, 0, 0, 0, k.c, 0.006); const d = k.sub(0, 0.068, 0.062, -0.72); d.disc(0.055, 0.01, 0, 0, 0.012, M('gloss', '#e9e2d2')); for (let i = 0; i < 10; i++) { const a = 0.6 + i * 0.5; d.disc(0.0085, 0.003, Math.sin(a) * 0.039, Math.cos(a) * 0.039, 0.018, IRON); } d.disc(0.02, 0.004, 0, 0, 0.018, k.c); for (const s of [-1, 1]) { k.box(0.02, 0.03, 0.05, s * 0.045, 0.1, -0.02, k.c, 0.006); k.ball(0.031, s * 0.098, 0.12, -0.02, k.c, 1, 0.75, 1); } k.tube([[-0.1, 0.13, -0.02], [-0.05, 0.142, -0.02], [0.05, 0.142, -0.02], [0.1, 0.13, -0.02]], 0.014, k.c); } },
-  rsoda: { group: 'small', name: 'クリームソーダ', small: true, w: 0.13, d: 0.13, h: 0.26, m: 'gloss', rc: '#4fae6a', build: k => { const pts = [[0.001, 0], [0.036, 0.002], [0.034, 0.008], [0.007, 0.022], [0.009, 0.04], [0.032, 0.07], [0.04, 0.165]]; k.lathe(pts, '', 0, 0, 0, REAL ? GLASS : glassToy()).castShadow = false; k.lathe([[0.001, 0.05], [0.014, 0.053], [0.029, 0.073], [0.036, 0.145], [0.001, 0.147]], k.c, 0, 0, 0); for (let i = 0; i < 3; i++) k.box(0.02, 0.02, 0.02, Math.sin(i * 2.1) * 0.016, 0.14, Math.cos(i * 2.1) * 0.016, M('gloss', '#cfeedd'), 0.004).rotation.set(i, i * 2, 0); k.ball(0.03, -0.004, 0.17, 0, M('matte', '#f6ecd2')); k.ball(0.0095, 0.012, 0.2, 0.012, M('gloss', '#b3202c')); k.tube([[0.012, 0.202, 0.012], [0.016, 0.22, 0.012], [0.028, 0.233, 0.012]], 0.0012, M('matte', '#5c6656')); k.rod([0.012, 0.09, -0.02], [0.04, 0.255, -0.03], 0.0032, M('matte', '#d9463c')); } },
+  rsoda: { group: 'small', name: 'クリームソーダ', small: true, w: 0.13, d: 0.13, h: 0.26, m: 'gloss', rc: '#4fae6a', build: creamSoda },
 
   rrug: { group: 'rug', name: 'レトロフラワーのラグ', rug: true, w: 1.75, d: 1.75, h: 0.02, m: 'carpet', rc: '#c4652f', two: ['色1', '色2', M('carpet', '#e0b255'), FABRIC], three: ['色3', M('carpet', '#efe3c8'), FABRIC], build: k => { const petal = (R, y, key) => cached(geoCache, 'petal' + key, () => { const s = new THREE.Shape(); for (let i = 0; i <= 160; i++) { const a = i / 160 * 6.2832, r = R * (0.78 + 0.22 * Math.sqrt(Math.abs(Math.sin(a * 4)))); s[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); } const g = new THREE.ExtrudeGeometry(s, { depth: y, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return g; }); [[0.875, 0.01, k.c], [0.72, 0.0125, k.c2], [0.55, 0.015, k.c3], [0.4, 0.0175, k.c], [0.2, 0.02, k.c2]].forEach(([r, y, c], i) => k.add(petal(r, y, i), paint(c), 0, 0, 0)); } },
 

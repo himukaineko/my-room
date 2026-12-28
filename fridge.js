@@ -9,8 +9,9 @@ const SEAL = M('matte', '#2a2a2c');
 const fridgeDoor = (k, w, h, x, y, z, t, r, col = k.c) => { k.box(w - 0.02, h - 0.02, 0.02, x, y + 0.01, z - t - 0.006, SEAL, 0.004); return k.box(w, h, t, x, y, z - t / 2, col, r); };
 const slits = (k, n, w, x, y, z) => { for (let i = 0; i < n; i++) k.box(w, 0.004, 0.002, x, y + i * 0.0085, z, M('matte', '#0f0f10'), 0.0005).castShadow = false; };
 
+let BIG_FRIDGES; // 種類ごとの大きさ
 function bigFridge(k) {
-  const D = CATALOG.mfridge, F = FORMS.mfridge[k.pose] || D, W = F.w - 0.02, H = F.h, Z = F.d / 2 - (k.pose === 'kannon' ? 0.004 : 0.04), T = 0.055, back = -F.d / 2 + 0.01, side = shade(k.c, REAL ? -0.08 : -0.04), deep = Z - T - 0.016 - back, G = M('gloss', '#0f1012');
+  const F = BIG_FRIDGES[k.pose], W = F.w - 0.02, H = F.h, Z = F.d / 2 - (k.pose === 'kannon' ? 0.004 : 0.04), T = 0.055, back = -F.d / 2 + 0.01, side = shade(k.c, REAL ? -0.08 : -0.04), deep = Z - T - 0.016 - back, G = M('gloss', '#0f1012');
   for (const s of [-1, 1]) { k.cyl(0.02, 0.024, 0.03, s * (W / 2 - 0.05), 0, Z - 0.13, SEAL); k.cyl(0.02, 0.024, 0.03, s * (W / 2 - 0.05), 0, back + 0.06, SEAL); }
   k.box(W, H - 0.03, deep, 0, 0.022, back + deep / 2, side, 0.008); k.box(W - 0.02, 0.055, 0.02, 0, 0.024, Z - T - 0.006, SEAL, 0.003); slits(k, 4, W - 0.12, 0, 0.034, Z - T + 0.0045);
   for (const s of k.pose === 'nidoa' ? [1] : [-1, 1]) k.box(0.075, 0.018, 0.1, s * (W / 2 - 0.045), H - 0.0185, Z - 0.07, SEAL, 0.004); const y0 = 0.085, top = H - 0.018, g = 0.007;
@@ -32,5 +33,5 @@ function bigFridge(k) {
 }
 { const T = ['本体', '取っ手', STEEL, ['#c9ced6', DARK, '#e0b45a']];
   joinCatalog({ mfridge: { tinted: true, group: 'store', name: '大きな冷蔵庫', w: 0.75, d: 0.7, h: 1.83, top: 1.83, m: 'gloss', rc: '#55504b', two: T, forms: { kannon: ['観音開き'], nidoa: ['2ドア'], america: ['アメリカン'] }, build: bigFridge } }, 'modern');
-  const steel = { m: 'metal', rc: '#c6c8ca', pal: ['#c6c8ca', ...FABRIC] }; FORMS.mfridge = { kannon: CATALOG.mfridge, nidoa: { ...CATALOG.mfridge, ...steel, w: 0.625, h: 1.8, top: 1.8 }, america: { ...CATALOG.mfridge, ...steel, w: 0.9375, h: 1.78, top: 1.78 } };
+  const steel = { m: 'metal', rc: '#c6c8ca', pal: ['#c6c8ca', ...FABRIC] }; FORMS.mfridge = BIG_FRIDGES = { kannon: CATALOG.mfridge, nidoa: { ...CATALOG.mfridge, ...steel, w: 0.625, h: 1.8, top: 1.8 }, america: { ...CATALOG.mfridge, ...steel, w: 0.9375, h: 1.78, top: 1.78 } };
 }

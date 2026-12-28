@@ -1,9 +1,12 @@
 // テーマごとに、合う種類。いちばん前の種類が、そのテーマで選んだ時の一覧に出て、押すとその種類のまま置かれる
 // ここに書いた家具は、書いてあるテーマの一覧すべてに出る。書いていない家具は、joinCatalog で決めた1つのテーマに、いつもの形で出る
 const FORM_TASTES = {
-  scush: { modern: 'kaku maru', country: 'fusa furiru', retro: 'maru', basic: 'neko' },
-  scush2: { modern: 'chic natural', country: 'natural neko', basic: 'neko' },
+  lslip: { modern: 'babu beru slide', country: 'futsu', romance: 'ballet usagi' },
+  scush: { modern: 'kaku maru', country: 'fusa furiru', romance: 'furiru heart', retro: 'maru', basic: 'neko' },
+  scush2: { modern: 'chic natural', country: 'natural neko', romance: 'kawaii', basic: 'neko' },
   bcush: { country: 'shikaku maru ami', retro: 'ami' },
+  dbear: { country: 'bear sheep dino bunny', romance: 'bunny' },
+  hrose: { romance: 'nama dry', country: 'dry' },
   pposter: { retro: 'live sea', modern: 'leaf', basic: 'moon' },
   hrack: { modern: 'mens shirt iroiro nashi', country: 'dress' },
   bcounter: { modern: 'hosoi dosshiri', retro: 'dosshiri' },
@@ -14,10 +17,58 @@ const FORM_TASTES = {
   kkettle: { modern: 'denki', country: 'yakan', retro: 'yakan' },
   kpan: { modern: 'fry', country: 'ryote katate', retro: 'katate' },
   kspice: { modern: 'chomi', country: 'tool' },
+  ltote: { modern: 'kaimono school', basic: 'school', country: 'kaimono' },
+  lmikan: { japan: 'kago muki' },
+  ltissue: { basic: 'hako', modern: 'case', japan: 'case' },
+  shoem: { modern: 'kawa sneaker', basic: 'sneaker' },
+  shoef: { modern: 'pumps boots', country: 'boots sandal', romance: 'sandal', basic: 'sandal' },
+  khob: { modern: 'ih gas ih1 gas1', country: 'gas gas1' },
+  sofa: { basic: 'kawaii real', modern: 'real' },
+  armchair: { basic: 'kawaii real', modern: 'real' },
+  shelf: { basic: 'kawaii real', modern: 'real' },
+  lowshelf: { basic: 'kawaii real', modern: 'real' },
+  wallshelf: { basic: 'kawaii real', modern: 'real' },
+  chest: { basic: 'kawaii real', country: 'real' },
+  wardrobe: { basic: 'kawaii real', country: 'real' },
+  chair: { basic: 'kawaii real', modern: 'real' },
+  stool: { basic: 'kawaii real', country: 'real' },
+  desk: { basic: 'kawaii real', modern: 'real' },
+  low: { basic: 'kawaii real', modern: 'real' },
+  round: { basic: 'kawaii real', country: 'real' },
+  bed: { basic: 'kawaii real', country: 'real' },
+  dbed: { basic: 'kawaii real', country: 'real' },
+  floorlamp: { basic: 'kawaii real', modern: 'real' },
+  desklamp: { basic: 'kawaii real', country: 'real' },
+  moon: { basic: 'kawaii real', modern: 'real' },
+  andon: { basic: 'kawaii real', japan: 'real' },
+  garland: { basic: 'kawaii real', country: 'real' },
+  door: { basic: 'kawaii real', country: 'real' },
+  picture: { basic: 'kawaii real', country: 'real' },
+  poster: { basic: 'kawaii real', modern: 'real' },
+  clock: { basic: 'kawaii real', country: 'real' },
+  mirror: { basic: 'kawaii real', modern: 'real' },
+  rug: { basic: 'kawaii real', retro: 'real' },
+  bigrug: { basic: 'kawaii real', modern: 'real' },
+  roundrug: { basic: 'kawaii real', country: 'real' },
+  mat: { basic: 'kawaii real', country: 'real' },
+  floorcushion: { basic: 'kawaii real', modern: 'real' },
+  fridge: { basic: 'kawaii kannon nidoa america', modern: 'kannon nidoa america' },
+  tv: { basic: 'kawaii real', modern: 'real' },
+  laptop: { basic: 'kawaii real', modern: 'real' },
+  radio: { basic: 'kawaii real', retro: 'real' },
+  guitar: { basic: 'kawaii real', modern: 'real' },
+  kotatsu: { basic: 'kawaii real', japan: 'real' },
+  plant: { basic: 'kawaii real', modern: 'real' },
+  sprout: { basic: 'kawaii real', modern: 'real' },
+  cactus: { basic: 'kawaii real', modern: 'real' },
+  stack: { basic: 'kawaii glasses plain', modern: 'glasses plain' },
+  mug: { basic: 'kawaii real', modern: 'real' },
+  lblanket: { country: 'line muji', modern: 'muji' }, // 置き方ではなく、柄(pats)の名前
 };
-for (const [t, by] of Object.entries(FORM_TASTES)) for (const p of Object.values(by).join(' ').split(' ')) if (!CATALOG[t]?.forms?.[p]) console.warn('tastes.js: 種類の名前が違います', t, p);
-const inTaste = (t, d, taste) => FORM_TASTES[t] ? !!FORM_TASTES[t][taste] : (d.taste || 'basic') === taste;
-const formFor = (t, taste) => FORM_TASTES[t]?.[taste]?.split(' ')[0]; // 「すべて」と、上に書いていない家具では undefined
+for (const [t, by] of Object.entries(FORM_TASTES)) for (const p of Object.values(by).join(' ').split(' ')) if (!CATALOG[t]?.forms?.[p] && !CATALOG[t]?.pats?.[p]) console.warn('tastes.js: 種類の名前が違います', t, p);
+const inTaste = (t, d, taste) => FORM_TASTES[t] ? !!FORM_TASTES[t][taste] : (d.taste || 'basic') === taste || d.also === taste;
+// 「かわいい」と、作りこんだ種類(real: その1つめ)がある家具(real.js)は、「すべて」と「ベーシック」では、部屋の見た目に合うほうを出す
+const formFor = (t, taste) => REAL && CATALOG[t].real && (taste === 'all' || taste === 'basic') ? CATALOG[t].real : FORM_TASTES[t]?.[taste]?.split(' ')[0]; // 「すべて」と、上に書いていない家具では undefined
 // 一覧の画像のすみに出す数。見た目ではなく置き方だけが変わる物は「置き方」と書く
-const WAYS = ['lblanket', 'lcardi', 'dtablet'];
-const formCount = (t, d) => { const n = Object.keys(d.forms || {}).length; return n < 2 ? '' : `<em>${WAYS.includes(t) ? `置き方${n}` : `${n}種類`}</em>`; };
+const WAYS = ['lblanket', 'lcardi', 'hlace', 'hgown', 'hlong', 'dtablet'];
+const formCount = (t, d) => { const n = Object.keys(d.pats || d.forms || {}).length; return n < 2 ? '' : `<em>${d.pats ? `${n}種類` : WAYS.includes(t) ? `置き方${n}` : `${n}種類`}</em>`; };

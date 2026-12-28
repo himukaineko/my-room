@@ -57,7 +57,7 @@ Object.assign(Kit.prototype, {
   // 枠のある扉(前面 z、中心 x、下端 y)
   panel(w, h, x, y, z, col, knob) { this.box(w, h, 0.02, x, y, z, col, 0.004); const t = 0.045; for (const s of [-1, 1]) { this.box(t, h, 0.014, x + s * (w - t) / 2, y, z + 0.013, col, 0.004); this.box(w - t, t, 0.014, x, y + (s > 0 ? h - t : 0), z + 0.013, col, 0.004); } if (knob !== undefined) this.ball(0.014, x + knob * (w / 2 - 0.022), y + h * 0.55, z + 0.034, IRON); },
   disc(r, h, x, y, z, col) { const m = this.cyl(r, r, h, x, y - h / 2, z, col); m.rotation.x = Math.PI / 2; return m; },
-  sub(x, y, z, rx = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(rx, ry, 0); this.g.add(g); const k = new Kit(g, this.c, this.lit, this.c2); k.tint = this.tint; return k; },
+  sub(x, y, z, rx = 0, ry = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(rx, ry, 0); this.g.add(g); const k = new Kit(g, this.c, this.lit, this.c2, this.c3); k.tint = this.tint; return k; },
   star(r, y, col) { for (let i = 0; i < 5; i++) { const a = i * 1.2566, x = Math.sin(a) * r, z = Math.cos(a) * r; this.rod([0, y + 0.035, 0], [x, y, z], 0.014, col); } },
   mutedBooks(x0, x1, y, z, maxH, seed) {
     const cols = ['#e4dfd4', '#23262b', '#8b8375', '#b9a98f', '#4d5652', '#7a4b3a', '#d2cdc4'];
