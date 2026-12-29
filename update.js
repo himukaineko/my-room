@@ -16,7 +16,7 @@ async function look() {
 }
 function tell(now) {
   bar = document.createElement('div'); bar.id = 'newver'; bar.setAttribute('role', 'status');
-  const p = document.createElement('p'), go = document.createElement('button'), no = document.createElement('button'); p.textContent = LANG.say('新しい版が出ました'); go.textContent = LANG.say('更新する'); no.textContent = LANG.say('あとで');
+  const p = document.createElement('p'), go = document.createElement('button'), no = document.createElement('button'); p.textContent = LANG.say('更新があります'); go.textContent = LANG.say('更新する'); no.textContent = LANG.say('あとで');
   go.className = 'go'; go.onclick = () => location.reload(); no.onclick = () => { hushed = now; bar.remove(); bar = null; };
   bar.append(p, go, no); document.getElementById('toast').after(bar);
 }
