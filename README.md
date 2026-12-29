@@ -2,7 +2,7 @@
 
 好きな家具を置いて、あの子が暮らす3Dの小さな部屋をつくるブラウザゲームです。
 
-**あそぶ → https://himukaineko.github.io/my-room/**
+**あそぶ → https://anoko-room.com/**
 
 ![あの子の部屋](ogp.jpg)
 

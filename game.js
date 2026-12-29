@@ -925,7 +925,7 @@ function develop() { // 1コマに数枚ずつ重ねて、画面を止めない
   shot.busy = null; document.body.classList.remove('busy'); $('snapgo').textContent = '撮る'; layout(); showShot(c);
 }
 let shotFile = null, shotPng = null, saver = null, posted = false; // posted = 写真をコピーしたのに、Xの画面だけ開けなかった
-const POST = { text: '#あの子の部屋', url: 'https://himukaineko.github.io/my-room/' }; $('shotx').href = 'https://x.com/intent/post?' + Object.entries(POST).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+const POST = { text: '#あの子の部屋', url: 'https://anoko-room.com/' }; $('shotx').href = 'https://x.com/intent/post?' + Object.entries(POST).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 const stamp = () => { const n = new Date(), z = v => String(v).padStart(2, '0'); return `${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}-${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}`; };
 // 写真に入れる名前とアドレス。字の形は、写真モードを開いた時に使う分だけ読む。読めなければ手元の明朝体で書く
 const SIGN = [LANG.say('あの子の部屋'), POST.url.replace(/^https:\/\/|\/$/g, '')], MINCHO = '"Zen Old Mincho","Hiragino Mincho ProN","Yu Mincho",serif';
