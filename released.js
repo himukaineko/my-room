@@ -9,13 +9,13 @@ const RELEASED = {
     `
     bed:kawaii,real dbed:kawaii,real sofa:kawaii,real armchair:kawaii,real bean floorcushion:kawaii,real mbed msofa mboucle mlounge cbed csofa crocker
     jfuton:futsu,senbei jzaisu jzabu rsofa rball hbed:hitori,futari hcanopy:hitori,futari hsofa:futari,hitori oloft:nani,desk,chill
-    gpbed:futon,mat,hone dsofa:kawa,nuno danro:marble,renga,yoko
+    gpbed:futon,mat,hone dsofa:kawa,nuno danro:marble,renga,yoko bdai
     `,
     // 机・椅子
     `
     desk:kawaii,real low:kawaii,real round:kawaii,real kotatsu:kawaii,real chair:kawaii,real stool:kawaii,real mdesk mchair mshell mdining mcoffee mside
     ctable cchair cbench jchabu jdesk rtable rstool jdai:maru,kaku bcounter:dosshiri,hosoi bstool:maru,se hdress:neko,furiru hseat:isu,stool,furiru
-    hround:taka,hikui hside:hikidashi,maru gchair:hiraku,tatamu,taoreta gdesk
+    hround:taka,hikui hside:hikidashi,maru gchair:hiraku,tatamu,taoreta gdesk bkuruma:futsu,taoreta
     `,
     // 収納
     `
@@ -28,7 +28,7 @@ const RELEASED = {
     floorlamp:kawaii,real desklamp:kawaii,real moon:kawaii,real andon:kawaii,real garland:kawaii,real mglobe mcone mbracket mpaper cstove clamp clantern
     jandon jhibachi rmush rstain hchand hstand htlamp oarc:dome,tama otripod:kasa,stage oobje:ring,tama,nejiri oup:kubi,tsutsu,hira lpceil lpdome lpglobe
     lpbar lppaper lpwashi lpmilk lpbasket lpchand lpstain lplayer lpcloud lpstar gdown:three,two,one gcove gbar
-    gbulb gcandle:teshoku,sara dkeikou:futsu,katamuki
+    gbulb gcandle:teshoku,sara dkeikou:futsu,katamuki blight brento
     `,
     // テレビ・家電
     `
@@ -45,7 +45,7 @@ const RELEASED = {
     hmake:tray,brush,compact hgown:hiroge,torso hlong:lace,ltorso hrose:nama,dry hlace:ldrape,lheap,lfold lmikan:kago,muki ltissue:hako,case
     shoem:kawa,sneaker shoef:pumps,sandal,boots lgenko:taba,kaki,chira lbeer:kan,glass,tsubure,chira kdry:hoshi,kago kdan:tsumi,ake,tatami
     lcup:men,fukuro,kara kdrip:set,mug lasa:you,wa lpan:atsu,fuwa,berry lyomi jtsui:kumiko,matsu
-    dmaki:kago,dogu gkoushi:haba1,haba05,haba15,hashira gkoushido:shimaru,aku gzen gpaper dbin:kusuri,isshou,taoreta dkan:itto,baketsu
+    dmaki:kago,dogu gkoushi:haba1,haba05,haba15,hashira gkoushido:shimaru,aku gzen gpaper dbin:kusuri,isshou,taoreta dkan:itto,baketsu dtsui bten bwagon
     `,
     // 季節
     `
@@ -67,7 +67,7 @@ const RELEASED = {
   ].join(' '),
   素材: 'wood leather fabric boucle knit velvet concrete marble metal matte shabby rattan gingham stripe floral wagara gloss rust furuki shimi', // リアルの「素材」の欄
   テーマ: 'modern country romance japan retro basic dim', // 一覧の「テーマ」と、レイアウトのボタン
-  見本の部屋: 'modern country japan retro toy sea study herb attic hbara hsalon htsuki tea ryokan showa diner tkitchen tstars tkotatsu gheya gzashiki',
+  見本の部屋: 'modern country japan retro toy sea study herb attic hbara hsalon htsuki tea ryokan showa diner tkitchen tstars tkotatsu gheya gzashiki gbyou gope',
   部屋の設定: 'floor wall low ceil view light size soil', // 「部屋の設定」の中のボタン
   リアルの壁: 'concrete plaster brick board matte marble siding floral stripe wagara',
   シンプルの壁: 'plain stripe dot check panel',
