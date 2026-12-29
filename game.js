@@ -148,7 +148,7 @@ function setLook(to) {
   if (to === look) return;
   rooms[look] = S; steps[look] = { history, cursor }; look = to; REAL = to === 'real'; S = rooms[to]; document.documentElement.dataset.look = to;
   ({ history, cursor } = steps[to] || { history: [JSON.stringify(S)], cursor: 0 });
-  selected = null; $('toast').hidden = true; planKind = ['now', 'mine'].includes(planKind) ? planKind : to === 'toy' ? 'toy' : 'modern'; rebuild(); openTab(tab); buttons(); layout(); save();
+  selected = null; $('toast').hidden = true; planKind = ['now', 'mine', 'file'].includes(planKind) ? planKind : to === 'toy' ? 'toy' : 'modern'; rebuild(); openTab(tab); buttons(); layout(); save();
 }
 
 // ---------- 3D の準備 ----------
@@ -1469,11 +1469,12 @@ function watchPlans(col) {
   sendPlans();
 }
 // 今の部屋の小さな絵。いつも同じ角度で、選んだ印は写さない
-function snapRoom(turn = Math.round((goal.az - 0.72) / (Math.PI / 2))) {
+function snapRoom(turn = Math.round((goal.az - 0.72) / (Math.PI / 2)), big) { // big を渡すと、大きい絵も big.url に入れる
   const was = { ...cam }, marked = mark.visible; anims.forEach((_, id) => views.get(id)?.scale.setScalar(1)); anims.clear();
-  mark.visible = false; Object.assign(cam, HOME, { az: 0.72 + turn * Math.PI / 2, el: 0.6, zoom: 0.9 }); setCanvas(480, 320, 1);
+  mark.visible = false; Object.assign(cam, HOME, { az: 0.72 + turn * Math.PI / 2, el: 0.6, zoom: big ? 1.02 : 0.9 }); setCanvas(480, 320, big ? 1.5 : 1);
   if (holesNow !== holeList()) buildRoom(); if (selected) { const id = selected; selected = null; drawNow(); selected = id; } else drawNow(); if (REAL) for (let i = 0; i < 48; i++) drawReal(false);
   const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 300; c.height = 200; x.fillStyle = timeNow().bg; x.fillRect(0, 0, 300, 200); x.imageSmoothingQuality = 'high'; x.drawImage(canvas, 0, 0, 300, 200);
+  if (big) { const l = document.createElement('canvas'), y = l.getContext('2d'); l.width = 720; l.height = 480; y.fillStyle = timeNow().bg; y.fillRect(0, 0, 720, 480); y.drawImage(canvas, 0, 0, 720, 480); big.url = l.toDataURL('image/jpeg', 0.86); }
   Object.assign(cam, was); mark.visible = marked; layout(); return c.toDataURL('image/jpeg', 0.8);
 }
 const copyOf = o => JSON.parse(JSON.stringify(o));
@@ -1494,8 +1495,9 @@ function startOver(how) {
 }
 function drawPlans() {
   if (tab !== 'plans') return;
-  $('plankinds').innerHTML = [['now', 'いまの部屋'], ['mine', '保存した部屋'], ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ'], ['dim', '特殊']].filter(([k]) => isOut('テーマ', k)) : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
-  if (planKind === 'now') { $('plans').innerHTML = `<div class="plan"><button class="go new" data-reset="empty"><b aria-hidden="true">□</b><span>からっぽにする</span><small>家具だけしまいます</small></button></div><div class="plan"><button class="go new" data-reset="bring"><b aria-hidden="true">←</b><span>${REAL ? SIMPLE : 'リアル'}から写す</span><small>家具と部屋の広さ</small></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b><span>部屋だけ書き出す</span></button></div>`; return; }
+  $('plankinds').innerHTML = [['now', 'いまの部屋'], ['mine', '保存した部屋'], ...(isOut('変更', '部屋のバックアップ') ? [['file', 'バックアップ']] : []), ...(REAL ? [['modern', 'モダン'], ['country', 'カントリー'], ['romance', 'ロマンティック'], ['japan', '和風'], ['retro', 'レトロ'], ['dim', '特殊']].filter(([k]) => isOut('テーマ', k)) : [['toy', 'テンプレート']])].map(([k, n]) => `<button data-kind="${k}" aria-pressed="${k === planKind}">${n}</button>`).join('');
+  if (planKind === 'now') { $('plans').innerHTML = `<div class="plan"><button class="go new" data-reset="empty"><b aria-hidden="true">□</b><span>からっぽにする</span><small>家具だけしまいます</small></button></div><div class="plan"><button class="go new" data-reset="bring"><b aria-hidden="true">←</b><span>${REAL ? SIMPLE : 'リアル'}から写す</span><small>家具と部屋の広さ</small></button></div><div class="plan"><button class="go new" data-give><b aria-hidden="true">↓</b>${isOut('変更', '部屋のバックアップ') ? '<span>HTMLで書き出す</span><small>今の部屋を眺める用</small>' : '<span>部屋だけ書き出す</span>'}</button></div>`; return; }
+  if (planKind === 'file') { $('plans').innerHTML = `<div class="plan bakgo"><button class="go" data-bak="save"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 13.500 16 5l11 8.500V26a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M16 14v9M12 19.500l4 4 4-4"/></svg><span>ファイルに保存</span><small>機種変更のときなどに</small></button></div><div class="plan bakgo"><button class="go" data-bak="load"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="f" d="M5 13.500 16 5l11 8.500V26a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M16 24v-9M12 18.500l4-4 4 4"/></svg><span>ファイルを読み込む</span><small>保存したファイルを選ぶ</small></button></div>`; return; }
   if (planKind !== 'mine') { $('plans').innerHTML = ready.filter(p => p.taste === planKind).map(p => `<div class="plan"><button class="go" data-ready="${p.id}"><img src="plans/${p.id}.jpg" alt="" width="128" height="85" draggable="false"><span>${p.name}</span></button></div>`).join(''); return; }
   const x = $('plans').scrollLeft;
   $('plans').innerHTML = `<div class="plan"><button class="go new" data-keep><b aria-hidden="true">＋</b><span>いまの部屋を保存</span></button></div>` + plans.map(p => `<div class="plan">${p.id === naming ? `<div class="go">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85">` : '<i></i>'}<input id="planname" maxlength="24" aria-label="レイアウトの名前" value="${esc(p.name)}"></div>` : `<button class="go" data-load="${p.id}">${p.pic ? `<img src="${p.pic}" alt="" width="128" height="85" draggable="false">` : '<i></i>'}<span translate="no">${esc(p.name)}</span></button>`}
@@ -1510,6 +1512,7 @@ $('plankinds').onclick = e => { const b = e.target.closest('button'); if (b) { p
 $('plans').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, p = plans.find(o => o.id === (d.load || d.id));
   if ('give' in d) return openGive();
+  if (d.bak === 'save') return openBak(); if (d.bak === 'load') { $('bakpick').value = ''; return $('bakpick').click(); }
   if (d.reset) { planArmed = ''; drawPlans(); return startOver(d.reset); }
   if ('keep' in d) { planArmed = ''; return keepRoom(); }
   if (d.ready) { const r = ready.find(o => o.id === d.ready); return useRoom(r.room, r.taste === 'toy' ? 'toy' : 'real', r.name); }
@@ -1528,6 +1531,7 @@ $('plans').addEventListener('wheel', e => { if (!beside() && Math.abs(e.deltaY) 
 // ---------- 部屋だけ書き出す(形は export.js) ----------
 const ownPics = () => !!(imgOf(S.view) || imgOf(S.paper) || imgOf(S.floor) || S.items.some(i => i.ph || ['m', 'm2', 'm3'].some(k => imgOf(i[k]))));
 let giving = false;
+if (isOut('変更', '部屋のバックアップ')) { $('givetitle').textContent = '今の部屋をHTMLで書き出す'; $('givetext').innerHTML = '回して眺められるファイルになります<br>読み込みや編集はできません<br>部屋を残すときは「バックアップ」へどうぞ'; } // バックアップと見分けやすい文にする
 function openGive() {
   if (!S.items.length) return toast('家具がまだありません。何か置いてから書き出してください');
   $('givemine').checked = false; $('giveown').hidden = !ownPics(); $('givenote').textContent = '開くときは、ネットにつないでください'; $('givego').disabled = !RoomFile.can(); if (!RoomFile.can()) $('givenote').textContent = 'このブラウザでは書き出せません。新しいブラウザで試してください'; $('give').showModal();
@@ -1558,6 +1562,136 @@ $('givego').onclick = async () => {
   giving = false; $('givego').disabled = $('giveclose').disabled = false;
 };
 $('giveclose').onclick = () => $('give').close(); $('give').addEventListener('cancel', e => { if (giving) e.preventDefault(); });
+
+// ---------- 部屋のバックアップ(1つのファイルに保存して、読み込む) ----------
+// 入れる物は、さわった部屋、保存したレイアウト、その中で使っている手持ちの画像。家具は「何をどこに、何色で」だけ
+// 中身は JSON。スマホの共有は .json を受けつけないことがあるので、名前は .txt にする
+const BAK = { app: 'anoko-room-backup', v: 1, max: 150e6 };
+let bakFile = null, bakIn = null, bakBusy = false;
+// 部屋で使っている画像の番号を fn に通して、入れかえた部屋を返す。fn がそのまま返せば、調べるだけにも使える
+function mapPics(room, fn) {
+  const r = copyOf(room), im = v => { const q = imgOf(v); return q ? 'img|' + fn(q.id) + v.slice(4 + q.id.length) : v; };
+  for (const k of ['view', 'paper', 'floor']) r[k] = im(r[k]);
+  for (const i of r.items) { if (i.ph) i.ph = fn(i.ph); for (const k of ['m', 'm2', 'm3']) if (i[k]) i[k] = im(i[k]); }
+  if (r.vset) r.vset = Object.fromEntries(Object.entries(r.vset).map(([k, v]) => [isPhotoId(k) && !viewsFor(true).some(e => e[0] === k) && !viewsFor(false).some(e => e[0] === k) ? fn(k) : k, v]));
+  return r;
+}
+const picsIn = list => { const ids = new Set(); for (const r of list) mapPics({ ...r, vset: undefined }, id => (ids.add(id), id)); return [...ids]; };
+const ownRoom = (lk, r) => r.items.length > 0 && JSON.stringify(r.items) !== JSON.stringify(samples(lk).items); // はじめから置いてある部屋は、さわるまで入れない
+async function picBlob(id) {
+  if (id.startsWith('l:')) return await local('readonly', s => s.get(id)) || null;
+  const r = await fetch('/_blob/' + id); return r.ok ? r.blob() : null;
+}
+const toData = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+function fromData(s) { const m = /^data:image\/(?:jpeg|png|webp);base64,([\w+/=]+)$/.exec(typeof s === 'string' ? s : ''); return m && new Blob([Uint8Array.from(atob(m[1]), c => c.charCodeAt(0))], { type: s.slice(5, s.indexOf(';')) }); }
+// もう片方の見た目の部屋も、いったん出して小さな絵を撮る
+function snapOther(lk) {
+  const was = look, sel = selected, view = { ...goal }, put = to => { rooms[look] = S; look = to; REAL = to === 'real'; S = rooms[to]; document.documentElement.dataset.look = to; selected = null; rebuild(); };
+  try { put(lk); return snapRoom(); } finally { put(was); Object.assign(goal, view); selected = sel; showCard(); layout(); }
+}
+async function makeBak() {
+  const all = { ...rooms, [look]: S }, own = {}; for (const lk of [look, look === 'real' ? 'toy' : 'real']) if (lk === look ? S.items.length : ownRoom(lk, all[lk])) own[lk] = copyOf(all[lk]);
+  const list = [...plans], pics = {}, photos = {}, cover = {}; let lost = 0; for (const lk in own) pics[lk] = lk === look ? snapRoom(undefined, cover) : snapOther(lk);
+  for (const id of picsIn([...Object.values(own), ...list.map(p => p.room)])) { let b = null; try { b = await picBlob(id); } catch {} if (b) photos[id] = await toData(b); else lost++; }
+  const file = new File([JSON.stringify({ app: BAK.app, v: BAK.v, at: Date.now(), look, rooms: own, pics, cover: cover.url, plans: list, photos })], `あの子の部屋-バックアップ-${stamp()}.txt`, { type: 'text/plain' });
+  return { file, pic: cover.url, thumbs: bakThumbs(pics, look, list), rooms: Object.keys(own).length, plans: list.length, photos: Object.keys(photos).length, lost };
+}
+// 上に大きく出す部屋の絵と、下に少し重ねて並べる、いっしょに入るほかの部屋の絵。大きい絵がなければ、ほかの部屋の絵を使う
+const isPic = v => typeof v === 'string' && v.length < 600000 && /^data:image\/(jpeg|png);base64,[\w+/=]+$/.test(v);
+const bakThumbs = (pics, lk, list) => [pics[lk === 'real' ? 'toy' : 'real'], ...list.map(p => p.pic)].filter(isPic);
+function bakPic(pic, thumbs) {
+  const main = isPic(pic) ? pic : thumbs[0]; if (main !== pic) thumbs = thumbs.slice(1); const n = thumbs.length > 4 ? 3 : 4;
+  $('bakpic').hidden = !main; $('bakpic').innerHTML = main ? `<img src="${main}" alt="">` + (thumbs.length ? `<div>${thumbs.slice(0, n).map(u => `<img src="${u}" alt="">`).join('')}${thumbs.length > n ? `<b translate="no">+${thumbs.length - n}</b>` : ''}</div>` : '') : '';
+}
+const bakList = l => $('baklist').innerHTML = l.filter(([n]) => n).map(([, t]) => `<li>${t}</li>`).join('');
+const bakSum = b => [[b.rooms, '今の部屋'], [b.plans, `保存した部屋 ${b.plans}個`], [b.photos, `画像 ${b.photos}枚`]];
+function bakShow(mode, title) { // mode は save(保存)か load(読み込み)
+  $('baktitle').textContent = title; $('bakpic').hidden = false; $('bakpic').innerHTML = ''; $('baknote').textContent = ''; $('bakwhen').textContent = ''; bakList([]); for (const b of $('bak').querySelectorAll('[data-for]')) b.hidden = b.dataset.for !== mode;
+  bakLock(true); if (!$('bak').open) $('bak').showModal();
+}
+function bakLock(on) { bakBusy = on; for (const b of $('bak').querySelectorAll('button')) b.disabled = on; }
+async function openBak() {
+  if (bakBusy) return; if (!S.items.length && !plans.length && !ownRoom(REAL ? 'toy' : 'real', rooms[REAL ? 'toy' : 'real'])) return toast('家具がまだありません。何か置いてから保存してください');
+  bakFile = null; bakShow('save', '部屋をファイルに保存'); $('bakshare').hidden = true; $('baknote').textContent = 'ファイルを用意しています…'; await new Promise(r => setTimeout(r, 60));
+  try {
+    const b = await makeBak(); bakFile = b.file; bakPic(b.pic, b.thumbs); bakList([...bakSum(b), [1, `${Math.max(0.1, b.file.size / 1048576).toFixed(1)} MB`]]);
+    let can = false; try { can = !window.claude?.use && matchMedia('(pointer:coarse)').matches && !!navigator.canShare?.({ files: [bakFile] }); } catch {} $('bakshare').hidden = !can;
+    $('baknote').textContent = b.lost ? `見つからない画像が${b.lost}枚あり、それは入っていません` : /Line\/|Twitter|Instagram|FBA[NV]/i.test(navigator.userAgent) ? 'ほかのアプリの中で開いているので、保存できないことがあります' : ''; bakLock(false);
+  } catch (e) { console.error('バックアップを作れませんでした', e); bakLock(false); $('bakpic').hidden = true; $('baksave').disabled = true; $('baknote').textContent = 'ファイルを作れませんでした。もう一度試してください'; }
+}
+$('baksave').onclick = async () => {
+  if (!bakFile) return;
+  if (saver) { try { await saver.save({ filename: bakFile.name, data: bakFile }); $('baknote').textContent = '保存しました'; } catch { $('baknote').textContent = '保存していません'; } return; }
+  download(bakFile); $('baknote').textContent = matchMedia('(pointer:coarse)').matches ? 'iPhoneは「ファイル」、Androidは「ダウンロード」の中に入ります' : 'ダウンロードのフォルダに入ります';
+};
+$('bakshare').onclick = async () => { try { await navigator.share({ files: [bakFile] }); } catch (e) { if (e.name !== 'AbortError') $('baknote').textContent = '共有できませんでした。「保存する」を使ってください'; } };
+
+// 読み込んだファイルを、知っている形だけ受け取る。だめなら、理由の文を投げる
+function readBak(text) {
+  let j; try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { throw /^\s*<!doctype/i.test(text) ? 'これは「HTMLで書き出す」のファイルです。眺める用なので、読み込めません' : 'このファイルは読み込めません。「ファイルに保存」で作ったファイルを選んでください'; }
+  if (j?.app !== BAK.app) throw 'このファイルは読み込めません。「ファイルに保存」で作ったファイルを選んでください';
+  if (!(j.v <= BAK.v)) throw 'もっと新しい版で作ったファイルです。ページを開きなおしてから、もう一度試してください';
+  const out = { at: +j.at || 0, look: j.look === 'toy' ? 'toy' : 'real', rooms: {}, pics: {}, cover: j.cover, plans: [], photos: {}, gone: 0 }, count = (a, b) => { out.gone += Math.max(0, a.items.length - b.items.length); };
+  for (const lk of ['real', 'toy']) { const r = clean(j.rooms?.[lk], lk); if (r) { out.rooms[lk] = r; count(j.rooms[lk], r); out.pics[lk] = j.pics?.[lk]; } }
+  for (const v of (Array.isArray(j.plans) ? j.plans : []).slice(0, PLANMAX)) { const p = cleanPlan(v); if (p && !out.plans.some(o => o.id === p.id)) { out.plans.push(p); count(v.room, p.room); } }
+  if (!Object.keys(out.rooms).length && !out.plans.length) throw 'このファイルには、部屋が入っていません';
+  for (const id of picsIn([...Object.values(out.rooms), ...out.plans.map(p => p.room)])) { let b = null; try { b = Object.hasOwn(j.photos || {}, id) && fromData(j.photos[id]); } catch {} if (b) out.photos[id] = b; }
+  return out;
+}
+// 足すレイアウト。同じ物がもうあれば足さない。同じ番号でも中身が違えば、別の物として足す
+function newPlans(b) {
+  const out = [], add = p => { if (!plans.some(o => o.id === p.id)) out.push(p); }, both = Object.keys(b.rooms).length > 1;
+  for (const lk in b.rooms) { const p = cleanPlan({ id: `bak-${b.at.toString(36)}-${lk}`, name: LANG.say('読み込んだ部屋') + (both ? ' ' + LANG.say(lk === 'toy' ? SIMPLE : 'リアル') : ''), at: b.at, look: lk, room: b.rooms[lk], pic: b.pics[lk] }); if (p) add(p); }
+  for (const p of b.plans) { const o = plans.find(q => q.id === p.id); if (!o) add(p); else if (o.at !== p.at) add({ ...p, id: `${p.id.slice(0, 28)}-${p.at.toString(36)}` }); }
+  return out;
+}
+async function openLoad(file) {
+  if (!file || bakBusy) return; bakIn = null; bakShow('load', 'この部屋を読み込む'); $('bakagain').hidden = true; $('baknote').textContent = 'ファイルを読んでいます…';
+  try {
+    if (file.size > BAK.max) throw 'このファイルは大きすぎて、読み込めません';
+    const b = bakIn = readBak(await file.text()), n = Object.keys(b.rooms).length + b.plans.length, pics = Object.keys(b.photos).length;
+    bakPic(isPic(b.cover) ? b.cover : b.pics[b.look], bakThumbs(b.pics, b.look, b.plans));
+    $('bakwhen').textContent = b.at ? new Date(b.at).toLocaleString(LANG.now, { dateStyle: 'medium', timeStyle: 'short' }) : ''; bakList([[n, `部屋 ${n}個`], [pics, `画像 ${pics}枚`]]); bakLock(false);
+    const c = plans.length + newPlans(b).length - PLANMAX; $('bakadd').disabled = c > 0;
+    $('baknote').textContent = c > 0 ? `保存した部屋は${PLANMAX}個までです。足すには、あと${c}個消してください` : b.gone ? `今の版にない家具が${b.gone}個あり、それは入りません` : '';
+  } catch (e) {
+    if (typeof e !== 'string') { console.warn('バックアップを読めませんでした', e); e = 'このファイルは読み込めませんでした。もう一度試してください'; }
+    bakIn = null; bakLock(false); $('baktitle').textContent = '読み込めませんでした'; $('bakpic').hidden = $('bakadd').hidden = $('baklead').hidden = true; $('bakagain').hidden = false; $('baknote').textContent = e;
+  }
+}
+// ファイルの画像をこの端末に入れて、[前の番号 → 新しい番号] を返す。途中でだめなら、入れた分を消す
+async function putPics(list) {
+  const map = {}, made = []; await Promise.race([assetsReady, new Promise(ok => setTimeout(ok, 15000))]);
+  try {
+    for (const [id, blob] of Object.entries(list)) {
+      const mine = id.startsWith('l:') ? id : 'l:' + id; if (album.includes(id) && getPhoto(id).state !== 'bad') { map[id] = id; continue; }
+      if (await local('readonly', s => s.get(mine))) { map[id] = mine; continue; }
+      let b = blob; try { const i = await createImageBitmap(blob), big = Math.max(i.width, i.height) > 1600; i.close(); if (big) b = (await shrink(blob)).blob; } catch { continue; } // こわれた画像はとばす
+      if (assets) map[id] = await keep(b); else { await local('readwrite', s => s.put(b, mine)); map[id] = mine; } made.push(map[id]);
+      if (photos[map[id]]?.state === 'bad') delete photos[map[id]];
+    }
+  } catch (e) { for (const id of made) try { if (id.startsWith('l:')) await local('readwrite', s => s.delete(id)); else await assets.delete(id); } catch {} throw e; }
+  return { map, made };
+}
+// 「保存した部屋」に足す。今の部屋は変えない
+async function takeBak() {
+  const b = bakIn; if (!b || bakBusy) return; bakLock(true); $('baknote').textContent = '読み込んでいます…';
+  try {
+    const fresh = Object.keys(b.photos).filter(id => !album.includes(id) && !album.includes('l:' + id)).length;
+    if (album.length + fresh > ALBUM) { $('baknote').textContent = `アルバムに入るのは${ALBUM}枚までです。使わない写真や画像を消してください`; return; }
+    const { map, made } = await putPics(b.photos), fix = r => mapPics(r, id => map[id] || id), add = newPlans(b).map(p => ({ ...p, room: fix(p.room) })), was = [plans, unsent, dropped];
+    plans = [...add, ...plans]; sortPlans(); unsent = [...unsent, ...add.map(p => p.id)]; dropped = dropped.filter(i => !add.some(p => p.id === i));
+    if (!keepPlans()) { [plans, unsent, dropped] = was; keepPlans(); for (const id of made) if (id.startsWith('l:')) await local('readwrite', s => s.delete(id)); $('baknote').textContent = 'この端末の空きが足りないので、読み込めませんでした。使わないレイアウトを消してください'; return; }
+    album = [...new Set([...Object.values(map), ...album])]; $('bak').close(); planKind = 'mine'; planArmed = naming = ''; sendPlans();
+    save(); drawPlans(); toast(add.length ? `「保存した部屋」に${add.length}個足しました` : 'ファイルの部屋は、もう全部入っています');
+    $('plans').scrollLeft = 0;
+  } catch (e) { console.warn('バックアップを読み込めませんでした', e); $('baknote').textContent = '読み込めませんでした。もう一度試してください'; }
+  finally { bakLock(false); }
+}
+$('bakadd').onclick = takeBak;
+$('bakagain').onclick = () => { $('bakpick').value = ''; $('bakpick').click(); };
+$('bakpick').onchange = () => openLoad($('bakpick').files[0]);
+$('bakclose').onclick = () => $('bak').close(); $('bak').addEventListener('cancel', e => { if (bakBusy) e.preventDefault(); }); $('bak').addEventListener('close', () => { bakFile = bakIn = null; });
 
 // ---------- 写真 ----------
 // 写真は小さくしてから、claude.ai のこのゲーム専用の置き場所(なければこのブラウザの中)に入れ、家具には番号だけを持たせる

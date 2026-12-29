@@ -117,7 +117,14 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #soundopen.on{background:var(--accent);color:var(--on-accent);margin:4px 0;min-height:36px}
 #shot{border:0;border-radius:24px;padding:16px;background:var(--paper);color:var(--ink);max-width:calc(100vw - 24px);text-align:center}#shot::backdrop{background:rgb(20 12 16/.6)}
 #shotpic{display:block;max-width:min(860px,calc(100vw - 56px));max-height:calc(100dvh - 170px);border-radius:12px;margin:auto}
-#give{border:0;border-radius:24px;padding:22px 22px 18px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 24px));font-size:15px;line-height:1.7}#give::backdrop{background:rgb(20 12 16/.6)}#give h2{margin:0 0 6px;font-size:18px}#give p{margin:0}#giveown{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:var(--tint);cursor:pointer}#giveown[hidden]{display:none}#giveown input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}#giveown small{display:block;font-size:13px;color:var(--soft)}#givenote{min-height:1.7em;margin:8px 0!important;font-size:14px;color:var(--soft)}#give .row{display:flex;justify-content:center;gap:8px}#give button{padding:0 22px;background:var(--tint)}#givego{background:var(--accent)!important;color:var(--on-accent);font-weight:700}#give button:disabled{opacity:.5}
+:is(#give,#bak){border:0;border-radius:24px;padding:22px 22px 18px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 24px));font-size:15px;line-height:1.7}:is(#give,#bak)::backdrop{background:rgb(20 12 16/.6)}:is(#give,#bak) h2{margin:0 0 6px;font-size:18px}:is(#give,#bak) p{margin:0}#giveown{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:var(--tint);cursor:pointer}#giveown[hidden]{display:none}#giveown input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}#giveown small{display:block;font-size:13px;color:var(--soft)}#givenote{min-height:1.7em;margin:8px 0!important;font-size:14px;color:var(--soft)}:is(#give,#bak) .row{display:flex;justify-content:center;gap:8px}:is(#give,#bak) button{padding:0 22px;background:var(--tint)}#givego{background:var(--accent)!important;color:var(--on-accent);font-weight:700}:is(#give,#bak) button:disabled{opacity:.5}
+#bak:focus-visible{outline:none;box-shadow:none}#bak{padding:0;overflow:hidden auto;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border-radius:28px}#bak p{line-height:1.6}#bakpic{position:relative;aspect-ratio:3/2;background:var(--tint)}#bakpic:empty::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#fff9 50%,transparent 70%) 0/250% 100%;animation:bakwait 1.3s linear infinite}@keyframes bakwait{from{background-position:120% 0}to{background-position:-60% 0}}@media(prefers-reduced-motion:reduce){#bakpic:empty::after{animation:none}}
+#bakpic>img{display:block;width:100%;height:100%;object-fit:cover}#bakpic>div{position:absolute;left:20px;bottom:-14px;display:flex}#bakpic>div>*{width:66px;height:46px;border:3px solid var(--paper);border-radius:11px;object-fit:cover;box-shadow:0 2px 8px rgb(30 20 20/.18);margin-right:-10px}#bakpic>div>b{display:grid;place-items:center;background:var(--tint);font-size:14px}
+#bakbody{padding:26px 22px 22px}#bak .lead{margin:4px 0 0;font-size:15px;text-wrap:pretty}#bak h2{margin:0;padding-right:0;font-size:21px;font-weight:900;line-height:1.35}#bakpic[hidden]+#bakbody h2{padding-right:44px}#bakwhen,#baklist,#baknote{font-size:14px;color:var(--soft)}#baklist{display:flex;flex-wrap:wrap;gap:0 14px;margin:2px 0 0;padding:0;list-style:none}#bak #baknote{margin-top:10px;color:var(--ink)}#bak :is(#baknote,#bakwhen,#baklist):empty{display:none}
+#bak .row{margin-top:18px;gap:10px;align-items:stretch}#bak .row button{flex:1;min-height:52px;padding:8px 10px;border-radius:18px;font-size:16px;line-height:1.4}#bak .row .main{background:var(--accent);color:var(--on-accent)}
+#bak #bakclose{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--paper);box-shadow:0 2px 10px rgb(30 20 20/.14)}#bakclose svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+@media(max-height:560px) and (min-width:560px){#bak{width:min(720px,calc(100vw - 24px))}#bak[open]:has(#bakpic:not([hidden])){display:grid;grid-template-columns:1fr 1fr}#bakpic{aspect-ratio:auto;min-height:270px}#bakpic>div{bottom:14px;left:14px}#bakbody{align-self:center;padding:22px}}
+.plan.bakgo{flex-basis:168px}.plan.bakgo .go{width:100%;height:124px;display:grid;place-content:center;justify-items:center;padding:8px 6px}.bakgo svg{width:46px;height:46px;margin-bottom:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bakgo .f{fill:var(--paper)}.bakgo .go:hover .f{fill:none}.plan.bakgo .go small{font-size:12px;font-weight:500;opacity:.8}.side .plan.bakgo{width:140px}.side .plan.bakgo .go{padding:8px 0}.side .plan.bakgo .go small{font-size:11px}@media(max-height:560px){.bakgo svg{width:34px;height:34px;margin:0}.plan.bakgo .go{height:100px}}
 #shotnote{margin:8px 0 0;min-height:1.5em;font-size:14px;color:var(--soft)}#shot .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}#shot button,#shotx{padding:0 22px;background:var(--tint)}#shotx,#shotshare{background:#0f0f10!important;color:#fff}#shotx{display:inline-flex;align-items:center;min-height:44px;border-radius:12px;font-weight:700;text-decoration:none}#shotx[hidden]{display:none}@media(max-width:640px){#shot button,#shotx{padding:0 12px}}#shotsave{background:var(--accent)!important;color:var(--on-accent)}
 #shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
 #tabrow{display:flex;align-items:center}#stow,#unstow{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:700}#stow{flex:none;align-self:flex-start;margin:8px 16px 0 4px;min-height:40px;padding:0 14px 0 8px;border-radius:20px;background:var(--tint);font-size:14px}#unstow{display:none;width:100%;min-height:48px;padding:0 16px env(safe-area-inset-bottom);font-size:15px;border-radius:24px 24px 0 0}
@@ -360,6 +367,11 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
         <li><i class="fix">直した</i>まきストーブと火鉢を「照明」から「寝る・くつろぐ」に移しました</li>
         <li><i class="fix">直した</i>「かわいい」の呼び名を「シンプル」に変えました。見た目はそのままです</li>
       </ul>
+      <h3>2026年12月29日</h3>
+      <ul>
+        <li><i>新しい</i>「レイアウト」の「バックアップ」で、部屋をファイルに保存して、読み込めます。機種変更のときにも使えます</li>
+        <li><i class="fix">直した</i>「部屋だけ書き出す」の名前を「HTMLで書き出す」に変えました</li>
+      </ul>
       <h3>2026年12月28日</h3>
       <ul>
         <li><i>新しい</i>窓の外の景色の大きさ、位置、距離感を調節できます。手持ちの画像も、窓の外の景色にできます</li>
@@ -421,10 +433,24 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </dialog>
 <dialog id="give" aria-labelledby="givetitle">
   <h2 id="givetitle">部屋だけ書き出す</h2>
-  <p>今の部屋を、回して見られる1つのHTMLファイルにします。編集の機能や、ほかの部屋は入りません。</p>
+  <p id="givetext">今の部屋を、回して見られる1つのHTMLファイルにします。編集の機能や、ほかの部屋は入りません。</p>
   <label id="giveown"><input type="checkbox" id="givemine"><span>自分の画像も入れる<small>入れないときは、もとの絵や素材に戻します</small></span></label>
   <p id="givenote" role="status"></p>
   <div class="row"><button id="givego">書き出す</button><button id="giveclose">とじる</button></div>
+</dialog>
+<dialog id="bak" aria-labelledby="baktitle">
+  <div id="bakpic" aria-hidden="true"></div>
+  <div id="bakbody">
+    <h2 id="baktitle">バックアップ</h2>
+    <p class="lead" data-for="save">保存した部屋も、全部まとめて入ります</p>
+    <p class="lead" id="baklead" data-for="load">「保存した部屋」に足されます<br>今の部屋はそのままです</p>
+    <p id="bakwhen" translate="no"></p>
+    <ul id="baklist"></ul>
+    <p id="baknote" role="status"></p>
+    <div class="row"><button id="baksave" class="main" data-for="save">保存する</button><button id="bakshare" data-for="save">LINEなどに送る</button><button id="bakadd" class="main" data-for="load">読み込む</button><button id="bakagain" class="main" data-for="load">別のファイルを選ぶ</button></div>
+  </div>
+  <button id="bakclose" aria-label="とじる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <input type="file" id="bakpick" accept=".txt,.json,text/plain,application/json,application/octet-stream" hidden>
 </dialog>
 <div id="shelf">
   <button id="unstow" aria-expanded="false" aria-controls="shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>アイテムを出す</button>
@@ -465,10 +491,10 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="released.js?v=a0dcbceb"></script>
+<script src="released.js?v=a61a8c08"></script>
 <script src="drafts.js?v=9bfd65a2"></script>
-<script src="lang-en.js?v=a9a68661"></script>
-<script src="lang-ko.js?v=96dfdf42"></script>
+<script src="lang-en.js?v=240fd634"></script>
+<script src="lang-ko.js?v=8026ac6e"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
@@ -529,7 +555,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="tastes.js?v=54acf5dc"></script>
 <script src="stick.js?v=004727fe"></script>
 <script src="find.js?v=2d4b8b85"></script>
-<script src="game.js?v=7df63860"></script>
+<script src="game.js?v=9c5a9a2b"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {

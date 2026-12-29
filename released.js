@@ -78,5 +78,5 @@ const RELEASED = {
   中身の色: 'mono natural blue green antique pink colorful', // 棚の本など
   // 物を足すのではなく、もう公開している物を変えるときは、コードの中で isOut('変更', '名前') と書いて分けておき、公開するときに名前をここに書く
   // まだ出していない変更: かざり棚のまとめ、火の家具の引っ越し、シンプルの呼び名(出すときは README.md と、index.html の claude:search の「かわいい」も直す)
-  変更: '',
+  変更: '部屋のバックアップ',
 };
