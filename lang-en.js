@@ -1,6 +1,5 @@
 // 英語の訳。家具を足したら、名前と種類の訳をここに1行ずつ足す(lang-ko.js の韓国語も)
 (window.WORDS ||= {}).en = { words: {
-  "画面の下に出ている{住所}を押して、「ブラウザで開く」を選ぶと開き直せます。": "Tap {住所} at the bottom of the screen and choose “Open in browser” to reopen the game.",
   "SafariやChromeがおすすめです": "Best played in Safari or Chrome",
   "Xなどのアプリからいらした方は、SafariやChromeなどのブラウザで開き直すことをおすすめします。アプリの中のブラウザのままだと、保存がうまくいかないことがあります。": "If you came here from an app such as X, we recommend reopening the game in a browser like Safari or Chrome. Rooms may not save properly in an app’s built-in browser.",
   "住所をコピー": "Copy the address",
