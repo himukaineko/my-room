@@ -124,6 +124,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #bak .row{margin-top:18px;gap:10px;align-items:stretch}#bak .row button{flex:1;min-height:52px;padding:8px 10px;border-radius:18px;font-size:16px;line-height:1.4}#bak .row .main{background:var(--accent);color:var(--on-accent)}
 #bak #bakclose{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--paper);box-shadow:0 2px 10px rgb(30 20 20/.14)}#bakclose svg{width:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
 @media(max-height:560px) and (min-width:560px){#bak{width:min(720px,calc(100vw - 24px))}#bak[open]:has(#bakpic:not([hidden])){display:grid;grid-template-columns:1fr 1fr}#bakpic{aspect-ratio:auto;min-height:270px}#bakpic>div{bottom:14px;left:14px}#bakbody{align-self:center;padding:22px}}
+.toreal .go{position:relative}.toreal b{position:absolute;right:12px;top:58px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:var(--on-accent)}.toreal svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
 .plan.bakgo{flex-basis:168px}.plan.bakgo .go{width:100%;height:124px;display:grid;place-content:center;justify-items:center;padding:8px 6px}.bakgo svg{width:46px;height:46px;margin-bottom:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.bakgo .f{fill:var(--paper)}.bakgo .go:hover .f{fill:none}.plan.bakgo .go small{font-size:12px;font-weight:500;opacity:.8}.side .plan.bakgo{width:140px}.side .plan.bakgo .go{padding:8px 0}.side .plan.bakgo .go small{font-size:11px}@media(max-height:560px){.bakgo svg{width:34px;height:34px;margin:0}.plan.bakgo .go{height:100px}}
 #shotnote{margin:8px 0 0;min-height:1.5em;font-size:14px;color:var(--soft)}#shot .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:4px}#shot button,#shotx{padding:0 22px;background:var(--tint)}#shotx,#shotshare{background:#0f0f10!important;color:#fff}#shotx{display:inline-flex;align-items:center;min-height:44px;border-radius:12px;font-weight:700;text-decoration:none}#shotx[hidden]{display:none}@media(max-width:640px){#shot button,#shotx{padding:0 12px}}#shotsave{background:var(--accent)!important;color:var(--on-accent)}
 #shelf{background:var(--paper);border-radius:24px 24px 0 0;position:relative;z-index:3}
@@ -370,6 +371,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <h3>2026年12月29日</h3>
       <ul>
         <li><i>新しい</i>「レイアウト」の「バックアップ」で、部屋をファイルに保存して、読み込めます。機種変更のときにも使えます</li>
+        <li><i>新しい</i>「テンプレート」の最後から、「リアル」の部屋を見に行けます</li>
         <li><i class="fix">直した</i>「部屋だけ書き出す」の名前を「HTMLで書き出す」に変えました</li>
       </ul>
       <h3>2026年12月28日</h3>
@@ -491,10 +493,10 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="released.js?v=a61a8c08"></script>
+<script src="released.js?v=62bc21f3"></script>
 <script src="drafts.js?v=9bfd65a2"></script>
-<script src="lang-en.js?v=240fd634"></script>
-<script src="lang-ko.js?v=8026ac6e"></script>
+<script src="lang-en.js?v=6f49c8a8"></script>
+<script src="lang-ko.js?v=100989e5"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
@@ -555,7 +557,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="tastes.js?v=54acf5dc"></script>
 <script src="stick.js?v=004727fe"></script>
 <script src="find.js?v=2d4b8b85"></script>
-<script src="game.js?v=9c5a9a2b"></script>
+<script src="game.js?v=9ef937be"></script>
 <script>
 // 訪問数を数えるのは、GitHubで公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {

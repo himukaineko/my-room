@@ -901,6 +901,8 @@
   "読み込みや編集はできません": "It can't be loaded back or edited",
   "部屋を残すときは「バックアップ」へどうぞ": "To keep your rooms, use “Backup”",
   "「部屋だけ書き出す」の名前を「HTMLで書き出す」に変えました": "“Export room” is now called “Export as HTML”",
+  "リアルの部屋を見る": "See Realistic rooms",
+  "「テンプレート」の最後から、「リアル」の部屋を見に行けます": "Jump to the “Realistic” rooms from the end of “Templates”",
   "部屋だけ書き出す": "Export room",
   "今の部屋を、回して見られる1つのHTMLファイルにします。編集の機能や、ほかの部屋は入りません。": "Turns this room into a single HTML file you can rotate and view. Editing and your other rooms are not included.",
   "自分の画像も入れる": "Include my images",
