@@ -97,7 +97,8 @@ async function putIn(j) {
     $('bar').firstChild.style.width = m.next / m.of * 100 + '%';
     await box('readwrite', s => { s.put(d, i); return s.put(m, 'meta'); });
     if (m.next < m.of) return ask({ want: m.next, n: m.n });
-    const added = await putIn(await unpack(m)); await box('readwrite', s => { s.clear(); return s.put(added, 'added'); });
+    const added = await putIn(await unpack(m)); try { localStorage.setItem('my-room-mover', String(Date.now())); } catch {} // 引っこししてくれた人の印。お礼を出すときに使う。消さない
+    await box('readwrite', s => { s.clear(); return s.put(added, 'added'); });
     ask({ done: 1, n: m.n });
   } catch (e) { console.warn('部屋を受け取れませんでした', e); say('bad'); }
 })();

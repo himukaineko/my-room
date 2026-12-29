@@ -1,5 +1,8 @@
 // 英語の訳。家具を足したら、名前と種類の訳をここに1行ずつ足す(lang-ko.js の韓国語も)
 (window.WORDS ||= {}).en = { words: {
+  "新しい版が出ました": "A new version is out",
+  "更新する": "Update",
+  "あとで": "Later",
   "あの子の部屋": "Anoko no Heya",
   "シングルベッド": "Single bed",
   "ダブルベッド": "Double bed",
