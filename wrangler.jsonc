@@ -1,7 +1,10 @@
 // Cloudflare の設定。ビルドはなく、このフォルダをそのまま出す。出さない物は .assetsignore に書く
+// 部屋は住所ごとに保存されるので、入口は anoko-room.com の1つだけにする(workers.dev の住所は出さない)
 {
   "name": "anoko-room",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  "routes": [{ "pattern": "anoko-room.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": { "directory": "." }
 }

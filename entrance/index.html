@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="好きな家具を置いて、あの子が暮らす3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
 <meta property="og:type" content="website"><meta property="og:title" content="あの子の部屋"><meta property="og:description" content="好きな家具を置いて、あの子が暮らす3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
-<meta property="og:url" content="https://NEW-ADDRESS.example/"><meta property="og:image" content="https://NEW-ADDRESS.example/ogp.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://NEW-ADDRESS.example/">
+<meta property="og:url" content="https://anoko-room.com/"><meta property="og:image" content="https://anoko-room.com/ogp.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://anoko-room.com/">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -27,12 +27,12 @@ h1{margin:0 0 6px;font-size:22px;line-height:1.4;text-wrap:balance}p{margin:0 0 
 <h1 id="title"></h1><p id="text"></p>
 <button id="go"></button><p id="sub"></p>
 </div></main>
-<noscript><p><a href="https://NEW-ADDRESS.example/">あの子の部屋は、こちらに引っこししました</a></p></noscript>
+<noscript><p><a href="https://anoko-room.com/">あの子の部屋は、こちらに引っこししました</a></p></noscript>
 <script>
 // 前の住所(GitHub Pages)に残す入口。ここで作った部屋を、新しい住所の move/ へ渡す。
 // 部屋はサーバーを通さない。住所の # から後ろに少しずつ乗せて、2つのページを行き来しながら渡す(# から後ろはサーバーに送られない)。
 // 渡す相手は NEW だけ。こちらの部屋は、渡したあとも消さない。
-const NEW = 'https://NEW-ADDRESS.example/', PART = 400000, KEYS = ['my-room-v1', 'my-room-layouts-v1', 'my-room-sound2', 'my-room-dock', 'my-room-card', 'my-room-lang'];
+const NEW = 'https://anoko-room.com/', PART = 400000, KEYS = ['my-room-v1', 'my-room-layouts-v1', 'my-room-sound2', 'my-room-dock', 'my-room-card', 'my-room-lang'];
 const TEXT = {
   ja: { t: 'お引っこししました', p: 'あの子の部屋は、新しい場所に移りました。ここで作った部屋も、いっしょに持っていけます。', go: '部屋を持って、新しい場所へ', file: '部屋をファイルに保存', fileP: 'うまく渡せないときは、ファイルに保存して、新しい場所の「レイアウト」の「バックアップ」で読み込めます。', busy: '荷づくりしています…', bad: '部屋を渡せませんでした', badP: '部屋は、ここにちゃんと残っています。もう一度試すか、ファイルに保存してください。', again: 'もう一度試す', fname: 'あの子の部屋-バックアップ', just: '持っていかずに、新しい場所を開く', none: '保存できる部屋がありません' },
   en: { t: 'We’ve moved!', p: 'Anoko’s Room has a new home. You can bring the rooms you made here with you.', go: 'Bring my rooms to the new home', file: 'Save rooms to a file', fileP: 'If that doesn’t work, save them to a file and load it at the new home under “Layouts” → “Backup”.', busy: 'Packing…', bad: 'Your rooms couldn’t be moved', badP: 'They are still safe here. Try again, or save them to a file.', again: 'Try again', fname: 'anoko-room-backup', just: 'Open the new home without them', none: 'There are no rooms to save' },
