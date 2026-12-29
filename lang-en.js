@@ -1,5 +1,11 @@
 // 英語の訳。家具を足したら、名前と種類の訳をここに1行ずつ足す(lang-ko.js の韓国語も)
 (window.WORDS ||= {}).en = { words: {
+  "SafariやChromeがおすすめです": "Best played in Safari or Chrome",
+  "Xなどのアプリからいらした方は、SafariやChromeなどのブラウザで開き直すことをおすすめします。アプリの中のブラウザのままだと、保存がうまくいかないことがあります。": "If you came here from an app such as X, we recommend reopening the game in a browser like Safari or Chrome. Rooms may not save properly in an app’s built-in browser.",
+  "住所をコピー": "Copy the address",
+  "このまま遊ぶ": "Keep playing here",
+  "コピーしました": "Copied",
+  "前の住所で作った部屋がある方はこちら": "I have rooms at the old address",
   "あの子の部屋": "Anoko no Heya",
   "シングルベッド": "Single bed",
   "ダブルベッド": "Double bed",
