@@ -27,7 +27,7 @@ h1{margin:0 0 6px;font-size:22px;line-height:1.4;text-wrap:balance}p{margin:0 0 
 <script>
 // 前の住所(GitHub Pages)で作った部屋を受け取るページ。受け取り方は、前の住所の入口(entrance/index.html)と対になっている。
 // 合い言葉(n)はこちらで作り、OLD だけに送る。合い言葉が合わない荷物は受け取らないので、ほかのページが部屋を送り込むことはできない。
-const OLD = 'https://himukaineko.github.io/my-room/', KEY = 'my-room-v1', PLANKEY = 'my-room-layouts-v1', SETTINGS = ['my-room-sound2', 'my-room-dock', 'my-room-card', 'my-room-lang'];
+const OLD = 'https://himukaineko.github.io/my-room/' + (new URLSearchParams(location.search).has('try') ? 'entrance/' : ''), KEY = 'my-room-v1', PLANKEY = 'my-room-layouts-v1', SETTINGS = ['my-room-sound2', 'my-room-dock', 'my-room-card', 'my-room-lang'];
 const TEXT = {
   ja: { t: '部屋を運んでいます', p: 'このまま、少しだけ待ってね', ok: '部屋が届きました', okP: '続きから遊べます。次からは、こちらの新しい場所を開いてください。', add: '前の部屋は「レイアウト」の「保存した部屋」に入っています。', go: '部屋に入る', bad: '部屋を受け取れませんでした', badP: '部屋は、前の場所にちゃんと残っています。', again: '前の場所にもどって、もう一度試す', play: 'このまま新しく遊ぶ', old: '前の部屋' },
   en: { t: 'Bringing your rooms over', p: 'Please keep this page open for a moment', ok: 'Your rooms have arrived', okP: 'Pick up right where you left off. From now on, please use this new address.', add: 'Your earlier rooms are under “Layouts” → “Saved rooms”.', go: 'Enter the room', bad: 'Your rooms didn’t arrive', badP: 'They are still safe at the old address.', again: 'Go back and try again', play: 'Start fresh here', old: 'Earlier room' },
