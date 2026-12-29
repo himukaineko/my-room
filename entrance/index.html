@@ -35,9 +35,9 @@ h1{margin:0 0 6px;font-size:22px;line-height:1.4;text-wrap:balance}p{margin:0 0 
 const TRY = location.pathname.endsWith('/entrance/') ? '&try=1' : ''; // 引っこしの前に /entrance/ で試すとき。「渡した」という印を残さない
 const NEW = 'https://anoko-room.com/', PART = 400000, KEYS = ['my-room-v1', 'my-room-layouts-v1', 'my-room-sound2', 'my-room-dock', 'my-room-card', 'my-room-lang'];
 const TEXT = {
-  ja: { t: 'お引っこししました', p: 'あの子の部屋は、新しい場所に移りました。ここで作った部屋も、いっしょに持っていけます。', go: '部屋を持って、新しい場所へ', file: '部屋をファイルに保存', fileP: 'うまく渡せないときは、ファイルに保存して、新しい場所の「レイアウト」の「バックアップ」で読み込めます。', busy: '荷づくりしています…', bad: '部屋を渡せませんでした', badP: '部屋は、ここにちゃんと残っています。もう一度試すか、ファイルに保存してください。', again: 'もう一度試す', fname: 'あの子の部屋-バックアップ', just: '持っていかずに、新しい場所を開く', none: '保存できる部屋がありません' },
-  en: { t: 'We’ve moved!', p: 'Anoko’s Room has a new home. You can bring the rooms you made here with you.', go: 'Bring my rooms to the new home', file: 'Save rooms to a file', fileP: 'If that doesn’t work, save them to a file and load it at the new home under “Layouts” → “Backup”.', busy: 'Packing…', bad: 'Your rooms couldn’t be moved', badP: 'They are still safe here. Try again, or save them to a file.', again: 'Try again', fname: 'anoko-room-backup', just: 'Open the new home without them', none: 'There are no rooms to save' },
-  ko: { t: '이사했어요', p: '그 아이의 방이 새로운 곳으로 옮겼어요. 여기서 만든 방도 함께 가져갈 수 있어요.', go: '방을 가지고 새로운 곳으로', file: '방을 파일로 저장', fileP: '잘 옮겨지지 않으면 파일로 저장한 뒤, 새로운 곳의 「레이아웃」→「백업」에서 불러올 수 있어요.', busy: '짐을 싸고 있어요…', bad: '방을 옮기지 못했어요', badP: '방은 여기에 그대로 남아 있어요. 다시 시도하거나 파일로 저장해 주세요.', again: '다시 시도', fname: 'anoko-room-backup', just: '가져가지 않고 새로운 곳 열기', none: '저장할 방이 없어요' },
+  ja: { t: 'お引っこししました', p: 'あの子の部屋は、新しい場所に移りました。ここで作った部屋も、いっしょに持っていけます。', go: '部屋を持って、新しい場所へ', file: '部屋をファイルに保存', fileP: 'うまく渡せないときは、ファイルに保存して、新しい場所の「レイアウト」の「バックアップ」で読み込めます。', busy: '荷づくりしています…', bad: '部屋を渡せませんでした', badP: '部屋は、ここにちゃんと残っています。もう一度試すか、ファイルに保存してください。', again: 'もう一度試す', fname: 'あの子の部屋-バックアップ', just: '持っていかずに、新しい場所を開く', none: '保存できる部屋がありません', app: 'ここには部屋が見つかりません', appP: 'いまは、アプリの中のブラウザで開いています。いつもSafariやChromeなどで遊んでいるなら、部屋はそちらにあります。この住所をコピーして、いつものブラウザで開いてください。', copy: 'この住所をコピー', copied: 'コピーしました', fresh: 'はじめて遊ぶので、新しい場所を開く' },
+  en: { t: 'We’ve moved!', p: 'Anoko’s Room has a new home. You can bring the rooms you made here with you.', go: 'Bring my rooms to the new home', file: 'Save rooms to a file', fileP: 'If that doesn’t work, save them to a file and load it at the new home under “Layouts” → “Backup”.', busy: 'Packing…', bad: 'Your rooms couldn’t be moved', badP: 'They are still safe here. Try again, or save them to a file.', again: 'Try again', fname: 'anoko-room-backup', just: 'Open the new home without them', none: 'There are no rooms to save', app: 'No rooms found here', appP: 'You’re using a browser inside another app. If you usually play in Safari, Chrome or another browser, your rooms are there. Copy this address and open it in your usual browser.', copy: 'Copy this address', copied: 'Copied', fresh: 'I’m new — open the new home' },
+  ko: { t: '이사했어요', p: '그 아이의 방이 새로운 곳으로 옮겼어요. 여기서 만든 방도 함께 가져갈 수 있어요.', go: '방을 가지고 새로운 곳으로', file: '방을 파일로 저장', fileP: '잘 옮겨지지 않으면 파일로 저장한 뒤, 새로운 곳의 「레이아웃」→「백업」에서 불러올 수 있어요.', busy: '짐을 싸고 있어요…', bad: '방을 옮기지 못했어요', badP: '방은 여기에 그대로 남아 있어요. 다시 시도하거나 파일로 저장해 주세요.', again: '다시 시도', fname: 'anoko-room-backup', just: '가져가지 않고 새로운 곳 열기', none: '저장할 방이 없어요', app: '여기에는 방이 없어요', appP: '지금은 앱 안의 브라우저로 열려 있어요. 평소에 Safari나 Chrome 등에서 놀았다면 방은 그쪽에 있어요. 이 주소를 복사해서 평소 쓰는 브라우저로 열어 주세요.', copy: '이 주소 복사', copied: '복사했어요', fresh: '처음이에요, 새로운 곳 열기' },
 };
 const $ = id => document.getElementById(id);
 const lang = (() => {
@@ -90,6 +90,14 @@ function show(bad) {
   $('card').hidden = false; $('title').textContent = bad ? T.bad : T.t; $('text').textContent = bad ? T.badP : T.p; $('go').textContent = bad ? T.again : T.go; $('go').onclick = () => { $('go').disabled = true; leave('move/?lang=' + lang + TRY + '#start'); }; $('go').disabled = false;
   $('sub').textContent = T.fileP; $('sub').append(document.createElement('br')); for (const [t, f] of [[T.file, save], [T.just, () => leave('?lang=' + lang)]]) { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $('sub').append(b, ' '); }
 }
+// Xなどのアプリの中のブラウザは、いつものブラウザと保存場所が別。部屋がないまま新しいほうへ送ると「消えた」と思われるので、先に知らせる
+const inApp = () => /Line\/|Twitter|Instagram|FBA[NV]/i.test(navigator.userAgent);
+function showApp() {
+  const here = location.origin + location.pathname, b = document.createElement('button');
+  $('card').hidden = false; $('title').textContent = T.app; $('text').textContent = T.appP; $('go').textContent = T.copy;
+  $('go').onclick = async () => { try { await navigator.clipboard.writeText(here); $('go').textContent = T.copied; } catch { prompt(T.copy, here); } };
+  b.textContent = T.fresh; b.onclick = () => leave('?lang=' + lang); $('sub').replaceChildren(b);
+}
 // ゲームの「バックアップ」と同じ形のファイル
 async function save() {
   let cur = null, list = []; try { cur = JSON.parse(get(KEYS[0])); } catch {} try { list = JSON.parse(get(KEYS[1]))?.list || []; } catch {}
@@ -106,6 +114,7 @@ async function save() {
     if (h.has('done') && n) return await done(n);
   } catch (e) { console.warn('部屋を渡せませんでした', e); return show(true); }
   // 部屋がないか、もう渡したあとなら、そのまま新しいほうへ。#stay が付いていれば、もう一度渡せるように残る
+  if (!hasRooms() && !get('my-room-moved') && inApp()) return showApp();
   if (!h.has('stay') && (!hasRooms() || !TRY && get('my-room-moved'))) return leave(location.search);
   show(false);
 })();
