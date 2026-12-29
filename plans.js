@@ -53,11 +53,11 @@ const PLANS = [
   ['gheya', 'dim', '仄暗い一室', { w: 4, d: 4, paper: 'plaster', wallc: '#a9a797', floor: 'plank', floorc: '#6f5c49', time: 'evening', view: 'woods', soil: 'boro', soilf: 'boro', soilp: 0.65, ceil: 'concrete' }, [
     ['gpbed', -1.4375, -0.9375, 0], ['gdesk', 1.0625, 'n', 0], ['^', 'gcandle', -0.32, -0.05, 0, { pose: 'sara', lit: true }], ['gchair', 0.875, -1.0625, 2], ['gchair', 0.625, 1.125, 0, { pose: 'taoreta' }], ['glocker', 'w', 1.25, 1, { pose: 'aku' }], ['gcrate', -0.5625, 'n', 0], ['gpaper', 0.5, 0.125, 0], ['gbulb', 0, 0, 0, { lit: true }],
     ['@n', 'gbars', -0.625, 1.75], ['@n', 'gpipes', 1.125, 2.1875], ['@w', 'gcrack', -0.875, 1.5, { pose: 'hagare' }], ['@e', 'mdoor', 1]]],
-  ['gzashiki', 'dim', '座敷牢', { w: 4.5, d: 4, paper: 'plaster', wallc: '#8f8067', floor: 'wood', floorc: '#5b4636', time: 'night', view: 'mountain', soil: 'kusumi', soilf: 'shimi', soilp: 0.7, glow: 1.7, ceil: 'wa', ceilc: '#8a5d3e' }, [
-    ['gkoushi', -1.75, -0.0625, 0], ['gkoushido', -0.75, -0.0625, 0], ['gkoushi', 0.25, -0.0625, 0], ['gkoushi', 1.5, -0.0625, 0, { pose: 'haba15' }],
-    ['jgoza', -1.1875, -1.125, 0, { c: '#3a3a38' }], ['jgoza', 1.0625, -1.125, 0, { c: '#3a3a38' }], ['jfuton', -1.125, -1.3125, 1, { pose: 'senbei', c: '#8b8f83' }], ['gcandle', 0.25, -1.625, 0, { lit: true }], ['gzen', 0.1875, -0.5, 0], ['jdesk', 1.375, 'n', 0], ['^', 'gcandle', 0.3, 0, 0, { lit: true }], ['^', 'jkami', -0.1, 0],
-    ['jzabu', 0.75, 0.875, 2, { c: '#6b3a35' }], ['jhibachi', 0.0625, 0.9375, 0, { lit: true, c: '#2b2a2a' }], ['jandon', 1.8125, 0.5625, 0, { lit: true }], ['jkaidan', 'w', 1.25, 1], ['jtea', 1.375, 1.1875, 0],
-    ['@n', 'gbars', 0.125, 1.9375, { pose: 'ki' }], ['@n', 'gcrack', -1.375, 1.5, { pose: 'shimi' }], ['@w', 'tkabe', -0.75, 1.375], ['@e', 'jfusuma', 1]]],
+  ['gzashiki', 'dim', '座敷牢', { w: 4.5, d: 4, paper: 'plaster', wallc: '#7a705c', floor: 'tatami', floorc: '#7d765a', time: 'night', view: 'mountain', soil: 'shimi', soilf: 'shimi', soilp: 1, glow: 1.1, ceil: 'wa', ceilc: '#4a3526' }, [
+    ['gkoushi', -1.75, 0.0625, 0], ['gkoushido', -0.75, 0.0625, 0, { pose: 'aku' }], ['gkoushi', 0.25, 0.0625, 0], ['gkoushi', 0.8125, 0.0625, 0, { pose: 'hashira' }], ['gkoushi', 0.8125, -0.75, 1, { pose: 'haba15' }], ['gkoushi', 0.8125, -1.75, 1, { pose: 'haba05' }],
+    ['jfuton', -1.1875, -1.3125, 1, { pose: 'senbei', c: '#6f7268' }], ['gzen', 0.375, -0.75, 0],
+    ['gcandle', 1.25, -1.25, 0, { lit: true }], ['gcandle', -0.125, 0.5, 0, { lit: true }], ['dbin', -1.75, 1.25, 1, { pose: 'taoreta' }],
+    ['@n', 'gbars', -0.25, 1.9375, { pose: 'ki' }], ['@n', 'tkabe', 1.5625, 1.3125, { c: '#7d6f60' }], ['@w', 'dkumo', 0.5, 2.0625, { pose: 'migi' }], ['@e', 'jfusuma', 0.75]]],
   ['gbyou', 'dim', '廃病室', { w: 5, d: 4, paper: 'plaster', wallc: '#a3aca2', floor: 'tile', floorc: '#a7a899', time: 'morning', view: 'woods', soil: 'boro', soilf: 'shimi', soilp: 0.6, ceil: 'concrete' }, [
     ['gpbed', -1.875, -0.9375, 0, { pose: 'mat' }], ['dtsui', -1.0625, -0.4375, 1], ['gpbed', -0.25, -0.9375, 0, { pose: 'hone' }], ['gcrate', 0.6875, 'n', 0], ['^', 'dbin', 0.02, 0, 0], ['dkan', 1.8125, 'n', 0, { pose: 'baketsu', c: '#a7abaa' }],
     ['bkuruma', 1.5, 0.5, 3], ['bten', -1.0625, -1.625, 0], ['gpaper', 0.4375, 0.75, 0], ['glocker', 'w', 1.25, 1], ['dkeikou', 0.125, 0.125, 0, { pose: 'katamuki', lit: true }],

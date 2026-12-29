@@ -2,7 +2,7 @@
 // ここに書いた家具は、書いてあるテーマの一覧すべてに出る。書いていない家具は、joinCatalog で決めた1つのテーマに、いつもの形で出る
 const FORM_TASTES = {
   bkuruma: { dim: 'futsu taoreta' },
-  jfuton: { japan: 'futsu umou', dim: 'senbei wata' },
+  jfuton: { japan: 'futsu umou', dim: 'senbei' },
   dsofa: { dim: 'kawa nuno' },
   dtansu: { dim: 'shimaru hiraku', japan: 'shimaru' },
   dbin: { dim: 'kusuri isshou taoreta' },
@@ -11,6 +11,9 @@ const FORM_TASTES = {
   ddoor: { dim: 'tetsu kugi' },
   dkumo: { dim: 'hidari migi maru' },
   dkusari: { dim: 'tareru wataru' },
+  nbench: { modern: 'nuno rack', country: 'tana', romance: 'neko', basic: 'tana nuno', retro: 'rack' },
+  nhako: { retro: 'tojiru hiraku', country: 'tojiru hiraku' },
+  ntrunk: { retro: 'tojiru kasane hiraku tateru', country: 'kasane hiraku', romance: 'hiraku', modern: 'tateru' },
   tkabe: { dim: 'tetsu kawa' },
   tbed: { dim: 'tejou kawa' },
   oloft: { modern: 'nani desk chill', country: 'desk chill', romance: 'chill' },
@@ -45,6 +48,7 @@ const FORM_TASTES = {
   lcup: { basic: 'men fukuro kara', modern: 'fukuro kara' },
   kdrip: { modern: 'set', country: 'mug set', retro: 'mug' },
   lasa: { country: 'you', japan: 'wa', basic: 'you' },
+  lplate: { basic: 'curry omu napo', retro: 'napo omu', country: 'omu', romance: 'omu' },
   lpan: { retro: 'atsu', country: 'berry', romance: 'berry', basic: 'atsu fuwa', modern: 'fuwa' },
   ktaoru: { modern: 'bar', country: 'hook ki', retro: 'ring', basic: 'bar ring ki hook', romance: 'ring' },
   ktool: { modern: 'magnet rail', country: 'board', basic: 'rail board' },
@@ -112,6 +116,16 @@ const FORM_TASTES = {
   stack: { basic: 'kawaii glasses plain', modern: 'glasses plain' },
   mug: { basic: 'kawaii real', modern: 'real' },
   lblanket: { country: 'line muji', modern: 'muji' }, // 置き方ではなく、柄(pats)の名前
+  pgarland: { basic: 'hata iwai wakka fusa', romance: 'fusa', country: 'hata' },
+  pfusen: { basic: 'taba koro hoshi', modern: 'hoshi' },
+  pcake: { basic: 'ichigo choco kiri', romance: 'ichigo', modern: 'choco' },
+  pgoods: { basic: 'boushi pon', retro: 'boushi' },
+  pkanpai: { modern: 'kanpai cooler', romance: 'kanpai' },
+  nosechi: { japan: 'hiraku futa' },
+  nshime: { japan: 'wa hana' },
+  ndaruma: { japan: 'ryoume katame' },
+  nneko: { japan: 'migi hidari', retro: 'migi hidari' },
+  tbasket: { country: 'chira sukkiri' },
 };
 if (!DRAFTS) for (const [t, by] of Object.entries(FORM_TASTES)) { // 公開版では、隠した家具と種類を取る
   for (const k in by) { by[k] = by[k].split(' ').filter(p => CATALOG[t]?.forms?.[p] || CATALOG[t]?.pats?.[p]).join(' '); if (!by[k]) delete by[k]; } if (!Object.keys(by).length) delete FORM_TASTES[t];
@@ -121,5 +135,5 @@ const inTaste = (t, d, taste) => FORM_TASTES[t] ? !!FORM_TASTES[t][taste] : (d.t
 // 「かわいい」と、作りこんだ種類(real: その1つめ)がある家具(real.js)は、「すべて」と「ベーシック」では、部屋の見た目に合うほうを出す
 const formFor = (t, taste) => REAL && CATALOG[t].real && (taste === 'all' || taste === 'basic') ? CATALOG[t].real : FORM_TASTES[t]?.[taste]?.split(' ')[0]; // 「すべて」と、上に書いていない家具では undefined
 // 一覧の画像のすみに出す数。見た目ではなく置き方だけが変わる物は「置き方」と書く
-const WAYS = ['bkuruma', 'dtansu', 'gpbed', 'gchair', 'lblanket', 'lcardi', 'hlace', 'hgown', 'hlong', 'dtablet'];
+const WAYS = ['bkuruma', 'nhako', 'ntrunk', 'dtansu', 'gpbed', 'gchair', 'lblanket', 'lcardi', 'hlace', 'hgown', 'hlong', 'dtablet'];
 const formCount = (t, d) => { const n = Object.keys(d.pats || d.forms || {}).length; return n < 2 ? '' : `<em>${d.pats ? `${n}種類` : WAYS.includes(t) ? `置き方${n}` : `${n}種類`}</em>`; };

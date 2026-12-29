@@ -94,6 +94,7 @@ function clean(raw, lk) {
   if (real) out.floorc = hex(raw.floorc, (FL.find(e => e[0] === out.floor) || FL[0])[2]);
   for (let i of raw.items.slice(0, 300)) {
     const moved = { ldrape: 'hlace', lheap: 'hlace', lace: 'hlong', ltorso: 'hlong' }[i?.pose]; if (moved && ['lblanket', 'hgown'].includes(i.t)) i = { ...i, t: moved }; i = unmerge(i); // 前は、ブランケットとドレスの種類の1つだった
+    if (i?.t === 'jfuton' && i.pose === 'wata') i = { ...i, pose: 'senbei' }; // 破れたふとんは、せんべい布団に変えた
     if (i?.t === 'lmuki') i = { ...i, t: 'lmikan', pose: 'muki' }; if (i?.t === 'shoef' && i.pose === 'canvas') i = { ...i, t: 'shoem', pose: 'sneaker' }; if (i?.t === 'lfruit' && (!i.pose || i.pose === 'mori' || i.pose === 'dan')) i = { ...i, pose: 'cut' }; // むいたみかんは、前は別の家具だった。レディースのスニーカーは、メンズのほうにまとめた。フルーツの盛り合わせとスタンドは、カットフルーツに変えた
     if (!i || !Object.hasOwn(CATALOG, i.t) || !Number.isInteger(i.id)) continue;
     const base = CATALOG[i.t], def = base.mixed && FORMS[i.t][Object.hasOwn(base.forms, i.pose) ? i.pose : 'kawaii'] || base, it = { id: i.id, t: i.t, c: hex(i.c, firstColor(def, real)) }, two = def.two || FORMS[i.t]?.[i.pose]?.two; // 取っ手などは、種類によってあったりなかったりする
@@ -346,7 +347,7 @@ function skyTexture(t) {
   SKY.needsUpdate = true;
 }
 // 部屋の明かりをまとめて消す。テレビやストーブのように、明かりのためでない物はそのまま
-const isLamp = def => !!def.light && !def.screen && !def.still && def.group !== 'tv', roomOff = () => !!S.off?.includes(S.time), litNow = it => !!it.lit && !(roomOff() && isLamp(defOf(it)));
+const isLamp = def => !!def.light && !def.screen && !def.still && def.group !== 'tv', roomOff = () => !!S.off?.includes(S.time), litNow = it => !!it.lit && !!defOf(it).light && !(roomOff() && isLamp(defOf(it)));
 let builtOff = false;
 const lampColor = it => it.lc || defOf(it).tint || (REAL ? '#ffcf9a' : '#ffc67a'), lightness = c => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 // 青や紫は暗く見えるので、色を選んだ明かりは、その分だけ強くする
@@ -619,6 +620,12 @@ function bedsideOf(it) {
   }
   return false;
 }
+// ベッドがあれば、足元に、ベッドと同じ向きで置く。footside はベッドとのすきま
+function footOf(it) {
+  const base = { ...it };
+  for (const m of S.items.filter(o => KIND_ORDER.rest.ベッド.split(' ').includes(o.t) && !defOf(o).bunk)) { const [x, z] = TURN[m.r](0, (defOf(m).d + defOf(it).d) / 2 + defOf(it).footside); Object.assign(it, { x: m.x + x, z: m.z + z, r: m.r }); if (fits(it)) return true; }
+  Object.assign(it, base); return false;
+}
 // 部屋に相手(ドレッサー、猫足の丸テーブル)があれば、色と形をそろえて、向かい合わせに置く。around の相手は、4つの向きの空いている所
 function facingOf(it, mates) {
   const base = { ...it }, put = (to, m, from) => { if (m[from]) it[to] = m[from]; }; let first;
@@ -642,7 +649,7 @@ function addItem(t, pose) { // pose: テーマで選んだ一覧の画像に写�
   const def = CATALOG[t], pat = def.pats?.[pose] && pose; if (pat) pose = undefined; const it = { id: S.next, t, c: firstColor(pose ? FORMS[t][pose] : def, REAL) };
   if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.flat) { it.pose = firstForm(def); if (!findSpot(it)) it.pose = def.flat; } else if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; } if (pose) it.pose = pose; if (pat) it.pat = pat; if (defOf(it).light) it.lit ??= true;
   if (def.veil && S.items.some(o => defOf(o).pillow && defOf(o).w > 1.3)) it.pose = 'futari';
-  const near = def.bedside && bedsideOf(it) || def.beside && besideOf(it, pose ? [pose === 'country' ? 'ckitchen' : 'kitchen'] : def.beside) || def.facing && facingOf(it, def.facing); if (!near && !it.p && !findSpot(it)) return toast(def.wall ? '壁に空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
+  const near = def.bedside && bedsideOf(it) || def.footside && footOf(it) || def.beside && besideOf(it, pose ? [pose === 'country' ? 'ckitchen' : 'kitchen'] : def.beside) || def.facing && facingOf(it, def.facing); if (!near && !it.p && !findSpot(it)) return toast(def.wall ? '壁に空きがありません' : '置ける場所がありません。何か動かすか、部屋を広げてください');
   S.next++; S.items.push(it); buildView(it); pop(it); setLamps(); fold(true); select(it.id); commit(); find(it); if (def.over) reshape(); darkNote(it);
   if (it.lit && !litNow(it)) toast(TIMES[S.time].name + 'は部屋の明かりを消しています');
 }

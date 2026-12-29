@@ -10,10 +10,10 @@ const MIKAN = '#ee8a1c', FRUIT = 0.0345;
 const poreMap = () => cached(matCache, 'mikanpore', () => { const t = canvasTexture(512, 512, (x, w, h) => { x.fillStyle = '#999'; x.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const a = rnd(i) * w, b = rnd(i + 0.37) * h, r = 2.2 + rnd(i + 0.71) * 2.6, g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, 'rgba(40,40,40,.75)'); g.addColorStop(1, 'rgba(40,40,40,0)'); x.fillStyle = g; x.fillRect(a - r, b - r, r * 2, r * 2); } }); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(9, 9); return t; });
 // 皮の色。素材を選びなおしたら、その素材で描く
 const rind = col => !col.m || col.m === 'gloss' ? skinned('rind' + hexOf(col), () => ({ color: hexOf(col), roughness: 0.42, bumpMap: REAL ? poreMap() : null, bumpScale: 0.6, clearcoat: 0.18, clearcoatRoughness: 0.45, side: THREE.DoubleSide })) : bothSides(col);
-const mikanGeo = s => sheet('mikan' + s, (u, v) => {
+const mikanGeo = s => whole(sheet('mikan' + s, (u, v) => {
   const a = -u * TAU, t = v * Math.PI, wob = 1 + 0.018 * Math.sin(a * 2 + s * 2) + 0.012 * Math.sin(a * 5 + s), r = FRUIT * Math.sin(t) * wob, dent = Math.exp(-Math.pow((1 - v) * 9, 2)) * 0.0045, foot = Math.exp(-Math.pow(v * 9, 2)) * 0.003;
   const rib = 1 - 0.05 * Math.exp(-Math.pow((1 - v) * 5, 2)) * Math.abs(Math.sin(a * 3.5)); return [Math.sin(a) * r * rib, FRUIT * 0.83 - Math.cos(t) * FRUIT * 0.83 - dent + foot, Math.cos(a) * r * rib];
-}, 40, 26, 0.22, 0.11);
+}, 40, 26, 0.22, 0.11));
 const calyx = (k, y, s) => { const g = k.sub(0, y, 0, 0, s), c = M('matte', '#66803a'); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; dab(g, 0.0046, Math.sin(a) * 0.0036, 0, Math.cos(a) * 0.0036, c, 0.62, 0.22, 0.62); } g.cyl(0.0011, 0.0014, 0.0032, 0, 0, 0, M('matte', '#8a7a4a')); };
 function mikan(k, x, y, z, s, col, size = 1, leaf) {
   const g = k.sub(x, y, z, (rnd(s) - 0.5) * 0.7, rnd(s + 4) * TAU); g.g.rotation.z = (rnd(s + 8) - 0.5) * 0.7; g.g.scale.setScalar(size); g.add(mikanGeo(s % 4), rind(col), 0, 0, 0); calyx(g, FRUIT * 1.66 - 0.0042, s);
@@ -50,8 +50,8 @@ function peeled(k) {
     g.add(sheet('kawa' + i, (u, v) => { const q = u * TAU, w = Math.cos(q); return petalAt(i, w, v, 0.0014 + 0.0013 * Math.sin(-q)); }, 28, 22, 0.1, 0.08), col, 0, 0, 0);
     g.add(sheet('wata' + i, (u, v) => petalAt(i, (0.5 - u) * 1.86, 0.02 + v * 0.955, 0.0029), 14, 22, 0.16, 0.2), PITH(), 0, 0, 0);
   }
-  for (let i = 0; i < 8; i++) { const a = i * TAU / 10 + 0.5, m = g.add(wedge(), FLESH(), Math.sin(a) * 0.0012, 0.0035, Math.cos(a) * 0.0012); m.rotation.y = a; } // 10ふさのうち、2つは外してある
-  const lay = (x, z, ry, y) => { const h = k.sub(x, y, z, 0, ry), m = h.add(wedge(), FLESH(), 0, 0, 0); m.rotation.z = Math.PI / 2; m.position.set(0.026, 0, 0); }; lay(0.068, 0.062, 0.5, 0.0065); lay(0.03, 0.084, -0.35, 0.0065);
+  for (let i = 0; i < 8; i++) { const a = i * TAU / 10 + 0.5, m = g.add(whole(wedge()), FLESH(), Math.sin(a) * 0.0012, 0.0035, Math.cos(a) * 0.0012); m.rotation.y = a; } // 10ふさのうち、2つは外してある
+  const lay = (x, z, ry, y) => { const h = k.sub(x, y, z, 0, ry), m = h.add(whole(wedge()), FLESH(), 0, 0, 0); m.rotation.z = Math.PI / 2; m.position.set(0.026, 0, 0); }; lay(0.068, 0.062, 0.5, 0.0065); lay(0.03, 0.084, -0.35, 0.0065);
 }
 
 // ---------- 箱ティッシュ ----------
@@ -287,6 +287,8 @@ const fruitBasket = (k) => { // 持ち手つきのかごに、リボン
   fruitBow(k, 0, top + 0.002, 0.012, k.c2, 1.25);
 }
 // ---------- カットフルーツ ----------
+// 閉じた形の面が内向きだと、部屋の中で自分の影がかかって暗く見える。内向きなら外へ向ける(公開した物の見え方が変わるので分けてある)
+const whole = g => { if (g.userData.whole || !isOut('変更', '果物の明るさ')) return g; g.userData.whole = true; const p = g.attributes.position, x = g.index.array, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(); let v = 0; for (let i = 0; i < x.length; i += 3) v += a.fromBufferAttribute(p, x[i]).dot(b.fromBufferAttribute(p, x[i + 1]).cross(c.fromBufferAttribute(p, x[i + 2]))); return v < 0 ? outward(g) : g; };
 const faceTo = (g, x, y, z) => { if (g.userData.way) return g; g.userData.way = true; const n = g.attributes.normal; let s = 0; for (let i = 0; i < n.count; i++) s += n.getX(i) * x + n.getY(i) * y + n.getZ(i) * z; return s < 0 ? outward(g) : g; };
 // くし形や扇形に切った果物。まん中が原点で、z の向きに皮。a: 開く角度の半分、r0: 芯がわ、R: 皮がわ、t0 と t1: 芯がわと皮がわの厚み
 const cutOf = (g, key, { a, r0, R, t0, t1 }, face, rind) => {
@@ -505,5 +507,5 @@ joinCatalog({
   FORMS.lbeer = { kan: CATALOG.lbeer, glass: like('lbeer', { w: 0.18, d: 0.09, h: 0.14 }), tsubure: like('lbeer', { w: 0.1, d: 0.1, h: 0.13 }), chira: like('lbeer', { low: true, w: 0.36, d: 0.3, h: 0.125 }) };
   FORMS.khob = { gas: CATALOG.khob, ih: like('khob', { h: 0.0095, top: 0.0092 }), gas1: like('khob', { w: 0.36 }), ih1: like('khob', { w: 0.36, h: 0.0095, top: 0.0092 }) };
 }
-globalThis.KOMONO = { mix, ease3, TAU, r4, skinned, fruitGeo, clearOf, NOVEL, HAND }; // kurashi.js でも使う道具
+globalThis.KOMONO = { mix, ease3, TAU, r4, skinned, fruitGeo, clearOf, NOVEL, HAND, faceTo, outward, whole }; // kurashi.js でも使う道具
 }

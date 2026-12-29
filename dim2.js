@@ -1,7 +1,7 @@
 // 仄暗い部屋に合う物の、つづき。ぼろの布団、破れたソファ、古いたんす、洗面台、鉄の扉、割れた鏡など。素材(さびた鉄、古びた木、しみの布)は dim.js
 // ほかのファイルと名前がぶつからないように、全体を { } で囲み、関数は const で書く
 {
-const TAU = 6.28319, mix2 = (a, b, t) => a + (b - a) * t, r4 = p => p.map(v => +v.toFixed(4)), BLACK = M('matte', '#120f0d'), OLDIRON = M('rust', '#4a4640'), COTTON = M('boucle', '#e6decb'), FOAM = M('boucle', '#9c875c');
+const TAU = 6.28319, mix2 = (a, b, t) => a + (b - a) * t, r4 = p => p.map(v => +v.toFixed(4)), BLACK = M('matte', '#120f0d'), OLDIRON = M('rust', '#4a4640'), FOAM = M('boucle', '#9c875c');
 const nail = (k, x, y, z, r = 0.006) => { k.disc(r, 0.003, x, y, z, OLDIRON).castShadow = false; };
 
 // 破れ目。+z を向く。中身がふくらんで見えて、ふちがめくれる。w と h は半分の大きさ
@@ -10,28 +10,19 @@ const tear = (k, x, y, z, rx, ry, w, h, seed, col, fill = FOAM) => {
   g.add(sheet('dyabu' + rim, (u, v) => { const a = u * TAU, r = R(a) * (1 - v); return [Math.cos(a) * r * w, Math.sin(a) * r * h, 0.001 + 0.012 * Math.sqrt(v) * (0.75 + 0.5 * fbm(Math.cos(a) * r * 5 + 30, Math.sin(a) * r * 5 + 30, 999, 999, 3, 644))]; }, 64, 12, w * 6, h * 2), bothSides(fill), 0, 0, 0);
   himo(g, Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, r = R(a) * 1.02; return r4([Math.cos(a) * r * w, Math.sin(a) * r * h, 0.004 + 0.005 * rnd(i + seed)]); }), 0.0036, col, true, 120); return g;
 };
-// はみ出した綿
-const cotton = (k, x, y, z, R, n, seed) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + seed, q = R * Math.sqrt(i / n), s = 0.35 + 0.35 * rnd(seed + i * 3); k.ball(0.03, x + Math.sin(a) * q, y + 0.006 * rnd(i + seed), z + Math.cos(a) * q, COTTON, s * 1.4, s * 0.75, s * 1.2).rotation.set(0, a, 0); } };
 
 // ---------- ぼろの布団 ----------
 const QUILT = { X: 0.54, z0: -0.4, z1: 1.0 };
 const quiltY = (o, x, z) => {
   const { X, z0, z1 } = QUILT, a = Math.abs(x / X), b = Math.abs((z - (z0 + z1) / 2) / ((z1 - z0) / 2)), edge = Math.sqrt(Math.max(0, (1 - Math.pow(Math.min(1, a), 10)) * (1 - Math.pow(Math.min(1, b), 14)))), under = o.under * (1 - ramp(0.46, 0.55, Math.abs(x)));
-  const fold = (fbm(x * 3 + z * 1.4 + 20, z * 4.2 - x + 20, 999, 999, 5, 610) - 0.45) * o.crease + 0.006 * Math.sin((x * 2.2 + z * 3.4) * TAU) * Math.sin(z * 5 + 1); let dip = 0;
-  if (o.tuft) { const px = (Math.abs(x * 4 % 1.5) - 0.75) / 4, pz = ((z + 5) * 3 % 1 - 0.5) / 3; dip = 0.02 * Math.exp(-(px * px + pz * pz) / 0.0011); } return 0.005 + under + edge * Math.max(0.004, o.loft + fold - dip);
+  const fold = (fbm(x * 3 + z * 1.4 + 20, z * 4.2 - x + 20, 999, 999, 5, 610) - 0.45) * o.crease + 0.006 * Math.sin((x * 2.2 + z * 3.4) * TAU) * Math.sin(z * 5 + 1);
+  return 0.005 + under + edge * Math.max(0.004, o.loft + fold);
 };
 const quiltSheet = (k, key, o, col) => k.add(sheet('dfuton' + key, (u, v) => { const p = (u - 0.5) * 2, q = 1 - 2 * v, x = p * QUILT.X * (1 - 0.07 * Math.pow(Math.abs(q), 12)), z = mix2(QUILT.z1, QUILT.z0, (1 - q * (1 - 0.05 * Math.pow(Math.abs(p), 12))) / 2); return [x + 0.014 * Math.sin(z * 8 + x * 3), quiltY(o, x, z), z + 0.012 * Math.sin(x * 9 + 1)]; }, 96, 110, 1.15, 1.42), bothSides(col), 0, 0, 0);
-const onQuilt = (o, cx, cz, a) => (p, q, up) => { const x = cx + Math.cos(a) * p + Math.sin(a) * q, z = cz - Math.sin(a) * p + Math.cos(a) * q; return [x + 0.014 * Math.sin(z * 8 + x * 3), quiltY(o, x, z) + up, z + 0.012 * Math.sin(x * 9 + 1)]; };
 const oldFuton = k => {
-  const kind = k.pose, thin = kind === 'senbei', o = thin ? { under: 0.042, loft: 0.03, crease: 0.075 } : { under: 0.055, loft: 0.076, crease: 0.07, tuft: true }, h = o.under;
-  k.puff(1, h + 0.012, 2.05, 0, 0, 0, k.c2, { r: Math.min(0.03, h / 2), nx: 3, nz: 6, dep: 0.012, soft: 0.004, seed: 3 }); quiltSheet(k, kind, o, k.c);
-  const y = h + 0.006, p = k.puff(0.44, thin ? 0.055 : 0.085, 0.27, 0.03, y, -0.78, k.c3, { r: thin ? 0.026 : 0.04, dep: thin ? 0.02 : 0.026, soft: 0.012, pow: 0.4, seed: 7 }); p.rotation.y = 0.13;
-  if (!thin) { const at = onQuilt(o, 0, 0, 0); k.add(sheet('deri' + kind, (u, v) => { const x = (u - 0.5) * 2 * QUILT.X * 0.985; return at(x, QUILT.z0 + 0.175 - 0.16 * v, 0.002 + 0.02 * Math.sqrt(Math.sin(Math.PI * mix2(0.02, 1, v))) * Math.sqrt(1 - Math.pow(Math.abs(u * 2 - 1), 12))); }, 90, 18, 1.1, 0.18), bothSides(k.c3), 0, 0, 0); } // えりもとの当て布
-  if (kind === 'wata') for (const [x, z, w, d, a, n] of [[-0.24, 0.16, 0.15, 0.075, 0.5, 18], [0.2, 0.5, 0.21, 0.08, -0.35, 24], [-0.2, 0.8, 0.1, 0.055, 0.1, 11]]) {
-    const at = onQuilt(o, x, z, a), R = t => 0.8 + 0.2 * Math.sin(t * 5 + x * 9) + 0.12 * Math.sin(t * 9 + z * 7); k.add(sheet('dwata' + x, (u, v) => { const t = -u * TAU, r = R(t) * (1 - v); return at(Math.sin(t) * r * w, Math.cos(t) * r * d, 0.002 + 0.02 * Math.sqrt(v) * (0.6 + 0.8 * rnd(Math.round(u * 40) + Math.round(v * 8) * 50))); }, 40, 8, w * 6, d * 2), bothSides(COTTON), 0, 0, 0);
-    himo(k, Array.from({ length: 34 }, (_, i) => { const t = i / 34 * TAU; return r4(at(Math.sin(t) * R(t) * w * 1.03, Math.cos(t) * R(t) * d * 1.05, 0.004 + 0.004 * rnd(i))); }), 0.0034, shade(k.c, -0.05), true, 110); const [cx, cy, cz] = at(0, 0, 0.018); cotton(k, cx, cy, cz, d * 1.1, n, x * 10 + 3);
-  }
-  if (kind === 'wata') { cotton(k, 0.47, 0.02, 0.28, 0.05, 6, 2); const g = k.sub(0.2, y + 0.05, -0.68); cotton(g, 0, 0, 0, 0.03, 6, 5); }
+  const o = { under: 0.042, loft: 0.03, crease: 0.075 }, h = o.under;
+  k.puff(1, h + 0.012, 2.05, 0, 0, 0, k.c2, { r: Math.min(0.03, h / 2), nx: 3, nz: 6, dep: 0.012, soft: 0.004, seed: 3 }); quiltSheet(k, 'senbei', o, k.c);
+  const y = h + 0.006, p = k.puff(0.44, 0.055, 0.27, 0.03, y, -0.78, k.c3, { r: 0.026, dep: 0.02, soft: 0.012, pow: 0.4, seed: 7 }); p.rotation.y = 0.13;
 };
 // ---------- 羽毛布団 ----------
 // 1枚の布がふんわり掛かった形。しきぶとんの外へたれて、はしは床になじむ。縫い目は浅く、しわは大小まぜる
@@ -59,9 +50,9 @@ const downFuton = k => {
   const g = k.sub(0.015, h - 0.004, -0.81, 0.03, 0.06); softPillow(g, 'a', 0.335, 0.21, 0.175, k.c3, 694);
 };
 const base = CATALOG.jfuton, oldOne = (c, c2, c3) => ({ ...base, m: c.m, rc: c.c, pal: [c.c, ...FABRIC], two: ['かけぶとん', 'しきぶとん', c2, FABRIC], three: ['まくら', c3, FABRIC], build: oldFuton });
-if (['umou', 'senbei', 'wata'].some(p => isOut('家具', 'jfuton', p))) { // 公開版では、どれかを出すまで、種類のないふとんのまま
-Object.assign(base, { mixed: true, tinted: true, forms: { futsu: ['ふつう'], umou: ['羽毛布団'], senbei: ['せんべい布団'], wata: ['破れて綿が出た'] } });
-FORMS.jfuton = { futsu: base, senbei: { ...oldOne(M('shimi', '#8b8f83'), M('shimi', '#cbbf9f'), M('shimi', '#c6b792')), top: 0.075, pillow: [-0.62, 0.13], h: 0.14 }, umou: { ...oldOne(M('matte', '#efeae0'), M('fabric', '#e4ded0'), M('matte', '#f3efe7')), w: 1.34, d: 2.18, top: 0.235, pillow: [-0.62, 0.21], h: 0.33, build: downFuton }, wata: { ...oldOne(M('shimi', '#8a5a4c'), M('shimi', '#c9bfa6'), M('shimi', '#d2c7ab')), top: 0.13, h: 0.21 } };
+if (['umou', 'senbei'].some(p => isOut('家具', 'jfuton', p))) { // 公開版では、どれかを出すまで、種類のないふとんのまま
+Object.assign(base, { mixed: true, tinted: true, forms: { futsu: ['ふつう'], umou: ['羽毛布団'], senbei: ['せんべい布団'] } });
+FORMS.jfuton = { futsu: base, senbei: { ...oldOne(M('shimi', '#8b8f83'), M('shimi', '#cbbf9f'), M('shimi', '#c6b792')), top: 0.075, pillow: [-0.62, 0.13], h: 0.14 }, umou: { ...oldOne(M('matte', '#efeae0'), M('fabric', '#e4ded0'), M('matte', '#f3efe7')), w: 1.34, d: 2.18, top: 0.235, pillow: [-0.62, 0.21], h: 0.33, build: downFuton } };
 }
 
 // ---------- 破れたソファ ----------
