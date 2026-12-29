@@ -28,14 +28,15 @@ const pane = (x, y, w, h) => { const out = [], b = 0.0011; for (const i of [0, 1
 const frame = (key, w, h, m, t = 0.0007) => cut('frame' + key, (s, hole) => { sheet(w, h, 0.0015)(s); hole([[-w / 2 + t, t], [w / 2 - t, t], [w / 2 - t, h - t], [-w / 2 + t, h - t]]); }, 0.00025);
 const flat = (k, geo, m, x, y, z) => { const o = k.add(geo, m, x, y, z); o.rotation.x = -Math.PI / 2; return o; };
 
-// ふたの開いた封筒。内側に色の紙。ふたの先に、割れた封ろうが残る
+// ふたの開いた封筒。内側に色の紙。ふたの外側に、封ろうが残る
 const EW = 0.166, EH = 0.112;
 const envelope = (k, c, lining) => {
   const p = paper(c); flat(k, cut('env', sheet(EW, EH), 0.0012), p, 0, 0, EH / 2);
   const pocket = cut('envp', s => { poly(s, [[-EW / 2 + 0.001, 0.0005], [EW / 2 - 0.001, 0.0005], [EW / 2 - 0.001, EH - 0.002], [0.012, EH * 0.52]]); s.quadraticCurveTo(0, EH * 0.45, -0.012, EH * 0.52); s.lineTo(-EW / 2 + 0.001, EH - 0.002); }, 0.0008); 
   flat(k, cut('envl', s => poly(s, [[-EW / 2 + 0.003, EH * 0.4], [EW / 2 - 0.003, EH * 0.4], [EW / 2 - 0.003, EH - 0.001], [-EW / 2 + 0.003, EH - 0.001]]), 0.0003), paper(lining), 0, 0.0012, EH / 2); flat(k, pocket, p, 0, 0.0016, EH / 2);
   const flap = (key, m, T) => cut('flap' + key, s => { s.moveTo(-EW / 2 + m, 0); s.lineTo(EW / 2 - m, 0); s.lineTo(0.012, 0.066 - m); s.quadraticCurveTo(0, 0.073 - m, -0.012, 0.066 - m); }, T), f = k.sub(0, 0.0012, -EH / 2, 0, 0); f.g.rotation.x = 0.1; flat(f, flap('a', 0.001, 0.0008), p, 0, 0, 0); flat(f, flap('b', 0.007, 0.0003), paper(lining), 0, 0.0008, 0);
-  const q = f.sub(0, 0.001, -0.057); q.add(once('seal', () => new THREE.LatheGeometry([[0.0101, 0], [0.0098, 0.0012], [0.0088, 0.0027], [0.0071, 0.0029], [0.0062, 0.0021], [0.0001, 0.0021]].map(p => new THREE.Vector2(...p)), 40)), bothSides(M('gloss', '#8f3a36')), 0, 0, 0);
+  const q = f.sub(0, -0.0001, -0.0645); q.g.rotation.x = Math.PI; q.add( // 封ろうは、ふたの外側(開くと下になる面)に付いていて、先からはみ出す
+    once('seal', () => new THREE.LatheGeometry([[0.0001, 0], [0.0101, 0], [0.0098, 0.0012], [0.0088, 0.0027], [0.0071, 0.0029], [0.0062, 0.0021], [0.0001, 0.0021]].map(p => new THREE.Vector2(...p)), 40)), bothSides(M('gloss', '#8f3a36')), 0, 0, 0);
 };
 // 開いたカード。折り目が原点。手前に床の紙、奥に立つ紙。立つ紙の中身は back に入れる
 const CW = 0.158, BASE = 0.098, LEAN = 0.2;
