@@ -91,12 +91,13 @@ function show(bad) {
   $('sub').textContent = T.fileP; $('sub').append(document.createElement('br')); for (const [t, f] of [[T.file, save], [T.just, () => leave('?lang=' + lang)]]) { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $('sub').append(b, ' '); }
 }
 // Xなどのアプリの中のブラウザは、いつものブラウザと保存場所が別。部屋がないまま新しいほうへ送ると「消えた」と思われるので、先に知らせる
-const inApp = () => /Line\/|Twitter|Instagram|FBA[NV]/i.test(navigator.userAgent);
+const inApp = () => /Line\/|Twitter|Instagram|FBA[NV]|; wv[)]/i.test(navigator.userAgent);
 function showApp() {
   const here = location.origin + location.pathname, b = document.createElement('button');
   $('card').hidden = false; $('title').textContent = T.app; $('text').textContent = T.appP; $('go').textContent = T.copy;
   $('go').onclick = async () => { try { await navigator.clipboard.writeText(here); $('go').textContent = T.copied; } catch { prompt(T.copy, here); } };
-  b.textContent = T.fresh; b.onclick = () => leave('?lang=' + lang); $('sub').replaceChildren(b);
+  b.textContent = T.fresh; b.onclick = () => leave('?lang=' + lang + '&app=seen'); // 注意はここで見たので、ゲームではもう出さない
+  $('sub').replaceChildren(b);
 }
 // ゲームの「バックアップ」と同じ形のファイル
 async function save() {
@@ -115,7 +116,7 @@ async function save() {
   } catch (e) { console.warn('部屋を渡せませんでした', e); return show(true); }
   // 部屋がないか、もう渡したあとなら、そのまま新しいほうへ。#stay が付いていれば、もう一度渡せるように残る
   if (!hasRooms() && !get('my-room-moved') && inApp()) return showApp();
-  if (!h.has('stay') && (!hasRooms() || !TRY && get('my-room-moved'))) return leave(location.search);
+  if (!h.has('stay') && (!hasRooms() || !TRY && get('my-room-moved'))) { const q = new URLSearchParams(location.search); if (/^https:\/\/(t\.co|x\.com|twitter\.com)\//.test(document.referrer)) q.set('app', 'x'); return leave(String(q) && '?' + q); } // Xから来たことを、ゲームの注意(note.js)に伝える
   show(false);
 })();
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
