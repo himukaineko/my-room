@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>あの子の部屋</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="好きな家具を置いて、あの子が暮らす3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
+<meta property="og:type" content="website"><meta property="og:title" content="あの子の部屋"><meta property="og:description" content="好きな家具を置いて、あの子が暮らす3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
+<meta property="og:url" content="https://anoko-room.com/"><meta property="og:image" content="https://anoko-room.com/ogp.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://anoko-room.com/">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:20px;background:#f2efeb;color:#262422;font:500 16px/1.7 "Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif}
+main{width:min(420px,100%);background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 8px 30px rgb(40 30 20/.12)}
+main>img{display:block;width:100%;aspect-ratio:1200/630;object-fit:cover}
+div.in{padding:22px 24px 26px;text-align:center}
+h1{margin:0 0 6px;font-size:22px;line-height:1.4;text-wrap:balance}p{margin:0 0 16px;text-wrap:pretty}
+#go{display:block;width:100%;min-height:54px;border:0;border-radius:27px;background:#3a3633;color:#fff;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+#sub{margin:14px 0 0;font-size:14px;color:#6d6862}#sub button{font:inherit;color:inherit;border:0;background:none;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 6px}
+#bar{height:8px;border-radius:4px;background:#e9e4de;overflow:hidden;margin:8px 0}#bar i{display:block;height:100%;width:0;background:#3a3633}
+:focus-visible{outline:3px solid #262422;outline-offset:2px}
+</style>
+</head>
+<body>
+<main id="card" hidden><img src="ogp.jpg" alt=""><div class="in">
+<h1 id="title"></h1><p id="text"></p>
+<button id="go"></button><p id="sub"></p>
+</div></main>
+<noscript><p><a href="https://anoko-room.com/">あの子の部屋は、こちらに引っこししました</a></p></noscript>
+<script>
+// 前の住所(GitHub Pages)に残す入口。ここで作った部屋を、新しい住所の move/ へ渡す。
+// 部屋はサーバーを通さない。住所の # から後ろに少しずつ乗せて、2つのページを行き来しながら渡す(# から後ろはサーバーに送られない)。
+// 渡す相手は NEW だけ。こちらの部屋は、渡したあとも消さない。
+const TRY = location.pathname.endsWith('/entrance/') ? '&try=1' : ''; // 引っこしの前に /entrance/ で試すとき。「渡した」という印を残さない
+const NEW = 'https://anoko-room.com/', PART = 400000, KEYS = ['my-room-v1', 'my-room-layouts-v1', 'my-room-sound2', 'my-room-dock', 'my-room-card', 'my-room-lang'];
+const TEXT = {
+  ja: { t: 'お引っこししました', p: 'あの子の部屋は、新しい場所に移りました。ここで作った部屋も、いっしょに持っていけます。', go: '部屋を持って、新しい場所へ', file: '部屋をファイルに保存', fileP: 'うまく渡せないときは、ファイルに保存して、新しい場所の「レイアウト」の「バックアップ」で読み込めます。', busy: '荷づくりしています…', bad: '部屋を渡せませんでした', badP: '部屋は、ここにちゃんと残っています。もう一度試すか、ファイルに保存してください。', again: 'もう一度試す', fname: 'あの子の部屋-バックアップ', just: '持っていかずに、新しい場所を開く', none: '保存できる部屋がありません', app: 'ここには部屋が見つかりません', appP: 'いまは、アプリの中のブラウザで開いています。いつもSafariやChromeなどで遊んでいるなら、部屋はそちらにあります。この住所をコピーして、いつものブラウザで開いてください。', copy: 'この住所をコピー', copied: 'コピーしました', fresh: 'はじめて遊ぶので、新しい場所を開く' },
+  en: { t: 'We’ve moved!', p: 'Anoko’s Room has a new home. You can bring the rooms you made here with you.', go: 'Bring my rooms to the new home', file: 'Save rooms to a file', fileP: 'If that doesn’t work, save them to a file and load it at the new home under “Layouts” → “Backup”.', busy: 'Packing…', bad: 'Your rooms couldn’t be moved', badP: 'They are still safe here. Try again, or save them to a file.', again: 'Try again', fname: 'anoko-room-backup', just: 'Open the new home without them', none: 'There are no rooms to save', app: 'No rooms found here', appP: 'You’re using a browser inside another app. If you usually play in Safari, Chrome or another browser, your rooms are there. Copy this address and open it in your usual browser.', copy: 'Copy this address', copied: 'Copied', fresh: 'I’m new — open the new home' },
+  ko: { t: '이사했어요', p: '그 아이의 방이 새로운 곳으로 옮겼어요. 여기서 만든 방도 함께 가져갈 수 있어요.', go: '방을 가지고 새로운 곳으로', file: '방을 파일로 저장', fileP: '잘 옮겨지지 않으면 파일로 저장한 뒤, 새로운 곳의 「레이아웃」→「백업」에서 불러올 수 있어요.', busy: '짐을 싸고 있어요…', bad: '방을 옮기지 못했어요', badP: '방은 여기에 그대로 남아 있어요. 다시 시도하거나 파일로 저장해 주세요.', again: '다시 시도', fname: 'anoko-room-backup', just: '가져가지 않고 새로운 곳 열기', none: '저장할 방이 없어요', app: '여기에는 방이 없어요', appP: '지금은 앱 안의 브라우저로 열려 있어요. 평소에 Safari나 Chrome 등에서 놀았다면 방은 그쪽에 있어요. 이 주소를 복사해서 평소 쓰는 브라우저로 열어 주세요.', copy: '이 주소 복사', copied: '복사했어요', fresh: '처음이에요, 새로운 곳 열기' },
+};
+const $ = id => document.getElementById(id);
+const lang = (() => {
+  const q = new URLSearchParams(location.search).get('lang'); let s = null; try { s = localStorage.getItem('my-room-lang'); } catch {}
+  const l = [...(navigator.languages || [navigator.language || ''])].map(v => v.slice(0, 2).toLowerCase());
+  return [q, s].find(v => ['ja', 'en', 'ko'].includes(v)) || (l[0] === 'ko' ? 'ko' : l.includes('ja') ? 'ja' : l.includes('ko') ? 'ko' : 'en');
+})();
+document.documentElement.lang = lang;
+const T = TEXT[lang];
+// 渡している間だけ使う置き場所。ゲームの保存とは別
+async function box(mode, work) {
+  const db = await new Promise((ok, no) => { const r = indexedDB.open('my-room-moving', 1); r.onupgradeneeded = () => r.result.createObjectStore('box'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return new Promise((ok, no) => { const t = db.transaction('box', mode), q = work(t.objectStore('box')); t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onabort = t.onerror = () => { db.close(); no(t.error); }; });
+}
+async function photos(mode, work) { // ゲームと同じ、手持ちの画像の置き場所
+  const db = await new Promise((ok, no) => { const r = indexedDB.open('my-room-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return new Promise((ok, no) => { const t = db.transaction('photos', mode), q = work(t.objectStore('photos')); t.oncomplete = () => { db.close(); ok(q && q.result); }; t.onabort = t.onerror = () => { db.close(); no(t.error); }; });
+}
+
+const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const hasRooms = () => !!(get(KEYS[0]) || get(KEYS[1]));
+const toB64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => no(f.error); f.readAsDataURL(blob); });
+async function allPhotos() {
+  const ids = await photos('readonly', s => s.getAllKeys()), out = {};
+  for (const id of ids) { const b = await photos('readonly', s => s.get(id)); if (b && typeof id === 'string') out[id] = await toB64(b); }
+  return out;
+}
+async function pack(n) {
+  const ls = {}; for (const k of KEYS) { const v = get(k); if (v !== null) ls[k] = v; }
+  const text = JSON.stringify({ v: 1, ls, photos: await allPhotos() });
+  let blob = new Blob([text]), gz = 0;
+  if (window.CompressionStream) { blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); gz = 1; }
+  const b64 = (await toB64(blob)).split(',')[1].replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), of = Math.ceil(b64.length / PART);
+  await box('readwrite', s => { s.clear(); for (let i = 0; i < of; i++) s.put(b64.slice(i * PART, (i + 1) * PART), i); return s.put({ n, of, gz, len: b64.length }, 'meta'); });
+}
+const leave = to => location.replace(NEW + to);
+// 新しいほうから「i 番目をください」と頼まれたとき
+async function give(n, i) {
+  let m = i ? await box('readonly', s => s.get('meta')) : null;
+  if (!i) { $('title').textContent = T.busy; await pack(n); m = await box('readonly', s => s.get('meta')); }
+  if (!m || m.n !== n || !(i < m.of)) throw Error('荷物が見つからない');
+  leave('move/?lang=' + lang + TRY + '#' + new URLSearchParams({ n, i, of: m.of, gz: m.gz, len: m.len }) + '&d=' + await box('readonly', s => s.get(i)));
+}
+async function done(n) {
+  const m = await box('readonly', s => s.get('meta')); if (!m || m.n !== n) throw Error('荷物が見つからない');
+  if (!TRY) try { localStorage.setItem('my-room-moved', String(Date.now())); } catch {} await box('readwrite', s => s.clear());
+  leave('move/?lang=' + lang + TRY + '#ok');
+}
+function show(bad) {
+  $('card').hidden = false; $('title').textContent = bad ? T.bad : T.t; $('text').textContent = bad ? T.badP : T.p; $('go').textContent = bad ? T.again : T.go; $('go').onclick = () => { $('go').disabled = true; leave('move/?lang=' + lang + TRY + '#start'); }; $('go').disabled = false;
+  $('sub').textContent = T.fileP; $('sub').append(document.createElement('br')); for (const [t, f] of [[T.file, save], [T.just, () => leave('?lang=' + lang)]]) { const b = document.createElement('button'); b.textContent = t; b.onclick = f; $('sub').append(b, ' '); }
+}
+// Xなどのアプリの中のブラウザは、いつものブラウザと保存場所が別。部屋がないまま新しいほうへ送ると「消えた」と思われるので、先に知らせる
+const inApp = () => /Line\/|Twitter|Instagram|FBA[NV]/i.test(navigator.userAgent);
+function showApp() {
+  const here = location.origin + location.pathname, b = document.createElement('button');
+  $('card').hidden = false; $('title').textContent = T.app; $('text').textContent = T.appP; $('go').textContent = T.copy;
+  $('go').onclick = async () => { try { await navigator.clipboard.writeText(here); $('go').textContent = T.copied; } catch { prompt(T.copy, here); } };
+  b.textContent = T.fresh; b.onclick = () => leave('?lang=' + lang); $('sub').replaceChildren(b);
+}
+// ゲームの「バックアップ」と同じ形のファイル
+async function save() {
+  let cur = null, list = []; try { cur = JSON.parse(get(KEYS[0])); } catch {} try { list = JSON.parse(get(KEYS[1]))?.list || []; } catch {}
+  if (cur && !cur.rooms) cur = { at: cur.at, look: 'toy', rooms: { toy: cur.room || cur } }; // 前の版の保存データ
+  if (!cur && !list.length) return alert(T.none);
+  let pics = {}; try { pics = await allPhotos(); } catch {}
+  const f = new File([JSON.stringify({ app: 'anoko-room-backup', v: 1, at: +cur?.at || Date.now(), look: cur?.look, rooms: cur?.rooms || {}, plans: list, photos: pics })], T.fname + '.txt', { type: 'text/plain' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+(async () => {
+  const h = new URLSearchParams(location.hash.slice(1)), n = h.get('n'); history.replaceState(null, '', location.pathname + location.search);
+  try {
+    if (h.has('want') && n) return await give(n, +h.get('want'));
+    if (h.has('done') && n) return await done(n);
+  } catch (e) { console.warn('部屋を渡せませんでした', e); return show(true); }
+  // 部屋がないか、もう渡したあとなら、そのまま新しいほうへ。#stay が付いていれば、もう一度渡せるように残る
+  if (!hasRooms() && !get('my-room-moved') && inApp()) return showApp();
+  if (!h.has('stay') && (!hasRooms() || !TRY && get('my-room-moved'))) return leave(location.search);
+  show(false);
+})();
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+</script>
+</body>
+</html>
