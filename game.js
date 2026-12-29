@@ -1947,7 +1947,7 @@ function start(kept) {
   loadPlans(); rebuild(); openTab(tab); history = [JSON.stringify(S)]; cursor = 0; buttons(); status();
   const watchSize = new ResizeObserver(layout); watchSize.observe(stage); layout();
   $('loading').remove(); requestAnimationFrame(frame); connect();
-  offerGift({ pic: () => { const def = FORMS.lcard.ie; return shoot('gift' + look, g => def.build(kitFor(g, def, { pose: 'ie' })), [0.18, 0.5, 1], 0.8, 720); }, add: () => addItem('lcard', 'ie') });
+  offerGift({ pic: () => { const def = FORMS.lcard.hana; return shoot('gift' + look, g => def.build(kitFor(g, def, { pose: 'hana' })), [0.18, 0.6, 1], 0.7, 720); }, add: () => addItem('lcard', 'hana') });
   window.claude?.hot?.snapshot?.(pack);
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);

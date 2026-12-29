@@ -40,7 +40,7 @@ const FORM_TASTES = {
   kspice: { modern: 'chomi', country: 'tool' },
   ltote: { modern: 'kaimono school', basic: 'school', country: 'kaimono' },
   lmikan: { japan: 'kago muki' },
-  lcard: { basic: 'ie hana neko', country: 'ie hana', romance: 'hana' },
+  lcard: { basic: 'hana ie ribon', country: 'ie ribon', romance: 'hana ribon' },
   lgenko: { japan: 'taba kaki', retro: 'kaki', basic: 'chira' },
   lfruit: { modern: 'cut', country: 'kago', romance: 'cut' },
   lbeer: { modern: 'kan glass tsubure chira', retro: 'glass kan', japan: 'glass', basic: 'chira tsubure' },

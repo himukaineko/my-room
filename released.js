@@ -43,7 +43,7 @@ const RELEASED = {
     dglass:reed,clear,smoke dlouver tpedal tbasket:chira,sukkiri jfude:oki,tate jsuzuri jkami:blank,yume,neko cat cattower catsteps catstep bcush:shikaku,maru,ami
     kpan:ryote,fry,katate kspice:chomi,tool scush:kaku,fusa,maru,furiru,heart,neko scush2:natural,chic,kawaii,neko htea:set,stand,pot
     hmake:tray,brush,compact hgown:hiroge,torso hlong:lace,ltorso hrose:nama,dry hlace:ldrape,lheap,lfold lmikan:kago,muki ltissue:hako,case
-    shoem:kawa,sneaker shoef:pumps,sandal,boots lgenko:taba,kaki,chira lcard:ie,hana,neko lbeer:kan,glass,tsubure,chira kdry:hoshi,kago kdan:tsumi,ake,tatami
+    shoem:kawa,sneaker shoef:pumps,sandal,boots lgenko:taba,kaki,chira lcard:hana,ie,ribon lbeer:kan,glass,tsubure,chira kdry:hoshi,kago kdan:tsumi,ake,tatami
     lcup:men,fukuro,kara kdrip:set,mug lasa:you,wa lpan:atsu,fuwa,berry lyomi jtsui:kumiko,matsu
     dmaki:kago,dogu gkoushi:haba1,haba05,haba15,hashira gkoushido:shimaru,aku gzen gpaper dbin:kusuri,isshou,taoreta dkan:itto,baketsu dtsui bten bwagon
     `,
