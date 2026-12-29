@@ -16,6 +16,7 @@
   "コピーしました": "Copied",
   "このまま遊ぶ": "Keep playing here",
   "前の住所で作った部屋がある方はこちら": "I have rooms at the old address",
+  "画面の下に出ている{住所}を押して、「ブラウザで開く」を選ぶと開き直せます。": "Tap {住所} at the bottom of the screen and choose “Open in browser” to reopen the game.",
   "更新があります": "Update available",
   "更新する": "Update",
   "あとで": "Later",
