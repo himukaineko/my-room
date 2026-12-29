@@ -1,5 +1,5 @@
 // グリーティングカード。誰かからもらって、机に置いてある感じ。絵は印刷せず、紙の形と飾りだけで作る。引っこしのお礼(gift.js)で、みんなに渡す
-// 種類: hana 花束が飛び出す / ie 紙の家が立ち上がる / ribon リボンとドライフラワー。全体を { } で囲み、関数は const で書く
+// 種類: hana 花束が飛び出す / ie 紙の家が立ち上がる / ribon リボンとドライフラワー(寝かせて置く)。全体を { } で囲み、関数は const で書く
 {
 const { skinned } = KOMONO, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), TAU = Math.PI * 2, V = (...a) => new THREE.Vector3(...a), css = c => hexOf(c);
 // 厚い紙。細かいせんいが見える。座標がそのまま模様の位置になる形(押し出し、花びら)に使うので、10cmで1回くり返す
@@ -73,8 +73,8 @@ const ie = k => {
 // リボン。道のり f(t) と幅で帯を作る
 const band = (key, f, wide, dir) => once('band' + key, () => { const out = []; patch(out, (u, v) => f(v).add(dir.clone().multiplyScalar((u - 0.5) * wide(v))), 3, 28, V(0, 0, 1)); return mesh(out); });
 const ribon = k => {
-  const w = 0.122, h = 0.17, p = paper(k.c), r = satin(k.c2), g = k.sub(0.004, 0.0005, 0.004, 0, 0.1);
-  for (const s of [1, -1]) { const q = g.sub(-w / 2, 0, 0, 0, s > 0 ? -0.2 : 0.3); q.add(cut('omote', sheet(w, h), 0.0012), p, w / 2, 0, 0); if (s > 0) front(q.sub(w / 2, 0, 0.0012, 0, 0)); }
+  const w = 0.122, h = 0.17, p = paper(k.c), r = satin(k.c2), g = k.sub(0, 0.0014, h / 2, 0, 0); g.g.rotation.x = -Math.PI / 2; // 閉じて、寝かせて置く。表紙が上
+  for (const s of [1, -1]) { const q = g.sub(-w / 2, 0, 0, 0, s > 0 ? -0.035 : 0); q.add(cut('omote', sheet(w, h), 0.0012), p, w / 2, 0, s > 0 ? 0.0012 : -0.0012); if (s > 0) front(q.sub(w / 2, 0, 0.0024, 0, 0)); }
   function front(q) {
     q.add(frame('omote', w - 0.014, h - 0.014), foil(), 0, 0.007, 0);
     q.box(w + 0.0008, 0.0125, 0.0005, 0, 0.0555, 0.0003, M('matte', css(k.c2)), 0.0001);
@@ -87,10 +87,10 @@ const ribon = k => {
   }
 };
 const LINING = { hana: '#d9b7a8', ie: '#a9b7b4', ribon: '#b9b39c' }, MAKE = { hana, ie, ribon };
-const greeting = k => { const p = MAKE[k.pose] ? k.pose : 'hana', stand = p === 'ribon', e = k.sub(stand ? 0.02 : -0.012, 0, stand ? 0.004 : -0.006, 0, stand ? Math.PI + 0.2 : Math.PI - 0.24); envelope(e, '#e6d8c0', LINING[p]); const c = k.sub(stand ? -0.012 : 0.006, 0.0034, stand ? -0.045 : -0.04, 0, stand ? 0.14 : 0.08); MAKE[p](c); };
+const greeting = k => { const p = MAKE[k.pose] ? k.pose : 'hana', lie = p === 'ribon', e = k.sub(lie ? 0.02 : -0.012, 0, lie ? 0.012 : -0.006, 0, lie ? Math.PI + 0.5 : Math.PI - 0.24); envelope(e, '#e6d8c0', LINING[p]); const c = k.sub(lie ? -0.02 : 0.006, 0.0034, lie ? -0.014 : -0.04, 0, lie ? 0.16 : 0.08); MAKE[p](c); };
 
 joinCatalog({
   lcard: { tinted: true, group: 'small', name: 'グリーティングカード', small: true, w: 0.23, d: 0.24, h: 0.15, m: 'matte', rc: '#f5eee1', two: ['カード', '花', M('matte', '#c98a80'), FABRIC], forms: { hana: ['飛び出す花束'], ie: ['飛び出すおうち'], ribon: ['リボンとドライフラワー'] }, build: greeting },
 }, 'basic');
-{ const like = o => ({ ...CATALOG.lcard, ...o }); FORMS.lcard = { hana: CATALOG.lcard, ie: like({ rc: '#b9c8c8', two: ['カード', '屋根', M('matte', '#b9765f'), FABRIC] }), ribon: like({ h: 0.172, rc: '#f3ebdc', two: ['カード', 'リボン', M('matte', '#9a5a55'), FABRIC] }) }; }
+{ const like = o => ({ ...CATALOG.lcard, ...o }); FORMS.lcard = { hana: CATALOG.lcard, ie: like({ rc: '#b9c8c8', two: ['カード', '屋根', M('matte', '#b9765f'), FABRIC] }), ribon: like({ h: 0.03, rc: '#f3ebdc', two: ['カード', 'リボン', M('matte', '#9a5a55'), FABRIC] }) }; }
 }
