@@ -66,6 +66,7 @@ h1{margin:0;font-size:clamp(24px,3.4vw,34px);font-weight:900;line-height:1.1}
 #goback{position:absolute;top:12px;left:50%;translate:-50%;padding:0 20px;border-radius:22px;background:var(--paper);z-index:2;white-space:nowrap}.viewing #goback{display:none}#toast:not([hidden])~#goback{top:64px}
 #glow{position:absolute;pointer-events:none;z-index:1;opacity:0;filter:drop-shadow(0 0 3px #ffd873) drop-shadow(0 0 10px #ffc95a);animation:glow 2s ease-in-out}@keyframes glow{35%,50%{opacity:.9}}
 .near #hint{display:none}
+#count{position:absolute;left:20px;top:10px;margin:0;color:var(--on-sky);font-size:13px;line-height:24px;pointer-events:none;white-space:nowrap}#count b{font-weight:700;font-variant-numeric:tabular-nums}#count.near{left:12px;padding:0 10px;border-radius:12px;background:var(--ink);color:#fff}.viewing #count{display:none}#count:not([hidden])~#hint{margin-top:24px}.lying #count{left:14px;top:0}@media(max-width:640px){#count{left:14px;top:4px;font-size:12px}#count.near{left:8px}#stage:has(:is(#toast,#whole,#goback,#newver):not([hidden])) #count{visibility:hidden}}
 #dial{position:absolute;bottom:18px;left:50%;translate:-50%;width:min(300px,calc(100% - 168px));height:48px;border-radius:24px;background:var(--paper);color:var(--ink);z-index:2;display:grid;place-items:center;overflow:hidden;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
 #dial::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,var(--soft) 1.3px,transparent 1.9px) calc(50% + var(--at,0px)) calc(50% + var(--up,0px))/12px 12px;opacity:.6;-webkit-mask:radial-gradient(closest-side,#000 55%,transparent);mask:radial-gradient(closest-side,#000 55%,transparent)}
 #dial span{position:relative;background:var(--paper);border-radius:12px;padding:0 18px;font-size:14px;line-height:20px;font-weight:700;white-space:nowrap;box-shadow:0 0 6px 8px var(--paper)}
@@ -289,6 +290,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <button id="left" class="round" aria-label="部屋を左に回す"><svg viewBox="0 0 24 24"><path d="M4 12a8 5 0 1 0 8-5H6M9 3.5 5.5 7 9 10.500"/></svg></button>
   <button id="right" class="round" aria-label="部屋を右に回す"><svg viewBox="0 0 24 24"><path d="M20 12a8 5 0 1 1-8-5h6M15 3.500 18.500 7 15 10.500"/></svg></button>
   <div id="dial" role="slider" tabindex="0" aria-label="上下左右になぞって部屋を回す" aria-valuemin="0" aria-valuemax="360" aria-valuenow="41"><span>なぞって回す</span></div>
+  <p id="count" hidden><span>アイテム</span> <b id="countnum" translate="no"></b></p>
   <p id="hint">家具も部屋も、つかんで動かせます</p>
   <button id="whole" hidden>全体を見る</button>
   <button id="goback" hidden>元の見え方に戻す</button>
@@ -371,6 +373,8 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <ul>
         <li><i>新しい</i>住所が anoko-room.com に変わりました。前の住所を開くと、部屋を持って引っこしできます</li>
         <li><i>新しい</i>グリーティングカードが増えました。飛び出す花束、飛び出すおうち、リボンとドライフラワーの3種類です</li>
+        <li><i>新しい</i>置いた物の数が「アイテム 20/300」のように出ます。300個になると、しまうまで足せません</li>
+        <li><i class="fix">直した</i>300個より多く置いた部屋を開きなおすと、多い分が消えていたのを直しました</li>
       </ul>
       <h3>2026年12月29日</h3>
       <ul>
@@ -505,10 +509,10 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="released.js?v=1d71b17c"></script>
+<script src="released.js?v=17c8a00d"></script>
 <script src="drafts.js?v=9bfd65a2"></script>
-<script src="lang-en.js?v=59373f25"></script>
-<script src="lang-ko.js?v=273aadad"></script>
+<script src="lang-en.js?v=ab36dace"></script>
+<script src="lang-ko.js?v=cc033d73"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=7d7bf6cb"></script>
 <script src="materials.js?v=d8d3c127"></script>
@@ -576,7 +580,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="gift.js?v=494c88f7"></script>
 <script src="note.js?v=e9cdfe15"></script>
 <script src="update.js?v=3c25f9a8"></script>
-<script src="game.js?v=bef50d1b"></script>
+<script src="game.js?v=a8206b7f"></script>
 <script>
 // 訪問数を数えるのは、公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {

@@ -78,6 +78,7 @@ const isPhotoId = v => typeof v === 'string' && /^(l:)?[\w-]{1,80}$/.test(v), AL
 VW = { get S() { return S; }, defOf: it => defOf(it), seeOut: it => seeOut(it), isPhotoId, buildRoom: () => buildRoom(), setTime: () => setTime(), redraw: () => redraw(), toast: t => toast(t), commit: () => commit() }; // vista.js に渡す
 const firstView = real => real ? 'leaf' : 'sky';
 // 保存データは壊れていても落ちないように、知っている形だけ受け取る
+const ITEM_MAX = isOut('変更', '置いた物の数') ? 300 : 0; // 1部屋に置ける数。公開版で出すまでは 0(数を出さず、止めない)
 function clean(raw, lk) {
   if (!raw || !Array.isArray(raw.items)) return null;
   const num = (v, a, b, def) => Number.isFinite(v) ? clamp(v, a, b) : def, hex = (c, def) => /^#[0-9a-f]{6}$/i.test(c) ? c : def;
@@ -92,7 +93,7 @@ function clean(raw, lk) {
   for (const [k, list] of [['soil', SOILS], ['soilf', SOIL_FLOORS]]) if (outOnly(k === 'soil' ? '壁のよごれ' : '床のよごれ', list).some(e => e[0] === raw[k])) out[k] = raw[k]; if (Number.isFinite(raw.soilp)) out.soilp = clamp(raw.soilp, 0.1, 1); // よごれ(grime.js)。書いていなければ、なし
   const off = Object.keys(TIMES).filter(t => Array.isArray(raw.off) && raw.off.includes(t)); if (off.length) out.off = off; // 明かりをまとめて消している時間帯
   if (real) out.floorc = hex(raw.floorc, (FL.find(e => e[0] === out.floor) || FL[0])[2]);
-  for (let i of raw.items.slice(0, 300)) {
+  for (let i of raw.items.slice(0, ITEM_MAX ? 2000 : 300)) { // 前に 300 より多く置いた部屋も、消さずに読む
     const moved = { ldrape: 'hlace', lheap: 'hlace', lace: 'hlong', ltorso: 'hlong' }[i?.pose]; if (moved && ['lblanket', 'hgown'].includes(i.t)) i = { ...i, t: moved }; i = unmerge(i); // 前は、ブランケットとドレスの種類の1つだった
     if (i?.t === 'jfuton' && i.pose === 'wata') i = { ...i, pose: 'senbei' }; // 破れたふとんは、せんべい布団に変えた
     if (i?.t === 'lmuki') i = { ...i, t: 'lmikan', pose: 'muki' }; if (i?.t === 'shoef' && i.pose === 'canvas') i = { ...i, t: 'shoem', pose: 'sneaker' }; if (i?.t === 'lfruit' && (!i.pose || i.pose === 'mori' || i.pose === 'dan')) i = { ...i, pose: 'cut' }; // むいたみかんは、前は別の家具だった。レディースのスニーカーは、メンズのほうにまとめた。フルーツの盛り合わせとスタンドは、カットフルーツに変えた
@@ -453,6 +454,7 @@ function placeView(it) {
 }
 function pop(it) { if (!CALM) anims.set(it.id, performance.now()); redraw(); }
 function rebuild() {
+  countItems();
   views.forEach(dropView); views.clear(); anims.clear();
   builtOff = roomOff(); thumbLook(); buildRoom(); S.items.forEach(buildView); touchUp(); setTime();
   if (selected && !byId(selected)) selected = null;
@@ -592,7 +594,9 @@ function findSpot(it) { if (defOf(it).stick && Stick.find(it)) return true;
 }
 
 // ---------- 操作 ----------
-function commit() { Stick.tidy();
+function countItems() { const n = S.items.length, el = $('count'); el.hidden = !ITEM_MAX; $('countnum').textContent = n + '/' + ITEM_MAX; el.classList.toggle('near', n >= ITEM_MAX * 0.9); }
+const isFull = () => ITEM_MAX > 0 && S.items.length >= ITEM_MAX && (toast(`置けるのは${ITEM_MAX}個までです。何かしまうと、また置けます`), true);
+function commit() { Stick.tidy(); countItems();
   touchUp();
   if (!$('toastundo').hidden) $('toast').hidden = true; // 古い「もどす」で別の操作を取り消さないように
   history = history.slice(0, cursor + 1).slice(-79); history.push(JSON.stringify(S)); cursor = history.length - 1; buttons(); save(); Ambient.room(S);
@@ -646,6 +650,7 @@ function reseat(it, old) {
   return true;
 }
 function addItem(t, pose) { // pose: テーマで選んだ一覧の画像に写っていた種類(か柄)。そのまま置く
+  if (isFull()) return;
   const def = CATALOG[t], pat = def.pats?.[pose] && pose; if (pat) pose = undefined; const it = { id: S.next, t, c: firstColor(pose ? FORMS[t][pose] : def, REAL) };
   if (!def.wall) it.r = 0; if (def.light) it.lit = true; if (def.ceil && !def.flush) it.len = def.len; if (def.slide) it.open = def.slide; if (def.cat) Object.assign(it, { pose: 'sit', coat: 'kiji' }); if (def.flat) { it.pose = firstForm(def); if (!findSpot(it)) it.pose = def.flat; } else if (def.forms && !def.forms.heap) it.pose = firstForm(def); else if (def.forms) { it.pose = 'drape'; if (!findSpot(it)) it.pose = 'heap'; } if (pose) it.pose = pose; if (pat) it.pat = pat; if (defOf(it).light) it.lit ??= true;
   if (def.veil && S.items.some(o => defOf(o).pillow && defOf(o).w > 1.3)) it.pose = 'futari';
@@ -661,6 +666,7 @@ function turnItem(it) {
   list.forEach(k => { placeView(k); }); pop(it); setLamps(); showCard(); commit();
 }
 function copyItem(it) {
+  if (isFull()) return;
   const n = { ...it, id: S.next }; delete n.p; delete n.s;
   if (!findSpot(n)) return toast('コピーを置ける場所がありません');
   S.next++; S.items.push(n); buildView(n); pop(n); setLamps(); select(n.id); commit(); find(n); darkNote(n);
