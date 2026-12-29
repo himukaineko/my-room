@@ -1238,6 +1238,7 @@
   "部屋で使っている色": "Colors used in the room",
   "部屋のどこを変えるか": "Part of the room to change",
   "グリーティングカードが増えました。飛び出す花束、飛び出すおうち、リボンとドライフラワーの3種類です": "New greeting cards in 3 kinds: a pop-up bouquet, a pop-up house, and one with a ribbon and dried flowers",
+  "住所が anoko-room.com に変わりました。前の住所を開くと、部屋を持って引っこしできます": "The game has moved to anoko-room.com. Open the old address to bring your rooms with you",
   "次にあげる分（まだ公開していません）": "Coming next (not released yet)",
   "和風の家具と小物が増えました。神棚、金魚鉢、団扇、扇子、西瓜、季節のくだものです": "New Japanese items: a kamidana shrine, goldfish bowl, fans, watermelon and seasonal fruit",
   "窓の外の景色に「日本庭園」と「紅葉の庭」が増えました": "New window views: Japanese garden and Autumn garden",
