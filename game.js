@@ -1246,7 +1246,7 @@ function orbit(dir) { handled(); goal.az = (Math.round((goal.az - 0.72) / (Math.
 // ---------- 下の棚(カタログ)と部屋の設定 ----------
 let thumbGL, thumbScene, thumbCam, thumbSun, thumbHemi; const thumbs = {};
 function thumbLook() { if (thumbGL) { thumbScene.environment = REAL ? thumbScene.userData.env || (thumbScene.userData.env = studio(thumbGL)) : null; thumbSun.intensity = REAL ? 2 : 2.1; thumbHemi.intensity = REAL ? 0.5 : 1.7; } }
-function shoot(key, fill, dir, tight) {
+function shoot(key, fill, dir, tight, px = 176) {
   if (thumbs[key]) return thumbs[key];
   if (!thumbGL) {
     thumbGL = new THREE.WebGLRenderer({ antialias: true, alpha: true }); thumbGL.setSize(176, 176, false);
@@ -1256,8 +1256,10 @@ function shoot(key, fill, dir, tight) {
   const g = new THREE.Group(), keep = envPower; fill(g); thumbScene.add(g); if (REAL) setEnvPower(0.62);
   const ball = new THREE.Box3().setFromObject(g).getBoundingSphere(new THREE.Sphere()), r = ball.radius / Math.sin(0.19) * tight;
   thumbCam.position.set(...dir).setLength(r).add(ball.center); thumbCam.lookAt(ball.center);
+  if (px !== 176) thumbGL.setSize(px, px, false);
   thumbGL.render(thumbScene, thumbCam); thumbScene.remove(g); if (REAL) setEnvPower(keep);
-  return thumbs[key] = thumbGL.domElement.toDataURL();
+  thumbs[key] = thumbGL.domElement.toDataURL(); if (px !== 176) thumbGL.setSize(176, 176, false);
+  return thumbs[key];
 }
 const thumbKey = (t, pose) => look + t + (pose ? '.' + pose : '');
 function thumb(t, pose) {
@@ -1945,6 +1947,7 @@ function start(kept) {
   loadPlans(); rebuild(); openTab(tab); history = [JSON.stringify(S)]; cursor = 0; buttons(); status();
   const watchSize = new ResizeObserver(layout); watchSize.observe(stage); layout();
   $('loading').remove(); requestAnimationFrame(frame); connect();
+  offerGift({ pic: () => { const def = FORMS.lcard.ie; return shoot('gift' + look, g => def.build(kitFor(g, def, { pose: 'ie' })), [0.18, 0.5, 1], 0.8, 720); }, add: () => addItem('lcard', 'ie') });
   window.claude?.hot?.snapshot?.(pack);
 }
 if (window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data);
