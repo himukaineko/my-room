@@ -2078,17 +2078,30 @@ function drawNow() {
   renderer.render(scene, camera);
 }
 
-// 10万人のお礼(gift.js)。「100000」の風船と電飾を、部屋に飾るところ。お知らせの絵は、お礼のスチルの写真
-const TEN = [...'100000'];
-// 見えている壁の、空いている所へまとめて飾る。1回の「もどす」で全部片づく。壁に空きがなければ、場所だけ知らせる
+// 10万人のお礼(gift.js)。お知らせの絵(お礼のスチルの写真)のように、「10」の風船と、いろいろな電飾を部屋に飾るところ
+// 電飾: 種類、「10」の壁か(1 ならとなりの壁)、真ん中から右へ、風船の上のはしから上へ、長さ
+const TENLIGHTS = [['tsubu', 0, 0, 0.42, 2.5], ['tsurara', 0, 0, 0.17, 1.5], ['maru', 1, 0, 0.42, 2.5], ['hoshi', 1, 0, 0.17, 2]];
+// 見えている壁の、空いている所へまとめて飾る。壁に大きな「10」が入らなければ、床に立てる。電飾は「10」の近くから順に、空いている所を探す。1回の「もどす」で全部片づく。壁に空きがなければ、場所だけ知らせる
 function tenPut() {
-  if (ITEM_MAX && S.items.length + TEN.length + 1 > ITEM_MAX) return toast(`置けるのは${ITEM_MAX}個までです。何かしまうと、また置けます`);
-  const start = S.items.length, id = S.next, make = (t, pose, i, more) => ({ id: id + i, t, c: firstColor(FORMS[t][pose], REAL), pose, ...more }), all = l => { S.items.length = start; return l.every(it => { keepIn(it); if (!fits(it)) return false; S.items.push(it); return true; }) || (S.items.length = start, false); };
-  const hidden = (wall, mid, y, size) => { const a = mid - 0.75 * size, b = mid + 0.75 * size, W = S.w / 2, D = S.d / 2, m = 0.9, f = { n: [a, b, -D, m - D], s: [a, b, D - m, D], w: [-W, m - W, a, b], e: [W - m, W, a, b] }[wall]; return S.items.some(o => !o.wall && !o.on && !defOf(o).ceil && frameOf(o).y + defOf(o).h > y - 0.2 * size && hits(f, area(o))); }; // 前に背の高い物があって見えない所
-  const hang = () => { for (const clear of [true, false]) for (const size of [1.5, 1, 0.5]) for (const wall of ['n', 'w', 'e', 's'].filter(wallShown)) { const way = wall === 's' || wall === 'w' ? -1 : 1, w = 0.25 * size, room = (wall === 'n' || wall === 's' ? S.w : S.d) / 2 - 3 * w; if (room < 0) continue;
-    for (const y of [1.5, 1.625, 1.375, 1.75, 1.25, 1.875, 2]) for (let i = 0; i < 40; i++) { const mid = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.125; if (Math.abs(mid) > room || clear && hidden(wall, mid, y, size)) continue; const row = TEN.map((pose, n) => make('psujik', pose, n, { wall, y, u: +(mid + way * (n - 2.5) * w).toFixed(4), size })), lights = make('pdenshoku', 'tsubu', TEN.length, { wall, u: mid, y: +(y + 0.2 * size + 0.17).toFixed(3), len: +(6 * w).toFixed(2), lit: true });
-      if (all([...row, lights]) || all(row)) return S.items.slice(start); } } return null; };
-  const list = hang(); if (!list) return toast('壁に空きがないので、飾れませんでした。「小物・植物」と「照明」の中にあります'); S.next = id + TEN.length + 1; list.forEach(it => { buildView(it); pop(it); }); setLamps(); fold(true); select(null); commit(); find(list[2]); toast('「100000」の風船と電飾を飾りました', true);
+  const start = S.items.length, id = S.next; if (ITEM_MAX && start + 2 + TENLIGHTS.length > ITEM_MAX) return toast(`置けるのは${ITEM_MAX}個までです。何かしまうと、また置けます`);
+  const make = (t, pose, more) => ({ id: id + S.items.length - start, t, c: firstColor(FORMS[t][pose], REAL), pose, ...more }), put = it => { const u = it.u, y = it.y; keepIn(it); return Math.abs(it.u - u) < 0.01 && Math.abs(it.y - y) < 0.01 && fits(it) && !!S.items.push(it); };
+  const walls = ['n', 'w', 'e', 's'].filter(wallShown), wide = wall => (wall === 'n' || wall === 's' ? S.w : S.d) / 2, way = wall => wall === 's' || wall === 'w' ? -1 : 1;
+  const hidden = (wall, mid, half, low) => { const a = mid - half, b = mid + half, W = S.w / 2, D = S.d / 2, m = 0.9, f = { n: [a, b, -D, m - D], s: [a, b, D - m, D], w: [-W, m - W, a, b], e: [W - m, W, a, b] }[wall]; return S.items.some(o => !o.wall && !o.on && !defOf(o).ceil && frameOf(o).y + defOf(o).h > low && hits(f, area(o))); }; // 前に背の高い物があって見えない所
+  const onWall = (sizes, clears) => { for (const clear of clears) for (const size of sizes) for (const wall of walls) { const w = 0.25 * size, room = wide(wall) - w;
+    for (const y of [1.5, 1.375, 1.625, 1.25, 1.75, 1.875, 2]) for (let i = 0; i < 40; i++) { const mid = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.125; if (Math.abs(mid) > room || clear && hidden(wall, mid, w, y - 0.2 * size)) continue;
+      if (['1', '0'].every((pose, n) => put(make('psujik', pose, { wall, y, u: +(mid + way(wall) * (n - 0.5) * w).toFixed(4), size })))) return { wall, mid, y, size }; S.items.length = start; } } return null; };
+  const onFloor = () => { const cx = camera.position.x, cz = camera.position.z, r = Math.abs(cz) >= Math.abs(cx) ? cz > 0 ? 0 : 2 : cx > 0 ? 1 : 3, [rx, rz] = [[1, 0], [0, -1], [-1, 0], [0, 1]][r], fx = -rz, fz = rx, W = S.w / 2, D = S.d / 2, spots = []; // r: カメラのほうを向く向き
+    for (let x = -W + 0.25; x < W; x += 0.125) for (let z = -D + 0.25; z < D; z += 0.125) spots.push([Math.hypot(x, z), x, z]); spots.sort((a, b) => a[0] - b[0]);
+    for (const size of [2.5, 2, 1.5]) for (const [, x, z] of spots) { const w = 0.125 * size, a = [x - rx * w, x + rx * w, x + fx], b = [z - rz * w, z + rz * w, z + fz], f = [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)];
+      if (S.items.some(o => !o.wall && !o.on && !defOf(o).ceil && defOf(o).h > 0.3 && hits(f, area(o)))) continue; // すぐ前に家具がある所は、よける
+      if (['1', '0'].every((pose, n) => { const it = make('psujio', pose, { x: +(x + rx * (2 * n - 1) * w).toFixed(4), z: +(z + rz * (2 * n - 1) * w).toFixed(4), r, size }), { x: X, z: Z } = it; keepIn(it); return Math.hypot(it.x - X, it.z - Z) < 0.01 && fits(it) && S.items.push(it); })) return { wall: walls[0], mid: 0, y: 1.6, size: 2 }; S.items.length = start; } return null; };
+  const at = onWall([2, 1.5], [true]) || onFloor() || onWall([1, 0.5], [true]) || onWall([2, 1.5, 1, 0.5], [false]); if (!at) return toast('壁に空きがないので、飾れませんでした。「小物・植物」と「照明」の中にあります');
+  const next = walls.find(w => w !== at.wall) || at.wall;
+  for (const [pose, side, dx, dy, long] of TENLIGHTS) { const home = side ? next : at.wall, top = at.y + 0.2 * at.size + dy, spots = [];
+    for (const wall of walls) for (const len of [long, 1, 0.6]) for (let u = Math.ceil((len / 2 - wide(wall)) * 8) / 8; u <= wide(wall) - len / 2; u += 0.125) for (let y = 1.25; y <= 2.375; y += 0.0625) {
+      const far = (wall === home ? 0 : 3) + Math.abs(u - (wall === at.wall ? at.mid + way(wall) * dx : 0)); spots.push([far + 1.5 * Math.abs(y - top) + (long - len) + (hidden(wall, u, len / 2, y - 0.2) ? 10 : 0), wall, u, y, len]); }
+    spots.sort((a, b) => a[0] - b[0]); spots.some(([, wall, u, y, len]) => put(make('pdenshoku', pose, { wall, u, y, len, lit: true }))); }
+  const list = S.items.slice(start); S.next = id + list.length; list.forEach(it => { buildView(it); pop(it); }); setLamps(); fold(true); select(null); commit(); find(list[0]); toast(list.length > 2 ? '「10」の風船と、いろいろな電飾を飾りました' : '「10」の風船を飾りました。壁に空きがないので、電飾は飾れませんでした', true);
 }
 
 function start(kept) {
