@@ -29,7 +29,7 @@
   const plans = {};
   const planOf = (n, m) => plans[[n, m]] ||= (() => { for (let half = n * m % 2; half <= n * m; half += 2) { const all = search(n, m, half); if (all.length) return all.reduce((a, b) => score(n, m, b) > score(n, m, a) ? b : a); } })();
   // ます目の数。1畳が 1.8m × 0.9m くらいになるように、たてよこを一緒に選ぶ
-  const cellsOf = (w, d) => { let best = null, low = 9; for (let n = 3; n < 10; n++) for (let m = 3; m < 10; m++) { const a = w / n, b = d / m, bad = Math.abs(Math.log(a / b)) * 2 + Math.abs(Math.log(a / 0.92)) + Math.abs(Math.log(b / 0.92)); if (bad < low) { low = bad; best = [n, m]; } } return best; };
+  const cellsOf = (w, d) => { let best = null, low = 9; for (let n = w < 3 ? 1 : 3; n < 10; n++) for (let m = d < 3 ? 1 : 3; m < 10; m++) { const a = w / n, b = d / m, bad = Math.abs(Math.log(a / b)) * 2 + Math.abs(Math.log(a / 0.92)) + Math.abs(Math.log(b / 0.92)); if (bad < low) { low = bad; best = [n, m]; } } return best; };
 
   // ---------- 形 ----------
   const HERI = 0.032, GAP = 0.0018; // 縁の幅と、畳のすき間
@@ -49,9 +49,10 @@
   const straw = () => texCacheOf ||= canvasTexture(256, 256, (x, w) => { x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, w); x.fillStyle = 'rgba(90,100,40,.17)'; for (let s = 0; s < w; s += 16) x.fillRect(s, 0, 6, w); }); let texCacheOf;
   const tint = (c, v) => '#' + new THREE.Color(c).offsetHSL(0, 0, v).getHexString();
   // 部屋の床にならべる。own は、部屋を作りなおすときに片づける物の印を付ける
-  globalThis.Tatami = { planOf, cellsOf, lay(w, d, c, real, own) {
+  globalThis.Tatami = { planOf, cellsOf, lay(w, d, c, real, own, at) { // at: 仕切られた所に敷くとき(yuka.js)。まん中の場所と、敷いてよい四角
     const { body, heri, gap } = shapes(w, d), toy = (color, map) => { const m = new THREE.MeshStandardMaterial({ color, map: map || null, roughness: 0.9 }); return m; }, out = [];
-    const put = (rects, mat) => { if (!rects.length) { mat.dispose(); return; } const q = own(flat(rects), mat); q.receiveShadow = true; out.push(q); };
+    const cut = rects => rects.flatMap(([x0, z0, x1, z1, ...e]) => at.rects.map(([a, b, p, q]) => [Math.max(x0 + at.x, a), Math.max(z0 + at.z, p), Math.min(x1 + at.x, b), Math.min(z1 + at.z, q), ...e]).filter(r => r[2] - r[0] > 1e-4 && r[3] - r[1] > 1e-4));
+    const put = (rects, mat) => { if (at) rects = cut(rects); if (!rects.length) { mat.dispose(); return; } const q = own(flat(rects), mat); q.receiveShadow = true; out.push(q); };
     if (real) { [0, -0.018, 0.022].forEach((v, i) => put(body[i], surface('igusa', tint(c, v)))); put(heri, surface('fabric', '#39452f')); put(gap, surface('matte', '#2a261c')); }
     else { const t = straw(); t.repeat.set(2, 2); ['#cdcf92', '#c6c98a', '#bcc07f'].forEach((v, i) => put(body[i], toy(v, t))); put(heri, toy('#6d7d4c')); put(gap, toy('#7f8449')); }
     return out;

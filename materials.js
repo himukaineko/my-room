@@ -159,11 +159,11 @@ const realOf = col => typeof col === 'object' ? col : REAL_OF[col] || (REAL_OF[c
 let envPower = 1;
 const realMats = [];
 // 2色の柄と、明かりが透ける布の描き方を材質に足す
-function dress(mat, kind, lit) {
+function dress(mat, kind, lit, c2, bake) { // c2: 2色のタイルの2色目。使っていない emissive に入れて渡す(色を変えても、描き方を作り直さずにすむ)。emissive を使う天井は、bake で直に書く
   const two = PATTERN[kind]?.two; if (!two && !lit) return mat;
   const v = c => { const q = new THREE.Color(c); return `vec3(${[q.r, q.g, q.b].map(n => n.toFixed(4)).join()})`; };
-  const code = (two ? `vec4 tone = texture2D(map, vMapUv); diffuseColor.rgb = mix(mix(${v('#efe9dc')}, diffuseColor.rgb, tone.r) * tone.g, ${v(two)} * tone.g, tone.b);` : '#include <map_fragment>') + (lit ? '\ntotalEmissiveRadiance *= diffuseColor.rgb;' : '');
-  mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', code); }; mat.customProgramCacheKey = () => code; return mat;
+  const code = (two ? `vec4 tone = texture2D(map, vMapUv); diffuseColor.rgb = mix(mix(${!c2 ? v('#efe9dc') : bake ? v(c2) : 'emissive'}, diffuseColor.rgb, tone.r) * tone.g, ${v(two)} * tone.g, tone.b);${c2 && !bake ? ' totalEmissiveRadiance = vec3(0.);' : ''}` : '#include <map_fragment>') + (lit ? '\ntotalEmissiveRadiance *= diffuseColor.rgb;' : '');
+  if (c2 && !bake) mat.emissive.set(c2); mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', code); }; mat.customProgramCacheKey = () => code; return mat;
 }
 // e を付けると、内側から明かりが透けて見える。g はその明かりの色
 function realPaint({ m, c, e, g }) {
@@ -196,12 +196,13 @@ const REAL_WALLS = [['concrete', 'コンクリート', '#bcbbb7'], ['plaster', '
 const REAL_WALL_COLORS = ['#bcbbb7', '#e8e4dc', '#6d6c6b', '#b8806a', '#9a6a45', '#7d8878', '#71808f', '#c9b39c'];
 const REAL_FLOORS = [['concrete', 'モルタル', '#b2b2b0'], ['plank', 'フローリング', '#b98a5e'], ['herring', 'ヘリンボーン', '#8a5d3e'], ['slab', '大理石タイル', '#efece6'], ['tatami', 'たたみ', '#c3bd86'], ['tatami1', '1畳のたたみ', '#c3bd86'], ['carpet', 'カーペット', '#b7afa4']];
 const REAL_FLOOR_COLORS = ['#b2b2b0', '#d9d5cd', '#565554', '#b98a5e', '#8a5d3e', '#4c342a', '#dbbd95', '#efece6'];
-function surface(m, c, side, y = 0) {
+function surface(m, c, side, y = 0, bake) {
   if (imgOf(m)) { // 手持ちの画像
     const map = imgMap(m, y); if (map) { const q = new THREE.MeshStandardMaterial({ map, roughness: 0.9 }); q.userData.env = 1; q.envMapIntensity = REAL ? envPower : 1; q.shadowSide = THREE.DoubleSide; return q; }
     if (!REAL) return new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 0.95 }); m = 'matte'; c = '#dcd8d0';
   }
-  const T = pattern(m), K = { marble: 0.25, slab: 0.22, plank: 0.75, herring: 0.65, matte: 0.95 }[m] || 1.2;
+  let c2; if (isTile(m)) [c, c2 = c] = c.split('/'); // 2色のタイルは「色/色」(yuka.js の duo)
+  const T = pattern(m), K = { marble: 0.25, slab: 0.22, plank: 0.75, herring: 0.65, matte: 0.95, kakutile: 0.26, rokutile: 0.34, ichitile: 0.26 }[m] || 1.2;
   const mat = new THREE.MeshStandardMaterial({ color: c, map: T.map, normalMap: T.normalMap, roughnessMap: T.roughnessMap, roughness: K, side: side || THREE.FrontSide });
-  dress(mat, m); mat.userData.env = 1; mat.envMapIntensity = envPower; mat.shadowSide = THREE.DoubleSide; return mat;
+  dress(mat, m, 0, c2, bake); mat.userData.env = 1; mat.envMapIntensity = envPower; mat.shadowSide = THREE.DoubleSide; return mat;
 }

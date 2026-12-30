@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="好きな家具を置いて、あの子が暮らす3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
 <meta property="og:type" content="website"><meta property="og:title" content="あの子の部屋"><meta property="og:description" content="好きな家具を置いて、あの子が暮らす3Dの部屋を作るゲーム。ブラウザですぐ遊べます。">
-<meta property="og:url" content="https://anoko-room.com/"><meta property="og:image" content="https://anoko-room.com/ogp.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://anoko-room.com/"><meta property="og:image" content="https://anoko-room.com/ogp.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
@@ -147,11 +147,15 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #roomset{height:168px;overflow:hidden auto;padding:8px 20px 4px;display:flex;flex-wrap:wrap;gap:6px 32px;align-items:flex-start;align-content:flex-start}
 #roomset>*{display:none!important}#roomset[data-part=floor]>.floor:not([hidden]),#roomset[data-part=wall]>.wall:not([hidden]),#roomset[data-part=low]>.low:not([hidden]),#roomset[data-part=ceil]>.ceil:not([hidden]),#roomset[data-part=soil]>.soil:not([hidden]),#roomset[data-part=view]>.view:not([hidden]),#roomset[data-part=light]>.light:not([hidden]),#roomset[data-part=size]>.size:not([hidden]){display:flex!important}
 #roomset>.tex:not([hidden]){flex-direction:column}
+#yukaset{flex:0 0 118px;flex-direction:column;align-items:center;gap:4px}#yukamap{width:100%;height:88px}#yukamap svg{display:block;width:100%;height:100%}#yukamap .wall{fill:var(--ink)}#yukamap .base{fill:var(--paper)}#yukamap [data-yuka]{cursor:pointer;opacity:.5;outline-offset:-2px}#yukamap .on{opacity:1}#yukamap .dot{fill:var(--accent);stroke:#fff;stroke-width:.07;pointer-events:none}#yukaset .chip{min-height:32px;padding:0 14px;font-size:13px}#yukaset .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}#yukaset p{display:none;margin:0;font-size:13px;color:var(--soft)}body:not(.side) #roomset:has(>#yukaset:not([hidden]))>:is(#floors,#papers,#lows){flex:1 1 0}body:not(.side) #roomset:has(>#yukaset:not([hidden]))>.colors{flex:1 0 100%}
+@media(min-height:561px){body:not(.side) #roomset:is([data-part=floor],[data-part=wall]):has(>#yukaset:not([hidden])){height:196px}body:not(.side) #roomset[data-part=low]:has(>#yukaset:not([hidden])){height:244px}}@media(max-height:560px){body:not(.side) #yukamap{height:58px}}
 .tiles{padding-bottom:6px;flex:1 0 100%;min-width:0;max-width:100%;gap:6px;overflow-x:auto;scrollbar-width:thin}
 .tiles button{flex:0 0 86px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;padding:4px 2px 5px;border-radius:14px;font-size:12px;line-height:1.3;font-weight:500;white-space:nowrap}
 .tiles i{display:grid;place-items:center;width:78px;height:62px;border-radius:10px;background:var(--tint) url(tiles.jpg) 0 0/800% auto;box-shadow:inset 0 0 0 1px rgb(40 10 40/.12)}.tiles i.pic{background:var(--tint) center/cover}
 .tiles button:hover{background:var(--tint)}.tiles button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);font-weight:700}
 #roomset .any b{font-weight:500}
+.colors button.none{background:linear-gradient(45deg,transparent 46%,var(--ink) 46% 54%,transparent 54%) var(--paper)}@media(max-width:640px){#roomset .colors.two h2{display:block;flex:none;width:100%;margin:0}#roomset .colors.two{flex-wrap:wrap}}
+@media(min-width:1080px){body:not(.side) #roomset.duo:has(>#yukaset:not([hidden]))>.colors.colors{flex:0 1 auto}body:not(.side) #roomset.duo:has(>#yukaset:not([hidden]))>:is(#floors,#papers,#lows){flex:1 1 calc(100% - 160px)}}@media(min-width:641px) and (max-width:1079px) and (min-height:561px){body:not(.side) #roomset.duo.duo:has(>#yukaset){height:240px}body:not(.side) #roomset.duo.duo[data-part=low]:has(>#yukaset){height:284px}}@media(max-width:640px) and (min-height:561px){body:not(.side) #roomset.duo.duo:has(>#yukaset){height:262px}body:not(.side) #roomset.duo.duo[data-part=low]:has(>#yukaset){height:304px}}
 @media(min-width:641px){body:not(.side) #roomset>.tex{flex:1 0 100%;max-width:none;flex-direction:row!important;align-items:center;gap:20px}body:not(.side) #roomset .txsize{flex:0 1 300px}body:not(.side) #roomset .tex p{margin:0}body:not(.side) #roomset .strip{margin-top:0}body:not(.side) #roomset .strip button{flex-basis:40px;height:40px}}
 @media(max-width:640px){#roomkinds{padding:8px 10px 0;gap:0;justify-content:space-between}#roomkinds button{padding:0 min(9px,var(--gap,1.6vw))}#roomset .size{flex:1 0 100%;flex-wrap:nowrap}#roomset .size h2{display:none}#roomset .step{flex:1;justify-content:space-between;padding-left:10px}#roomset .step button{width:38px}#roomset .step output{min-width:46px}#roomset .size .chip{flex:1 1 auto;padding:0 6px;font-size:13px}#roomset{padding-left:14px;padding-right:14px}body:not(.side) #roomset[data-part=low]:has(#lowset:not([hidden])){height:216px}#roomset #lowset{flex:1 0 100%;flex-wrap:nowrap}#roomset #lowset input{flex:1;width:auto}#roomset .colors{flex:1 0 100%;flex-wrap:nowrap;gap:3px}#roomset .colors h2,#roomset .any b{display:none}#roomset .colors>div{flex-wrap:nowrap;gap:3px}#roomset .colors button{flex:none;--s:min(34px,(100vw - 74px)/9 - 3px);width:calc(var(--s));height:calc(var(--s));min-height:0;padding:0}#roomset .any input{width:36px}}
 #roomset section{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
@@ -186,7 +190,9 @@ body:not(.side) #roomset .soil.tiles{flex:0 1 auto}#roomset #soilset input{width
 #roomset .tex{flex:1 1 100%;max-width:560px;background:none}
 #photonote{margin:6px 0 0;color:var(--soft)}
 #poswrap,#hangwrap,#spanwrap,#openwrap{display:flex;align-items:center;gap:10px;min-height:40px}
-#poswrap input,#hangwrap input,#spanwrap input,#openwrap input{flex:1;accent-color:var(--ink)}
+#itawrap label{display:flex;align-items:center;gap:10px;min-height:40px}#itawrap span{min-width:3.2em}#itawrap input{flex:1;min-width:0;accent-color:var(--ink)}#itawrap output,#vinewrap output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+#growwrap,#vinewrap{display:flex;align-items:center;gap:10px;min-height:40px}#growwrap output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+#growwrap input,#poswrap input,#hangwrap input,#spanwrap input,#openwrap input,#vinewrap input{flex:1;accent-color:var(--ink)}
 #album{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}
 #album button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}
 #album button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
@@ -219,7 +225,7 @@ body:not(.picked) #stage:has(#card:not([hidden])) :is(.round,#dial){visibility:h
 .side :is(#goods,#goods.tall,#plans,#roomset){grid-area:list;height:auto;overflow:hidden auto;scrollbar-width:thin;padding:10px 12px 16px}
 .side #goods{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-auto-rows:max-content;align-content:start}.side #goods button{padding:6px 4px 8px}.side #goods img{max-width:100%;height:auto;aspect-ratio:1}
 .side #plans{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));justify-items:center;align-content:start}.side .plan{width:140px}
-.side #roomset{gap:14px;align-content:flex-start}.side #roomset section{flex:1 1 100%}.side #roomset h2{flex:1 0 100%;margin:0}.side #roomset>.tiles{display:none!important}.side #roomset[data-part=floor]>.floor.tiles,.side #roomset[data-part=wall]>.wall.tiles,.side #roomset[data-part=low]>.low.tiles,.side #roomset[data-part=ceil]>.ceil.tiles,.side #roomset[data-part=soil]>.soil.tiles,.side #roomset[data-part=view]>.view.tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}.side .tiles i{width:100%;height:auto;aspect-ratio:1.2}.side #roomset :is(#glowset,#lowset) input{flex:1;width:auto}
+.side #roomset{gap:14px;align-content:flex-start}.side #yukaset{flex:1 0 100%}.side #yukamap{height:150px}.side #yukaset p{display:block}.side #roomset section{flex:1 1 100%}.side #roomset h2{flex:1 0 100%;margin:0}.side #roomset>.tiles{display:none!important}.side #roomset[data-part=floor]>.floor.tiles,.side #roomset[data-part=wall]>.wall.tiles,.side #roomset[data-part=low]>.low.tiles,.side #roomset[data-part=ceil]>.ceil.tiles,.side #roomset[data-part=soil]>.soil.tiles,.side #roomset[data-part=view]>.view.tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}.side .tiles i{width:100%;height:auto;aspect-ratio:1.2}.side #roomset :is(#glowset,#lowset) input{flex:1;width:auto}
 .side.stowed #unstow{width:48px;height:100%;padding:20px 0;flex-direction:row;justify-content:flex-start;gap:8px;writing-mode:vertical-rl;border-radius:0 24px 0 0}.side.stowed #unstow svg{rotate:90deg}
 @media(min-width:960px){#card{padding-top:0}#card header{position:sticky;top:0;z-index:2;margin:0 -14px;padding:16px 14px 0;background:var(--paper);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#card header::before{content:"";position:absolute;top:7px;left:50%;translate:-50%;width:40px;height:4px;border-radius:2px;background:var(--soft);opacity:.4}#card header:hover::before{opacity:.9}#card.held,#card.held header{cursor:grabbing}#card header #cardclose{top:8px;right:8px}}
 #menu,#menubox,#cardclose span{display:none}
@@ -325,6 +331,9 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
     <div class="colors" id="colors"><div id="swatches"></div><label class="any"><input type="color" id="anycolor">好きな色</label><div id="used" role="group" aria-label="部屋で使っている色"><span>部屋の色</span><div id="usedlist"></div></div></div>
     <label id="hangwrap" hidden>吊るす高さ<input type="range" id="hang" step="0.05"></label>
     <label id="spanwrap" hidden>長さ<input type="range" id="span" min="0.5" max="7" step="0.25"></label>
+    <div id="itawrap" role="group" aria-label="板の大きさ" hidden><label><span>長さ</span><input type="range" id="italen"><output></output></label><label><span>奥行き</span><input type="range" id="itadep"><output></output></label><label><span>高さ</span><input type="range" id="itatop"><output></output></label></div>
+    <label id="vinewrap" hidden>つるの長さ<input type="range" id="vine" step="0.05"><output></output></label>
+    <label id="growwrap" hidden>大きさ<input type="range" id="grow" step="0.25"><output></output></label>
     <label id="openwrap" hidden>開けぐあい<input type="range" id="open" min="0" max="1" step="0.05"></label>
   </div>
   <input type="file" id="texfile" accept="image/*" aria-label="素材にする画像のファイル" hidden>
@@ -364,17 +373,31 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <h3>次にあげる分（まだ公開していません）</h3>
       <ul>
         <li><i>新しい</i>天井までの仕切り壁が増えました。窓やドアを付けると、裏からも見えます。壁どうしは、つなげると一体になります</li>
+        <li><i>新しい</i>仕切り壁で分けた所ごとに、床と壁を変えられます。仕切り壁は、表と裏で別の壁になります。「部屋の設定」の見取り図か、部屋の床を押して選びます</li>
+        <li><i>新しい</i>床と壁にタイルが増えました。角タイル、六角、市松の3種類で、2色の組み合わせも選べます</li>
         <li><i>新しい</i>和風の小物が増えました。金魚鉢、団扇、扇子、西瓜、季節のくだものです</li>
         <li><i>新しい</i>足元のベンチと、大小のトランクが増えました。ベッドがあれば、足元に置かれます</li>
         <li><i>新しい</i>グランドピアノと椅子、メトロノーム、楽譜、譜面台、大きな花のランプが増えました</li>
         <li><i>新しい</i>暮らしの小物が増えました。フルーツと、脱ぎ散らかした服です</li>
         <li><i>新しい</i>箱が増えました。段ボール箱とプレゼント箱です。猫を中に入れられます。猫のポーズに「ひょっこり」も入りました</li>
-        <li><i>新しい</i>キッチンの上に付ける吊戸棚が増えました。壁のない天井にも付きます。種類で、換気扇にもできます</li>
+        <li><i>新しい</i>キッチンの上に付ける吊戸棚と、換気扇が増えました。壁のない天井にも付きます。棚の下には、薄い換気扇も付けられます</li>
         <li><i>新しい</i>壁のコートかけと、壁に立てかけるはしご、かけられる服と帽子が増えました。服を近くに動かすと、そのままかかります。カーディガン、ドレス、トートバッグもかけられます。洋服ラックは「服なし」にすると、好きな服をかけられます</li>
         <li><i>新しい</i>クローゼットの折れ戸と、ウォークインクローゼットのドアが増えました。開けぐあいを変えると、中の服が見えます。仕切り壁に付けると、向こうの部屋へ通じます</li>
+        <li><i>新しい</i>机まわりの物が増えました。手帳と文房具、ペン立て、画材、ペンタブ、液タブと、色を選べるペンライトです</li>
+        <li><i>新しい</i>壁や家具の横に付けられるカウンター板が増えました。長さ、奥行き、高さを変えられます。上に小物を置けて、いすも入ります。部屋の角でくっつけると、1枚につながります</li>
+        <li><i>新しい</i>アイアンラックに種類が増えました。雑貨つきと、好きな物をのせられる「棚だけ」です。棚を選んでから小物を足すと、その棚に置かれます</li>
+        <li><i>新しい</i>座椅子に、布張りの種類が増えました</li>
+        <li><i>新しい</i>マガジンラックと、ベッドサイドテーブルが増えました。ベッドサイドテーブルは、ベッドがあれば横に置かれます</li>
+        <li><i>新しい</i>「お風呂・トイレ」のタブができました。お風呂、猫足のバスタブ、シャワー、シャワーブース、トイレがあります。お湯の色も変えられます</li>
+        <li><i>新しい</i>洗面台が3つと、大きな鏡があります。造り付けの洗面台は、並べると2人用になります</li>
+        <li><i>新しい</i>窓のガラスを、すりガラスに変えられます。窓を選んで「すりガラス」を押すと、外の明るさと色だけが見えます</li>
+        <li><i>新しい</i>お風呂やトイレに合う小さな窓が増えました。上が手前にたおれる窓と、ガラスの羽根が回るルーバー窓です</li>
+        <li><i>新しい</i>ロフトベッドの下にぴったり入るベッドが増えました。入れると2段ベッドになり、一緒に動かせます。1つだけでも使えます</li>
       </ul>
       <h3>2026年12月30日</h3>
       <ul>
+        <li><i>新しい</i>10万人アクセスありがとうございます！お礼に、数字の風船が増えました。0から9まであり、壁に貼る物と、床や机に置く物があります。続けて足すと、右に並びます。大きさも変えられます</li>
+        <li><i>新しい</i>光る電飾が増えました。小さな電球、丸い電球、星、つららの4種類です。カラフルと1色から、電球の色を選べます。壁にも、家具のふちにも付きます</li>
         <li><i>新しい</i>お祝いの物が増えました。パーティーの飾り、風船、ケーキ、クラッカー、シャンパンと、お正月のおせち、しめ飾り、だるま、招き猫です</li>
         <li><i>新しい</i>和室に合う大きな座卓と、神棚が増えました。床には、1畳ずつ互い違いに敷いた畳が増えました</li>
         <li><i>新しい</i>ワンプレートごはんが増えました。カレーライス、オムライス、ナポリタンです</li>
@@ -490,14 +513,18 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <div id="plans" hidden></div>
   <div id="roomkinds" role="group" aria-label="部屋のどこを変えるか" hidden></div>
   <div id="roomset" hidden>
+    <div id="yukaset" class="floor wall low" role="group" aria-label="変える所" hidden><div id="yukamap"></div><button id="yukaall" class="chip">部屋ぜんぶ</button><p>変える所を選べます。部屋の床を押しても選べます</p></div>
     <div id="floors" class="tiles floor" role="group" aria-label="床の素材"></div>
     <div id="floortex" class="tex floor" role="group" aria-label="床の画像" hidden></div>
     <section class="colors floor" id="floorcolors"><h2>色</h2><div id="floorcs" role="group" aria-label="床の色"></div><label class="any"><input type="color" id="floorany"><b>好きな色</b></label></section>
+    <section class="colors floor two" id="floorcolors2" hidden><h2>2色目</h2><div id="floorcs2" role="group" aria-label="床の2色目"></div><label class="any"><input type="color" id="floorany2"><b>好きな色</b></label></section>
     <div id="papers" class="tiles wall" role="group" aria-label="壁の素材"></div>
     <div id="walltex" class="tex wall" role="group" aria-label="壁の画像" hidden></div>
     <section class="colors wall" id="wallcolors"><h2>色</h2><div id="wallcs" role="group" aria-label="壁の色"></div><label class="any"><input type="color" id="wallany"><b>好きな色</b></label></section>
+    <section class="colors wall two" id="wallcolors2" hidden><h2>2色目</h2><div id="wallcs2" role="group" aria-label="壁の2色目"></div><label class="any"><input type="color" id="wallany2"><b>好きな色</b></label></section>
     <div id="lows" class="tiles low" role="group" aria-label="下の壁の種類"></div>
     <section class="colors low" id="lowcolors"><h2>色</h2><div id="lowcs" role="group" aria-label="下の壁の色"></div><label class="any"><input type="color" id="lowany"><b>好きな色</b></label></section>
+    <section class="colors low two" id="lowcolors2" hidden><h2>2色目</h2><div id="lowcs2" role="group" aria-label="下の壁の2色目"></div><label class="any"><input type="color" id="lowany2"><b>好きな色</b></label></section>
     <section class="low" id="lowset"><h2><label for="lowh">高さ</label></h2><input type="range" id="lowh" min="0.3" max="1.6" step="0.05"><output id="lownum" for="lowh"></output></section>
     <div id="ceils" class="tiles ceil" role="group" aria-label="天井の素材"></div>
     <section class="colors ceil" id="ceilcolors"><h2>色</h2><div id="ceilcs" role="group" aria-label="天井の色"></div><label class="any"><input type="color" id="ceilany"><b>好きな色</b></label></section>
@@ -517,13 +544,13 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="released.js?v=77f68fad"></script>
+<script src="released.js?v=12a13167"></script>
 <script src="drafts.js?v=9bfd65a2"></script>
-<script src="lang-en.js?v=e8ab1691"></script>
-<script src="lang-ko.js?v=028eb9f7"></script>
+<script src="lang-en.js?v=1658e970"></script>
+<script src="lang-ko.js?v=f3e3592e"></script>
 <script src="lang.js?v=dc92418c"></script>
-<script src="furniture.js?v=a795aa3b"></script>
-<script src="materials.js?v=4660e815"></script>
+<script src="furniture.js?v=03321b06"></script>
+<script src="materials.js?v=e489b9ee"></script>
 <script src="modern.js?v=d23fb187"></script>
 <script src="view.js?v=3d2ef16f"></script>
 <script src="outlook.js?v=37469be1"></script>
@@ -552,7 +579,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="rack.js?v=9f7b78a6"></script>
 <script src="cook.js?v=905a2fad"></script>
 <script src="fridge.js?v=cfdd4266"></script>
-<script src="real.js?v=6c5b1b4a"></script>
+<script src="real.js?v=3209eca2"></script>
 <script src="sofacush.js?v=b32b25ba"></script>
 <script src="romance.js?v=24eb1faa"></script>
 <script src="salon.js?v=d07a8b59"></script>
@@ -560,41 +587,52 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="komono.js?v=2cc2eb50"></script>
 <script src="kurashi.js?v=bb24a6d2"></script>
 <script src="gohan.js?v=670b667d"></script>
-<script src="oiwai.js?v=44df6a11"></script>
+<script src="oiwai.js?v=a8f62239"></script>
+<script src="suji.js?v=bf16a336"></script>
 <script src="hako.js?v=f68fccc0"></script>
+<script src="bungu.js?v=8c698037"></script>
 <script src="card.js?v=858b2823"></script>
 <script src="oomono.js?v=eab8e9d7"></script>
 <script src="grime.js?v=d6ddf4ac"></script>
 <script src="dim.js?v=b8e012dc"></script>
 <script src="dim2.js?v=df0704d4"></script>
 <script src="dim3.js?v=30e31d8b"></script>
-<script src="dim4.js?v=4704607f"></script>
+<script src="tsuru.js?v=b0a12b8c"></script>
+<script src="denshoku.js?v=1123bc7e"></script>
+<script src="dim4.js?v=774d4fa5"></script>
 <script src="nimotsu.js?v=d1f55c54"></script>
-<script src="tatami.js?v=27f7e04b"></script>
-<script src="wafu.js?v=bb9cee70"></script>
+<script src="tatami.js?v=12b6b204"></script>
+<script src="wafu.js?v=ef71cf81"></script>
 <script src="loft.js?v=95b94435"></script>
-<script src="tsuri.js?v=6d287be9"></script>
+<script src="nidan.js?v=8a65be3d"></script>
+<script src="tsuri.js?v=4f9edded"></script>
 <script src="kake.js?v=49a52404"></script>
 <script src="closet.js?v=dc38ad3b"></script>
-<script src="kabe.js?v=b126f19b"></script>
-<script src="dado.js?v=adbefcab"></script>
+<script src="ita.js?v=fc209fa2"></script>
+<script src="soba.js?v=a8990b21"></script>
+<script src="bath.js?v=19d34b35"></script>
+<script src="senmen.js?v=890b166d"></script>
+<script src="suri.js?v=f2b330cf"></script>
+<script src="kabe.js?v=34fb2cca"></script>
+<script src="yuka.js?v=97257c0a"></script>
+<script src="dado.js?v=bf6e9c5d"></script>
 <script src="pendant.js?v=885eb246"></script>
 <script src="hidden.js?v=0fa27c30"></script>
-<script src="ceiling.js?v=8bd1a3f9"></script>
+<script src="ceiling.js?v=d8079061"></script>
 <script src="plans.js?v=db03a434"></script>
 <script src="doors.js?v=ae00e421"></script>
 <script src="sound.js?v=913f8bfb"></script>
 <script src="ambient.js?v=24911060"></script>
 <script src="export.js?v=df02ded7"></script>
 <script>hideDrafts()</script>
-<script src="order.js?v=5a84a39e"></script>
-<script src="tastes.js?v=8821a450"></script>
-<script src="stick.js?v=e775d09e"></script>
-<script src="find.js?v=590bddc0"></script>
-<script src="gift.js?v=494c88f7"></script>
+<script src="order.js?v=d60c2a45"></script>
+<script src="tastes.js?v=58f59caa"></script>
+<script src="stick.js?v=57264447"></script>
+<script src="find.js?v=2c5f1a15"></script>
+<script src="gift.js?v=727d7d2d"></script>
 <script src="note.js?v=e9cdfe15"></script>
 <script src="update.js?v=3c25f9a8"></script>
-<script src="game.js?v=20494870"></script>
+<script src="game.js?v=52f92907"></script>
 <script>
 // 訪問数を数えるのは、公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {

@@ -153,7 +153,7 @@ function windowFrame(k, w, h) {
 // 窓の外の空(時間帯で絵が変わる。game.js が描く)
 const SKY = new THREE.MeshBasicMaterial({ color: '#ffffff' });
 
-const GROUPS = [['rest', '寝る・くつろぐ'], ['desk', '机・椅子'], ['store', '収納'], ['light', '照明'], ['tech', 'テレビ・家電'], ['small', '小物・植物'], ['season', '季節'], ['rug', 'ラグ'], ['wall', 'ドア・窓・壁']];
+const GROUPS = [['rest', '寝る・くつろぐ'], ['desk', '机・椅子'], ['store', '収納'], ['bath', 'お風呂・トイレ'], ['light', '照明'], ['tech', 'テレビ・家電'], ['small', '小物・植物'], ['season', '季節'], ['rug', 'ラグ'], ['wall', 'ドア・窓・壁']];
 
 const CATALOG = {
   bed: { two: ['ふとん', 'フレーム', OAK, WOOD], three: ['シーツ', WHITE, FABRIC], group: 'rest', name: 'シングルベッド', w: 1, d: 2, h: 0.9, top: 0.5, pal: FABRIC, build: k => bed(k, 1, [0]) },
@@ -227,7 +227,7 @@ function canvasTexture(w, h, draw) {
   return t;
 }
 // 幅1m × 高さ2.5m ぶんの壁紙
-const wallTexture = (kind, col) => canvasTexture(256, 640, (x, w, h) => {
+const wallTexture = (kind, col) => isTile(kind) ? canvasTexture(512, 1280, (x, w, h) => toyTile(kind, x, w, h, 1, 2.5, col)) : canvasTexture(256, 640, (x, w, h) => {
   const alt = shade(col, new THREE.Color(col).getHSL({}).l > 0.5 ? -0.06 : 0.06);
   x.fillStyle = col; x.fillRect(0, 0, w, h); x.fillStyle = alt;
   if (kind === 'stripe') for (let i = 0; i < 4; i++) x.fillRect(i * 64, 0, 32, h);
@@ -236,7 +236,7 @@ const wallTexture = (kind, col) => canvasTexture(256, 640, (x, w, h) => {
   if (kind === 'panel') { x.fillStyle = '#f7f3ec'; x.fillRect(0, h * 0.62, w, h); x.fillStyle = '#d9d0c2'; x.fillRect(0, h * 0.62, w, 5); for (let i = 0; i < 4; i++) x.fillRect(i * 64, h * 0.62, 3, h); }
 });
 // 2m × 2m ぶんの床
-const floorTexture = kind => canvasTexture(1024, 1024, (x, w) => {
+const floorTexture = (kind, col) => canvasTexture(1024, 1024, (x, w) => {
   if (kind === 'wood' || kind === 'dark') {
     const base = kind === 'wood' ? '#d6a06a' : '#7d5140';
     for (let r = 0; r < 12; r++) for (let i = -1; i < 2; i++) {
@@ -252,7 +252,7 @@ const floorTexture = kind => canvasTexture(1024, 1024, (x, w) => {
     }
   } else if (kind === 'tile') {
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#f4f0e8' : '#9cc3c4'; x.fillRect(i * 128, j * 128, 128, 128); x.strokeStyle = '#d5d0c6'; x.lineWidth = 3; x.strokeRect(i * 128, j * 128, 128, 128); }
-  } else {
+  } else if (isTile(kind)) toyTile(kind, x, w, w, 2, 2, col); else { // タイルは yuka.js
     x.fillStyle = '#cfa9a3'; x.fillRect(0, 0, w, w);
     for (let i = 0; i < 16000; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.14)' : 'rgba(110,50,50,.1)'; x.fillRect(Math.random() * w, Math.random() * w, 4, 4); }
   }

@@ -16,6 +16,8 @@ const ruffle = (seed) => cached(geoCache, 'oiwaipom' + seed, () => solid('oiwaip
 // 房。上が原点
 const tassel = (g, x, y, z, L, col) => { const s = g.sub(x, y, z); s.add(heap('oiwaitassel', put => { put(ball(12, 8), [0, -0.006, 0], [0, 0, 0], [0.0075, 0.008, 0.0075]); put(cylOf(0.0058, 0.0058, 0.006), [0, -0.019, 0]); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 0.0062 * Math.sqrt((i + 0.5) / 46), e = 1.6 + rnd(i) * 0.9; put(new THREE.BoxGeometry(0.0021, 1, 0.0007), [Math.sin(a) * r * (1 + e) / 2, -0.018 - 0.055, Math.cos(a) * r * (1 + e) / 2], [-Math.cos(a) * r * e * 4, a, Math.sin(a) * r * e * 4], [1, 0.105 + rnd(i + 0.3) * 0.008, 1]); } }), paint(col), 0, 0, 0).scale.y = L / 0.125; };
 
+Object.assign(KOMONO, { spun, cylOf, picture }); // bungu.js でも使う道具
+
 // ---------- パーティーの飾り(壁) ----------
 // 原点は幅と高さのまん中で、面が z=0
 const cord = (k, at, n = 60, r = 0.0018, c = M('fabric', '#f2ead8')) => k.add(cached(geoCache, ['oiwaicord', at(0).join(), at(0.3).join(), n].join(), () => rope(alongOf(28, at), r, n, 6)), paint(c), 0, 0, 0);

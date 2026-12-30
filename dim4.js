@@ -86,7 +86,7 @@ const RAILS = {
   gpbed: [['atama', 0, -1.005, [-0.32, 0.32], 0.96, 0.0165, 0.3125, [0]], ['ashi', 0, 1.005, [-0.32, 0.32], 0.72, 0.0165, 0.3125, [0]]],
   bdai: [['migi', 1, 0.272, [-0.3, 0.56], 0.813, 0.0145, 0.3125, [-0.11, 0.33]], ['hidari', 3, 0.272, [-0.56, 0.3], 0.813, 0.0145, -0.3125, [0.11, -0.33]]],
   bed: { kawaii: [head(-0.92, 0.42, 0.78, 0.375)], real: [head(-0.962, 0.4, 0.78, 0.375)] }, dbed: { kawaii: [head(-0.92, 0.67, 0.78, 0.625)], real: [head(-0.962, 0.65, 0.78, 0.625)] },
-  mbed: [head(-1.005, 0.7, 0.67, 0.6875)], cbed: [head(-0.985, 0.42, 0.88, 0.375)], hbed: [head(-1, 0.125, 1.05, 0)], oloft: loft,
+  mbed: [head(-1.005, 0.7, 0.67, 0.6875)], cbed: [head(-0.985, 0.42, 0.88, 0.375)], hbed: [head(-1, 0.125, 1.05, 0)], oloft: loft, oshita: [head(-0.95, 0.33, 0.7, 0.3125)],
 };
 return G => {
   const railsOf = o => { const l = o && RAILS[o.t]; return !l ? [] : Array.isArray(l) ? l : l[o.pose] || Object.values(l)[0]; }, railOf = it => { const l = railsOf(G.byId(it.on)); return l.find(q => q[0] === it.rail) || l[0]; };

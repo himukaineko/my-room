@@ -498,3 +498,73 @@ const MERGED_AS = { mledge: 'vase' }; // まとめた先に作りこんだ種類
 if (isOut('変更', 'かざり棚のまとめ')) { const d = CATALOG.wallshelf, F = FORMS.wallshelf, same = { name: d.name, tinted: true, forms: { kawaii: [SIMPLE], real: ['植物'], vase: ['花びん'] } }; for (const p in F) Object.assign(F[p], same); F.vase = { ...CATALOG.mledge, build: rvVase, ...same }; Object.assign(d, same, { mixed: true }); MERGED.mledge = 'wallshelf'; delete CATALOG.mledge; delete FORMS.mledge; }
 // 古い名前の物を、まとめた先の種類に直す
 const unmerge = i => { if (i?.t === 'wallshelf' && i.pose === 'ledge') return { ...i, pose: 'vase' }; if (!i || !Object.hasOwn(MERGED, i.t)) return i; const t = MERGED[i.t], d = CATALOG[t]; return { ...i, t, pose: i.pose !== 'kawaii' && Object.hasOwn(d.forms, i.pose) ? i.pose : MERGED_AS[i.t] || d.real }; };
+
+// ---------- アイアンラック ----------
+// 今までの形(シンプル)のほかに、雑貨をのせて作りこんだ形と、何ものっていない「棚だけ」。棚だけの形は、どの段にも自分で小物を置ける(steps)
+const RV_RACK = [0.12, 0.53, 0.94, 1.35, 1.738]; // 棚板の下の高さ。今までの形と同じ
+function rvIron(k) { // 山形の鉄の柱、ボルト、棚板、裏のすじかい
+  const F = k.c2, X = 0.4445, Z = 0.1695, t = 0.0035, L = 0.026, slab = (w, h, d, x, y, z, col = F) => k.add(rvSlab(+w.toFixed(4), h, +d.toFixed(4)), paint(col), x, y + h / 2, z);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    slab(L, 1.786, t, sx * (X - L / 2), 0.012, sz * (Z - t / 2)); slab(t, 1.786, L, sx * (X - t / 2), 0.012, sz * (Z - L / 2)); // L の形の柱
+    k.cyl(0.0125, 0.0145, 0.008, sx * (X - 0.012), 0, sz * (Z - 0.012), M('matte', '#141416')); k.cyl(0.005, 0.005, 0.012, sx * (X - 0.012), 0.006, sz * (Z - 0.012), STEEL); // 高さを合わせる足
+    for (let i = 0; i < 11; i++) slab(0.0055, 0.0055, 0.0012, sx * (X - 0.013), 0.215 + i * 0.146, sz * Z, M('matte', '#08080a')).castShadow = false; // 棚板の高さを変えるための穴
+  }
+  for (const y of RV_RACK) {
+    for (const s of [-1, 1]) { slab(2 * X - 0.008, 0.024, t, 0, y - 0.018, s * (Z - 0.0055)); slab(t, 0.024, 2 * Z - 0.01, s * (X - 0.0055), y - 0.018, 0); slab(2 * X - 0.012, t, 0.02, 0, y - 0.0035, s * (Z - 0.016)); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const b = k.disc(0.0062, 0.004, sx * (X - 0.013), y - 0.006, sz * (Z + 0.001), F); b.castShadow = false; k.disc(0.0036, 0.0055, sx * (X - 0.013), y - 0.006, sz * (Z + 0.0014), STEEL).castShadow = false; }
+    const w = 2 * X - 0.02, d = 0.321, n = 2; for (let i = 0; i < n; i++) rvTop(k, w, d / n - 0.0012, 0.022, 0.004, y, i ? shade(k.c, -0.025) : k.c, 0, -d / 2 + d / n * (i + 0.5), 0.0022); // 2枚はぎの棚板
+  }
+  for (const s of [-1, 1]) k.rod([-s * (X - 0.012), 0.16, -Z + 0.004], [s * (X - 0.012), 1.72, -Z + 0.004 - s * 0.0015], 0.0038, F); k.disc(0.011, 0.006, 0, 0.94, -Z + 0.004, F); // 裏の×
+}
+// たれさがるポトス。つるの先ほど葉が小さい。葉はハートの形で、まん中の葉脈で軽く折れる
+function rvPothos(k, vines, seed) {
+  const greens = [M('leaf', '#5f7d4c'), M('leaf', '#86a062')]; vines.forEach(v => k.tube(v, 0.0017, M('leaf', '#7c8b56')));
+  const heart = Array.from({ length: 17 }, (_, i) => { const t = i / 16, w = 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.85); return [w, t - 0.14 * (1 - t) ** 6 * (i ? 1 : 0)]; });
+  [0, 1].forEach(pick => k.add(cached(geoCache, ['rvpothos', seed, pick, vines.join('/')].join('/'), () => {
+    const P = [], A = new THREE.Vector3(), B = new THREE.Vector3(), N = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    vines.forEach((pts, vi) => { const c = new THREE.CatmullRomCurve3(pts.map(p => V3(...p)), false, 'catmullrom', 0.4), n = Math.max(3, Math.round(c.getLength() / 0.036)); for (let i = 0; i < n; i++) {
+      const id = seed + vi * 50 + i; if ((rnd(id + 0.3) > 0.68 ? 1 : 0) !== pick) continue; const t = (i + 0.7) / n, o = c.getPoint(Math.min(1, t)), T = c.getTangent(Math.min(1, t)), s = i % 2 ? 1 : -1, len = (0.056 - 0.024 * t) * (0.85 + rnd(id + 2) * 0.35);
+      const side = new THREE.Vector3().crossVectors(T, new THREE.Vector3(0, 0, 1)); if (side.lengthSq() < 0.05) side.set(1, 0, 0); side.normalize();
+      A.copy(side).multiplyScalar(s * (0.75 + rnd(id + 4) * 0.4)).addScaledVector(up, -0.35 - 0.5 * rnd(id + 5)).add(new THREE.Vector3(0, 0, 0.35 + rnd(id + 6) * 0.4)).normalize(); N.set((rnd(id + 8) - 0.5) * 0.7, 0.55, 1); N.addScaledVector(A, -N.dot(A)).normalize(); B.crossVectors(A, N).normalize();
+      const stalk = o.clone().addScaledVector(A, len * 0.3).addScaledVector(up, len * 0.12), at = (q, sg) => { const [w, v] = heart[q]; return stalk.clone().addScaledVector(A, v * len).addScaledVector(B, sg * w * len * 0.92).addScaledVector(N, w * len * 0.3 - v * v * len * 0.28); }, mid = q => at(q, 0).addScaledVector(N, -heart[q][0] * len * 0.3), put = (...v) => v.forEach(e => P.push(e.x, e.y, e.z));
+      for (let q = 0; q < 16; q++) for (const sg of [-1, 1]) { const a = mid(q), b = mid(q + 1), d = at(q, sg), e = at(q + 1, sg); sg > 0 ? put(a, d, b, b, d, e) : put(a, b, d, b, e, d); }
+      const W = B.clone().multiplyScalar(0.0009), f = mid(1); put(o.clone().add(W), f.clone().add(W), f.clone().sub(W), o.clone().add(W), f.clone().sub(W), o.clone().sub(W));
+    } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); return smooth(g);
+  }), bothSides(greens[pick]), 0, 0, 0));
+}
+// 古いフィルムカメラ。革張りの胴と、銀の上ぶた
+function rvCamera(k, x, y, z, turn, hide) {
+  const g = k.sub(x, y, z, 0, turn), S = M('metal', '#cfd1d2'), B = M('gloss', '#17181a'); g.box(0.132, 0.012, 0.034, 0, 0, 0, S, 0.004); g.box(0.134, 0.05, 0.035, 0, 0.011, 0, hide, 0.007); g.box(0.132, 0.02, 0.034, 0, 0.06, 0, S, 0.005); g.box(0.04, 0.012, 0.032, 0, 0.078, 0, S, 0.004);
+  g.box(0.02, 0.011, 0.002, 0, 0.0785, 0.0165, B, 0.001); g.box(0.014, 0.009, 0.002, -0.042, 0.066, 0.0172, B, 0.001); for (const [a, r, h] of [[-0.047, 0.0095, 0.008], [0.03, 0.0078, 0.006], [0.05, 0.0105, 0.009]]) { g.cyl(r, r, h, a, 0.08, 0, S); g.cyl(r * 0.8, r * 0.8, 0.001, a, 0.08 + h, 0, B); }
+  g.disc(0.029, 0.008, 0, 0.037, 0.021, S); g.disc(0.0265, 0.013, 0, 0.037, 0.0315, B); g.disc(0.0275, 0.005, 0, 0.037, 0.0355, S); g.disc(0.024, 0.01, 0, 0.037, 0.0425, B); g.disc(0.0245, 0.002, 0, 0.037, 0.048, S); g.disc(0.0195, 0.0014, 0, 0.037, 0.0485, M('gloss', '#0a0d18')); g.disc(0.012, 0.0014, 0, 0.037, 0.0492, M('gloss', '#28365c')); g.disc(0.004, 0.0012, 0.006, 0.043, 0.0499, M('gloss', '#b9c6e8'));
+  g.tube([[-0.068, 0.062, 0], [-0.085, 0.04, 0.02], [-0.088, 0.003, 0.045], [-0.04, 0.0025, 0.066], [0.03, 0.0025, 0.06], [0.082, 0.003, 0.04], [0.082, 0.04, 0.014], [0.068, 0.062, 0]], 0.0024, M('leather', '#7a4a2c'));
+}
+// 砂時計
+function rvSandglass(k, x, y, z, wood) {
+  for (const h of [0, 0.128]) k.lathe([[0, 0], [0.032, 0], [0.034, 0.003], [0.034, 0.008], [0.031, 0.011], [0, 0.011]], wood, x, y + h, z); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 0.5; k.lathe([[0.0025, 0], [0.0042, 0.02], [0.0026, 0.058], [0.0042, 0.098], [0.0025, 0.118]], wood, x + Math.sin(a) * 0.0275, y + 0.0105, z + Math.cos(a) * 0.0275); }
+  k.lathe([[0.004, 0], [0.019, 0.003], [0.0205, 0.02], [0.0145, 0.042], [0.0028, 0.0585], [0.0145, 0.075], [0.0205, 0.097], [0.019, 0.114], [0.004, 0.117]], '', x, y + 0.011, z, REAL ? GLASS : glassToy()).castShadow = false;
+  const sand = M('matte', '#d9b98a'); k.lathe([[0, 0], [0.0175, 0.001], [0.0188, 0.014], [0.012, 0.021], [0, 0.03]], sand, x, y + 0.0125, z); k.lathe([[0.0016, 0], [0.0115, 0.0145], [0.0155, 0.023], [0, 0.02]], sand, x, y + 0.071, z);
+}
+// 布張りの箱。ふたと、札入れつき
+function rvLinenBox(k, w, h, d, x, y, z, col) { k.box(w, h - 0.03, d, x, y, z, col, 0.005); k.box(w + 0.008, 0.044, d + 0.008, x, y + h - 0.044, z, shade(col, 0.035), 0.006); const f = z + d / 2; k.box(0.062, 0.034, 0.002, x, y + h * 0.3, f + 0.0008, BRASS, 0.001); k.box(0.052, 0.024, 0.001, x, y + h * 0.3 + 0.005, f + 0.0018, M('matte', '#f1ead9'), 0.0004); for (const s of [-1, 1]) k.disc(0.0022, 0.002, x + s * 0.0285, y + h * 0.3 + 0.017, f + 0.0024, IRON); }
+function rvRack(k) {
+  rvIron(k); const [y0, y1, y2, y3] = RV_RACK.map(y => y + 0.022), f = (c, i, m = 'matte') => k.f(M(m, c), i);
+  // いちばん下: かごと、布張りの箱
+  rvBasket(k, 0.37, 0.235, 0.265, -0.215, y0, 0.01, f('#c4a274', 1, 'rattan')); rvLinenBox(k, 0.35, 0.145, 0.25, 0.2, y0, 0.005, f('#8d8a7c', 0, 'fabric')); rvLinenBox(k, 0.31, 0.115, 0.23, 0.192, y0 + 0.145, 0.004, f('#c9bfab', 2, 'fabric'));
+  // 2段目: 本と、画集にのせたカメラ
+  rvBooks(k, -0.405, 0.045, y1, 0.02, 0.285, 201); const p = rvPile(k, 0.245, y1, 0.02, [[0.27, 0.034, 0.2, 0.03], [0.25, 0.026, 0.185, -0.06], [0.225, 0.022, 0.17, 0.05]], 6); rvCamera(k, 0.24, p, 0.035, -0.22, f('#2a2623', 3, 'leather'));
+  // 3段目: 立てかけた額、ポトス、砂時計
+  rvFrame(k, 0.225, 0.3, -0.27, y2, -0.075, f('#b48a5c', 0, 'wood'), 'line'); rvFrame(k, 0.135, 0.175, -0.135, y2, 0.0, f('#26211e', 2, 'wood'), 'rvstones');
+  const px = 0.115, r = 0.062, pz = 0.045, top = y2 + r * 1.3; k.lathe([[0, 0], [r * 0.72, 0], [r * 0.78, r * 0.1], [r * 0.96, r * 1.15], [r, r * 1.3], [r * 0.93, r * 1.31], [r * 0.88, r * 1.12], [0, r * 1.1]], f('#bdb6a9', 1, 'concrete'), px, y2, pz); k.cyl(r * 0.88, r * 0.88, 0.003, px, y2 + r * 1.12, pz, M('fabric', '#4b382b'));
+  const out = (a, len, x1, drop) => [[px + a * 0.2, top - 0.02, pz], [px + a * 0.5, top + 0.045, pz + 0.035], [px + a, top + 0.012, pz + 0.085], [px + x1 * 0.8, y2 - drop * 0.3, pz + 0.135], [px + x1, y2 - drop * 0.7, pz + 0.138], [px + x1 * 1.05 + len, y2 - drop, pz + 0.133]];
+  rvPothos(k, [out(-0.05, -0.012, -0.075, 0.27), out(0.035, 0.014, 0.05, 0.36), out(0.0, -0.01, -0.012, 0.15), [[px + 0.01, top - 0.02, pz], [px + 0.05, top + 0.06, pz + 0.01], [px + 0.105, top + 0.07, pz + 0.03], [px + 0.14, top + 0.03, pz + 0.05]], [[px - 0.01, top - 0.02, pz], [px - 0.03, top + 0.075, pz - 0.01], [px - 0.055, top + 0.115, pz + 0.01]], [[px, top - 0.02, pz - 0.01], [px + 0.025, top + 0.09, pz - 0.02], [px + 0.04, top + 0.145, pz]]], 3);
+  rvSandglass(k, 0.335, y2, 0.03, f('#7a4f33', 4, 'wood'));
+  // 4段目: 花器、小さなつぼ、本
+  const q = rvPile(k, -0.3, y3, 0.02, [[0.225, 0.03, 0.17, -0.05], [0.2, 0.024, 0.155, 0.08]], 3), blk = f('#2e2c2a', 3), ring = k.sub(-0.3, q + 0.058, 0.03, 0, 0.35);
+  ring.add(cached(geoCache, 'rvring', () => new THREE.TorusGeometry(0.039, 0.0185, 20, 56)), paint(blk), 0, 0, 0); ring.lathe([[0, 0], [0.017, 0], [0.017, 0.003], [0.013, 0.008]], blk, 0, -0.058, 0); ring.lathe([[0.012, 0], [0.0095, 0.008], [0.0105, 0.016], [0.0085, 0.016], [0.007, 0.004]], blk, 0, 0.054, 0);
+  rvFluted(k, [[0, 0], [0.034, 0], [0.042, 0.004], [0.064, 0.04], [0.071, 0.085], [0.06, 0.13], [0.034, 0.165], [0.029, 0.185], [0.035, 0.2], [0.032, 0.201], [0.0255, 0.185], [0.027, 0.165]], 28, 0.0045, f('#d9cdb9', 1, 'concrete'), -0.075, y3, 0.02);
+  rvBooks(k, 0.04, 0.405, y3, 0.02, 0.28, 240);
+}
+if (CATALOG.mrack) { const d = CATALOG.mrack, same = { tinted: true, forms: { kawaii: [SIMPLE], real: ['雑貨つき'], kara: ['棚だけ'] } }, W = [0.845, 0.336, 0, 0], F = RV_RACK.map(y => y + 0.022); // steps: [幅, 奥行き, x, z, 高さ, 置ける物の高さ, やわらかい物も置ける]。先頭が天板
+  FORMS.mrack = { kawaii: { ...d, ...same }, real: { ...d, ...same, build: rvRack }, kara: { ...d, ...same, build: rvIron, shelves: true, split: true, fill: undefined, steps: [[...W, F[4], undefined, true], ...F.slice(0, 4).reverse().map((y, i) => [...W, y, i ? 0.365 : 0.345, true])] } }; Object.assign(d, same, { real: 'real', mixed: true }); }

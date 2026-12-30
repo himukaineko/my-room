@@ -51,6 +51,22 @@
   FORMS.ktsuri = { tobira: CATALOG.ktsuri, miseru: like({ two: ['外わく', '棚板', WHITE, WOOD] }), hoso: like({ w: FAN }), country: like({ m: 'shabby', rc: '#e6e0d2', two: ['扉', '棚板', PINE, WOOD] }), chosoi: like({ w: FAN, m: 'shabby', rc: '#e6e0d2', two: ['扉', '棚板', PINE, WOOD] }),
     fan: like({ w: FAN, d: 0.55, rc: '#efeae0', two: ['フード', 'ふち', BRASS, WOOD], light: [H + 0.06, 1.8], bulb: 0.05, build: k => { const s = k.sub(0, 0, -0.025); s.len = k.len; s.free = k.free; hood(s); } }) };
 }
+// 吊戸棚の下に付けるフラット換気扇。it.hood が付ける所(l 左 c まん中 r 右)。付いている間は、高さと明かりのある設定に変わる。種類の「換気扇」には付かない
+const HOODS = { l: -0.25, c: 0, r: 0.25 }, hoodDefs = {}, hoodDef = (() => {
+  const T = 0.062, W = 0.6, deep = 0.5, INOX = M('metal', '#b9bcbf'), DARK = M('matte', '#232325');
+  const flat = (k, H, x) => {
+    const b = k.sub(x, -k.len - H - T, -0.1875 + deep / 2), f = deep / 2; // b の奥のはしが、吊戸棚の背中
+    b.box(W - 0.05, T - 0.024, 0.34, 0, 0.026, -0.072, shade(k.c3, -0.06), 0.003); b.box(W, 0.026, deep, 0, 0.006, 0, k.c3, 0.006); // 棚につながる箱と、薄い本体
+    b.box(W - 0.03, 0.004, deep - 0.03, 0, 0.0035, 0, DARK, 0.001); b.box(W - 0.075, 0.007, 0.375, 0, 0, -0.035, INOX, 0.003); // 下の整流板。まわりのすき間から吸いこむ
+    b.glow(b.box(0.3, 0.004, 0.024, 0, 0.001, 0.195, M('gloss', '#f6f3ec'), 0.0015), '#ffe9c8', 2).castShadow = false;
+    for (let i = 0; i < 4; i++) b.disc(0.0048, 0.003, 0.17 + i * 0.024, 0.019, f + 0.0006, DARK).castShadow = false; b.glow(b.disc(0.0022, 0.003, 0.148, 0.019, f + 0.0006, M('gloss', '#8fd0a0')), '#a8f0b8', 1.5).castShadow = false;
+  };
+  return i => {
+    const base = CATALOG[i.t]; if (!base?.eave || !Object.hasOwn(HOODS, i.hood) || i.pose === 'fan') return null;
+    const pose = Object.hasOwn(FORMS[i.t], i.pose) ? i.pose : 'tobira', d = FORMS[i.t][pose], x = d.w < 1 ? 0 : HOODS[i.hood];
+    return hoodDefs[pose + x] ||= { ...d, h: d.h + T, three: ['フラット換気扇', M('metal', '#c6c9cc'), FABRIC], light: [d.h + T + 0.05, 1.8], lampAt: [x, 0.08], bulb: 0.05, build: k => { d.build(k); flat(k, d.h, x); } };
+  };
+})();
 // 置き場所のしくみ。game.js の中の物は G で受けとる
 const makeEave = G => {
   const { defOf, area, hits, fits, keepIn } = G, MATES = ['kitchen', 'ckitchen', 'kunit'], isFan = it => it.pose === 'fan';
@@ -78,6 +94,10 @@ const makeEave = G => {
     for (const k in it) delete it[k]; Object.assign(it, was); return false;
   };
   return {
+    // カードの列。フラット換気扇を付ける所
+    chips: it => isFan(it) ? null : [['', 'フラット換気扇なし'], ...defOf(it).w < 1 ? [['c', 'フラット換気扇つき']] : [['l', '左に付ける'], ['c', 'まん中に付ける'], ['r', '右に付ける']]],
+    // 付ける、外す。下の物に当たるときは、上げられる分だけ吊戸棚を上げる
+    setHood(it, v) { const old = { ...it }; if (v) { it.hood = v; it.lit ??= true; while (!fits(it) && it.len > 0) it.len = Math.max(0, +(it.len - 0.05).toFixed(2)); if (!fits(it)) { for (const k in it) delete it[k]; Object.assign(it, old); return false; } } else for (const k of ['hood', 'lit', 'lc', 'c3', 'm3']) delete it[k]; return true; },
     free: it => !backed(it), over, along,
     // 足したとき。キッチンの真上に、色をそろえて置く。picked: 一覧で種類を選んだ
     join(it, picked) {
@@ -88,6 +108,6 @@ const makeEave = G => {
       return true;
     },
     // 種類を変えたとき。奥行きが変わっても、背中の位置はそのまま。換気扇は、近くにコンロがあれば、その真上へ寄せる
-    reshape(it, old) { const [x, z] = TURN[it.r](0, (defOf(it).d - old.d) / 2); it.x += x; it.z += z; if (!isFan(it)) return; const was = { ...it }; for (const m of G.S.items.filter(o => MATES.includes(o.t))) for (const u of hobs(m)) { const ok = put(it, m, u); if (ok && Math.hypot(it.x - was.x, it.z - was.z) < 1.3) return; Object.assign(it, was); } },
+    reshape(it, old) { if (isFan(it)) for (const k of ['hood', 'c3', 'm3']) delete it[k]; else if (it.hood && defOf(it).w < 1) it.hood = 'c'; const [x, z] = TURN[it.r](0, (defOf(it).d - old.d) / 2); it.x += x; it.z += z; if (!isFan(it)) return; const was = { ...it }; for (const m of G.S.items.filter(o => MATES.includes(o.t))) for (const u of hobs(m)) { const ok = put(it, m, u); if (ok && Math.hypot(it.x - was.x, it.z - was.z) < 1.3) return; Object.assign(it, was); } },
   };
 };

@@ -295,6 +295,38 @@ joinCatalog({
   jsuika: { tinted: true, plainColor: true, group: 'small', name: '西瓜', small: true, w: 0.26, d: 0.26, h: 0.28, hit: true, m: 'gloss', rc: '#3a6b32', two: ['皮', '果肉', M('gloss', '#d93a3a'), ['#d93a3a', '#e8b53a', '#e8694a']], forms: { maru: ['丸ごと'], han: ['半分'], kiri: ['切り分け'] }, build: suika },
   jkudamo: { tinted: true, plainColor: true, group: 'small', name: '季節のくだもの', small: true, w: 0.27, d: 0.27, h: 0.16, hit: true, m: 'matte', rc: '#e58a86', two: ['くだもの', 'うつわ', M('rattan', '#c9a06a'), WOOD], forms: { momo: ['桃'], budou: ['ぶどう'], kaki: ['柿'], sakuranbo: ['さくらんぼ'] }, build: kudamono },
 }, 'japan');
+// 布張りの座椅子。座面から背もたれまで1枚につながったクッションで、背中に横のぬい目が2本
+const ZAISU = { W: 0.255, T: 0.05, a: 0.4, R: 0.1, turn: 1.27, b: 0.445, z: 0.32 }, ZAISU_L = ZAISU.a + ZAISU.R * ZAISU.turn + ZAISU.b;
+const zaisuAt = s => { // まん中の線。[高さ, 奥行き, 向き]
+  const { a, R, turn, z } = ZAISU, y = 0.046; if (s < a) return [y, z - s, 0]; const t = Math.min(turn, (s - a) / R), e = Math.max(0, s - a - R * turn); return [y + R * (1 - Math.cos(t)) + Math.sin(t) * e, z - a - R * Math.sin(t) - Math.cos(t) * e, t];
+};
+const zaisuEnd = (s, r) => Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - Math.min(s, ZAISU_L - s) / r) ** 2)), zaisuHalf = s => ZAISU.W - 0.055 * (1 - zaisuEnd(s, 0.055));
+const zaisuBody = () => cached(geoCache, 'wafuzaisu', () => {
+  const back = ZAISU.a + ZAISU.R * ZAISU.turn, seams = [back + ZAISU.b * 0.3, back + ZAISU.b * 0.63], f = v => Math.sign(v) * Math.abs(v) ** 0.5, L = ZAISU_L, at = v => L * mix(v, 0.5 - 0.5 * Math.cos(Math.PI * v), 0.6);
+  // 断面を、ぐるりと同じ間かくの点に分ける。布の目が、のびたり詰まったりしない
+  const A = [0], M0 = 4000; for (let i = 1, o = [ZAISU.W, 0]; i <= M0; i++) { const t = -i / M0 * TAU, q = [f(Math.cos(t)) * ZAISU.W, f(Math.sin(t)) * ZAISU.T]; A.push(A[i - 1] + Math.hypot(q[0] - o[0], q[1] - o[1])); o = q; }
+  const turnAt = u => { let a = 0, b = M0; while (b - a > 1) { const c = a + b >> 1; if (A[c] <= u * A[M0]) a = c; else b = c; } return -(a + (u * A[M0] - A[a]) / (A[b] - A[a] || 1)) / M0 * TAU; };
+  const g = patch('zaisu0', (u, v) => {
+    const s = at(v), t = turnAt(u), X = f(Math.cos(t)), x = X * zaisuHalf(s), n = f(Math.sin(t)), up = n > 0 ? n : 0, [y, z, r] = zaisuAt(s), edge = Math.max(0, 1 - X * X * X * X), q = zaisuEnd(s, 0.045);
+    let h = n * ZAISU.T * q + up * (0.013 * edge * q + (fbm(x * 5 + 40, s * 5 + 40, 999, 999, 3, 731) - 0.5) * 0.007 * edge);
+    for (const c of seams) h -= n * 0.017 * Math.exp(-Math.abs(s - c) / 0.016) * (n > 0 ? 1 : 0.45); // ぬい目のくぼみ
+    if (n > 0) h -= up * 0.012 * Math.exp(-Math.abs(s - back + 0.055) / 0.014) * edge; // 座面と背のさかいの折れ目
+    return [x, Math.max(0.002, y + h * Math.cos(r)), z + h * Math.sin(r)];
+  }, 96, 200, true).clone(), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * A[M0], at(uv.getY(i))); return g;
+});
+// ふちどりのひも。横のまん中を、ぐるりと1周
+const zaisuCord = () => cached(geoCache, 'wafuzaisuhimo', () => {
+  const P = [], N = 70, e = s => 0.5 - 0.5 * Math.cos(Math.PI * s), p = (x, s) => { const [y, z] = zaisuAt(s); return V3(x, y, z); };
+  for (let i = 0; i <= N; i++) { const s = ZAISU_L * e(i / N); P.push(p(zaisuHalf(s) + 0.0005, s)); } for (let i = 1; i < 8; i++) P.push(p(zaisuHalf(ZAISU_L) * (1 - i / 4), ZAISU_L));
+  for (let i = N; i >= 0; i--) { const s = ZAISU_L * e(i / N); P.push(p(-zaisuHalf(s) - 0.0005, s)); } for (let i = 1; i < 8; i++) P.push(p(zaisuHalf(0) * (i / 4 - 1), 0));
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true, 'centripetal'), 320, 0.0048, 8, true);
+});
+const zaisuNuno = k => { k.add(zaisuBody(), paint(k.c), 0, 0, 0); k.add(zaisuCord(), paint(k.c2), 0, 0, 0); };
+if (isOut('家具', 'jzaisu', 'nuno')) { // 公開版では、布張りを出すまで、種類のない座椅子のまま
+  const old = CATALOG.jzaisu, ki = old.build; Object.assign(old, { mixed: true, tinted: true, forms: { ki: ['木の背もたれ'], nuno: ['布張り'] }, build: k => (k.pose === 'nuno' ? zaisuNuno : ki)(k) });
+  FORMS.jzaisu = { ki: old, nuno: { ...old, w: 0.54, d: 0.72, h: 0.6, m: 'fabric', rc: '#a3907a', pal: ['#a3907a', ...FABRIC], two: ['布', 'ふちどり', M('fabric', '#6f5c4a'), FABRIC] } };
+}
 { const like = (t, o) => ({ ...CATALOG[t], ...o, ...(o.rc ? { pal: [o.rc, ...(CATALOG[t].m === 'wood' ? WOOD : FABRIC)] } : {}) });
   FORMS.jkamid = { issha: CATALOG.jkamid, sansha: CATALOG.jkamid, hako: like('jkamid', { w: 0.68, h: 0.45, d: 0.21, rc: '#a87848', two: ['お宮', '棚板', M('wood', '#8a6248'), WOOD] }) };
   FORMS.jtsui = { kumiko: CATALOG.jtsui, matsu: like('jtsui', { rc: '#2c2624', two: ['枠', '金地', M('matte', '#dcb961'), ['#dcb961', '#e9e2cf', '#b9bcbf', '#8f3a30']] }) };

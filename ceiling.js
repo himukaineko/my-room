@@ -38,8 +38,8 @@ function makeCeiling(room) {
   const done = (geo, mat, trim, bars = 0) => ({ geo, mat: ceilTone(mat), trim: trim && ceilTone(flat(trim, { vertexColors: true })), bars });
   if (kind === 'wall') {
     if (imgOf(room.paper)) return done(metres(1, 0.5), surface(room.paper), null);
-    if (REAL) return done(metres(), surface(room.paper, room.wallc), null);
-    return room.paper === 'panel' || room.paper === 'plain' ? done(metres(), flat(room.wallc), null) : done(metres(2.5), flat('#ffffff', { map: wallTexture(room.paper, room.wallc) }), null);
+    if (REAL) return done(metres(), surface(room.paper, duo(room.paper, room.wallc, room.wallc2), undefined, 0, true), null);
+    return room.paper === 'panel' || room.paper === 'plain' ? done(metres(), flat(room.wallc), null) : done(metres(2.5), flat('#ffffff', { map: wallTexture(room.paper, duo(room.paper, room.wallc, room.wallc2)) }), null);
   }
   if (kind === 'wa') return done(boardFace(w, d, 0.42, 0.004, 0.16), REAL ? Object.assign(surface('wood', c), { vertexColors: true }) : flat(c, { vertexColors: true }), dark(0.42), Math.max(2, Math.round(w / 0.45)) - 1);
   if (kind === 'board') return REAL ? done(metres(), surface('board', c), dark(0.6)) : done(boardFace(w, d, 0.2, 0.012, 0.14), flat(c, { vertexColors: true }), dark(0.72));

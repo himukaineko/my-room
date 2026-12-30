@@ -3,7 +3,7 @@ const DADO = [['', 'なし'], ['frame', '飾り枠'], ['slat', '縦の板']], DA
 const REAL_LOW_COLORS = ['#efe9dd', '#d6cbbb', '#c9a09a', '#a9b59f', '#8fa3b0', '#b98a5e', '#6b4a35', '#3a3a3c'];
 const TOY_LOW_COLORS = ['#fbf4e8', '#e9d3b4', '#f0b8ac', '#bcd8b8', '#a9c4e0', '#c9b8e0', '#c98f5a', '#5b5a78'];
 const lowPapers = real => real ? REAL_WALLS : WALLPAPERS.filter(e => e[0] !== 'panel'), lowKinds = real => [...DADO, ...lowPapers(real)];
-const lowFirst = (kind, real) => real ? REAL_WALLS.find(e => e[0] === kind)?.[2] || REAL_LOW_COLORS[0] : TOY_LOW_COLORS[0];
+const lowFirst = (kind, real) => real ? REAL_WALLS.find(e => e[0] === kind)?.[2] || REAL_LOW_COLORS[0] : TILE_TOY[kind] || TOY_LOW_COLORS[0];
 const isRelief = kind => kind === 'frame' || kind === 'slat';
 
 // 平らな面を高さ h で上下に切る。front(z) が真の面だけを切り、ほかはそのまま上に残す。[上, 下] を返す
@@ -45,17 +45,17 @@ function freeCells(rects, a, b, y0, y1, m = 0) {
   return out;
 }
 // 下の壁を1面ぶん作る。face:平らな面(高さで切った下半分) g:壁 len:壁の長さ rects:よける物の四角 cache:壁紙の絵の置き場
-function makeDado(g, len, face, own, { kind, h, c, rects, cache }) {
-  const a = -len / 2, b = len / 2, relief = isRelief(kind);
+function makeDado(g, len, face, own, { kind, h, c, c2, rects, cache, span }) { // span: 壁の一部だけに作るとき(yuka.js)
+  const [a, b] = span || [-len / 2, len / 2], relief = isRelief(kind);
   const flat = col => REAL ? surface('matte', col) : new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }), tone = l => '#' + new THREE.Color(c).offsetHSL(0, 0, l).getHexString();
-  const paperOf = () => { if (REAL) return surface(kind, c); const key = 'low' + kind + c; if (cache.lowKey !== key) { cache.low?.dispose(); cache.lowKey = key; cache.low = wallTexture(kind, c); } return new THREE.MeshStandardMaterial({ map: cache.low, roughness: 0.95 }); };
+  const paperOf = () => { const cc = duo(kind, c, c2); if (REAL) return surface(kind, cc); const key = 'low' + kind + cc; if (cache.lowKey !== key) { cache.low?.dispose(); cache.lowKey = key; cache.low = wallTexture(kind, cc); } return new THREE.MeshStandardMaterial({ map: cache.low, roughness: 0.95 }); };
   const base = own(face, relief ? flat(c) : paperOf()); base.receiveShadow = true; g.add(base);
   const add = (f, mat) => { if (f.empty) return; const m = own(f.done(), mat); m.castShadow = REAL; m.receiveShadow = true; g.add(m); };
   const foot = 0.11, trim = facets(), body = facets();
   for (const [l, r] of freeSpans(rects, a, b, h - 0.05, h + 0.012)) molding(trim, [[h - 0.05, 0], [h - 0.046, 0.009], [h - 0.036, 0.012], [h - 0.026, 0.009], [h - 0.02, 0.013], [h - 0.013, 0.022], [h - 0.003, 0.0255], [h + 0.005, 0.0255], [h + 0.009, 0.022], [h + 0.0095, 0]], l, r);
   for (const [l, r] of freeSpans(rects, a, b, 0, foot)) molding(trim, [[0, 0.016], [foot - 0.022, 0.016], [foot - 0.014, 0.0125], [foot - 0.008, 0.007], [foot, 0.0055], [foot + 0.0005, 0]], l, r);
   if (kind === 'slat') {
-    const N = Math.max(1, Math.round(len / 0.105)), w = len / N, top = 0.0085, v = 0.0055;
+    const N = Math.max(1, Math.round((b - a) / 0.105)), w = (b - a) / N, top = 0.0085, v = 0.0055;
     for (const { x, ys } of freeCells(rects, a, b, foot - 0.004, h - 0.045)) for (const [y0, y1] of ys) for (let i = 0; i < N; i++) { const p = a + i * w, q = p + w, l = Math.max(p, x[0]), r = Math.min(q, x[1]); if (r - l < 0.002) continue;
       const z = X => Math.min(top, 0.0012 + Math.min(X - p, q - X) / v * (top - 0.0012)), cut = [l, ...[p + v, q - v].filter(X => X > l && X < r), r]; for (let k = 0; k + 1 < cut.length; k++) body.quad([cut[k], y0, z(cut[k])], [cut[k + 1], y0, z(cut[k + 1])], [cut[k + 1], y1, z(cut[k + 1])], [cut[k], y1, z(cut[k])]); }
   }

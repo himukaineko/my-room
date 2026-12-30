@@ -52,7 +52,7 @@ const makeKabe = G => {
   const mitre = (g, len, ends) => g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (z > 0.001) for (const s of [0, 1]) if (Math.abs(x - (s ? len : -len) / 2) < 1e-4) p.setX(i, x + (s ? 1 : -1) * ends[s] * z); } });
   function build() {
     const S = G.S, H = low ? KABE_LOW : KABE_H, list = joined(), g = new THREE.Group(), own2 = imgOf(S.paper); coves = [];
-    const mat = REAL || own2 ? surface(S.paper, S.wallc) : new THREE.MeshStandardMaterial({ map: G.texCache.wall, roughness: 0.95 }), cap = REAL ? mat : new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 1 }), foot = !REAL && !S.low && new THREE.MeshStandardMaterial({ color: '#fbf6ee', roughness: 0.9 });
+    const mat = REAL || own2 ? surface(S.paper, duo(S.paper, S.wallc, S.wallc2)) : new THREE.MeshStandardMaterial({ map: G.texCache.wall, roughness: 0.95 }), cap = REAL && isTile(S.paper) ? surface('matte', '#dcd8d0') : REAL ? mat : new THREE.MeshStandardMaterial({ color: '#f4ece0', roughness: 1 }), foot = !REAL && !S.low && new THREE.MeshStandardMaterial({ color: '#fbf6ee', roughness: 0.9 });
     mat.shadowSide = THREE.DoubleSide;
     const spots = low ? [] : S.items.filter(i => isFace(i.wall)).map(i => ({ it: i, d: defOf(i), ...spot(i, list) })).filter(p => p.k);
     // 上から見た形を、ます目に分けてまとめる
@@ -66,10 +66,12 @@ const makeKabe = G => {
       const here = spots.filter(s => s.k.x === alongX && Math.abs(s.k.c + (s.both ? dir : s.side) * T / 2 - line) < 1e-3 && (s.both || s.side === dir) && s.a > p - 0.02 && s.b < q + 0.02), at = v => (v - mid) * right;
       const shape = new THREE.Shape([[-len / 2, 0], [len / 2, 0], [len / 2, H], [-len / 2, H]].map(v => new THREE.Vector2(...v)));
       for (const s of here) if (s.d.hole) shape.holes.push(new THREE.Path(rim(s).map(([w, y]) => new THREE.Vector2(at(w), y))));
-      const geo = new THREE.ShapeGeometry(shape), uv = geo.attributes.uv; if (!REAL && !own2) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + len / 2, uv.getY(i) / KABE_H);
+      const geo = new THREE.ShapeGeometry(shape), uv = geo.attributes.uv, two = G.Yuka.walled() && !edge; if (two) G.Yuka.paintWall(f, len, geo, G.Yuka.spans(alongX, line, dir, p, q), own, { front: 0, low: !low, foot: !REAL, cast: true, gaps: here.filter(s => s.d.deep).map(s => [at(s.a), at(s.b)].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]), rects: h => here.filter(s => !s.d.prop).map(s => [...[at(s.a), at(s.b)].sort((a, b) => a - b), s.y0, s.y1]).filter(r => r[2] < h) }).forEach(m => { m.material.shadowSide = THREE.DoubleSide; }); else { // 表と裏で、壁がちがうとき(yuka.js)
+      if (!REAL && !own2) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + len / 2, uv.getY(i) / KABE_H);
       const deco = S.low && !edge && !low, [upper, lower] = deco ? cutAt(geo, G.lowH()) : [geo]; f.add(own(upper, mat, true));
-      if (deco) { const u = s => [at(s.a), at(s.b)].sort((a, b) => a - b); makeDado(f, len, lower, own, { kind: S.low, h: G.lowH(), c: S.lowc || lowFirst(S.low, REAL), rects: here.filter(s => !s.d.prop).map(s => [...u(s), s.y0, s.y1]).filter(r => r[2] < G.lowH() + 0.02), cache: G.texCache }); }
+      if (deco) { const u = s => [at(s.a), at(s.b)].sort((a, b) => a - b); makeDado(f, len, lower, own, { kind: S.low, h: G.lowH(), c: S.lowc || lowFirst(S.low, REAL), c2: S.lowc2, rects: here.filter(s => !s.d.prop).map(s => [...u(s), s.y0, s.y1]).filter(r => r[2] < G.lowH() + 0.02), cache: G.texCache }); }
       else if (foot && !edge) { let a0 = -len / 2; for (const [a, b1] of [...here.filter(s => s.d.deep).map(s => [at(s.a), at(s.b)].sort((a, b) => a - b)).sort((a, b) => a[0] - b[0]), [len / 2, 0]]) { if (a - a0 > 0.005) { const b = own(new THREE.BoxGeometry(a - a0, 0.09, 0.025), foot); b.geometry.translate((a + a0) / 2, 0.045, 0.0125); f.add(b); } a0 = b1; } } // クローゼットの戸の所は、幅木を切る
+      }
       const ends = right > 0 ? [near, far] : [far, near]; mitre(f, len, ends); if (!edge && !low) Soil.panel(f, S, KABE_H, line + mid * 0.37);
       if (!edge && !low) { const c = G.cove.geometry.clone().scale(len, 0.045, 0.03).translate(0, KABE_H - 0.0235, 0.0155), m = own(c, G.cove.material); m.userData.own = false; m.userData.geo = true; const h = new THREE.Group(); h.add(m); mitre(h, len, ends); f.add(h); coves.push(m); } // 天井ぎわの細い木。中から見たときだけ
       g.add(f);
@@ -93,7 +95,7 @@ const makeKabe = G => {
   // 描く前に呼ぶ。変わったときだけ作り直す
   function sync(inside) {
     const S = G.S, hosts = S.items.filter(isKabe); if (inside && low) { low = false; try { sync(true); } finally { low = true; } return; }
-    const now = hosts.length ? JSON.stringify([REAL, low, S.w, S.d, S.paper, S.wallc, S.low, S.lowc, S.lowh, S.soil, S.soilp, G.env, hosts.map(o => [o.id, o.x, o.z, o.r, o.len]), S.items.filter(i => isFace(i.wall)).map(i => [i.t, i.pose, i.wall, i.u, i.y])]) : '';
+    const now = hosts.length ? JSON.stringify([REAL, low, S.w, S.d, S.paper, S.wallc, S.wallc2, S.low, S.lowc, S.lowc2, S.lowh, S.soil, S.soilp, G.env, G.Yuka.wallKey() && [S.nuri, G.Yuka.wallKey()], hosts.map(o => [o.id, o.x, o.z, o.r, o.len]), S.items.filter(i => isFace(i.wall)).map(i => [i.t, i.pose, i.wall, i.u, i.y])]) : '';
     if (group && !group.parent || now !== key) {
       if (group) { group.parent?.remove(group); if (!group.userData.gone) group.traverse(o => { if (o.userData.own || o.userData.geo) o.geometry.dispose(); if (o.userData.own) o.material.dispose(); }); } group = now ? build() : null; if (group) G.house.add(group); key = now;
       for (const o of hosts) { const m = G.views.get(o.id)?.children[0]; if (m) { m.scale.y = (low ? KABE_LOW : KABE_H) / KABE_H; m.position.y = (low ? KABE_LOW : KABE_H) / 2; } }
@@ -106,7 +108,7 @@ const makeKabe = G => {
   let hold = null; // 長さを変えている間、動かさないほうのはし
   const put = (it, len, end) => { const k = info(it), old = it.len, m = end === null ? k.m : end ? k.b - len / 2 : k.a + len / 2, by = (m - k.m) * k.way; it.len = len; if (k.x) it.x = m; else it.z = m; for (const i of of(it)) i.u -= by; return old; };
   return {
-    isFace, isKabe, def, inner, frame, shown, of, ok, fitsOn, freeOn, sync,
+    isFace, isKabe, def, inner, frame, shown, of, ok, fitsOn, freeOn, sync, rects: () => joined(),
     get low() { return low; }, set low(v) { low = v; }, seen: () => !low,
     width: n => hostOf(n)?.len || 0, stale() { if (group) group.userData.gone = !group.parent; key = ''; },
     mirrored: it => it.wall.endsWith(':1'),

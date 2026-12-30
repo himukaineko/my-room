@@ -28,7 +28,7 @@ const RELEASED = {
     floorlamp:kawaii,real desklamp:kawaii,real moon:kawaii,real andon:kawaii,real garland:kawaii,real mglobe mcone mbracket mpaper cstove clamp clantern
     jandon jhibachi rmush rstain hchand hstand htlamp oarc:dome,tama otripod:kasa,stage oobje:ring,tama,nejiri oup:kubi,tsutsu,hira lpceil lpdome lpglobe
     lpbar lppaper lpwashi lpmilk lpbasket lpchand lpstain lplayer lpcloud lpstar gdown:three,two,one gcove gbar
-    gbulb gcandle:teshoku,sara dkeikou:futsu,katamuki blight brento
+    gbulb gcandle:teshoku,sara dkeikou:futsu,katamuki blight brento pdenshoku:tsubu,maru,hoshi,tsurara
     `,
     // テレビ・家電
     `
@@ -47,6 +47,7 @@ const RELEASED = {
     lcup:men,fukuro,kara kdrip:set,mug lasa:you,wa lpan:atsu,fuwa,berry lyomi jtsui:kumiko,matsu
     dmaki:kago,dogu gkoushi:haba1,haba05,haba15,hashira gkoushido:shimaru,aku gzen gpaper dbin:kusuri,isshou,taoreta dkan:itto,baketsu dtsui bten bwagon
     pgarland:hata,iwai,wakka,fusa pfusen:taba,hoshi,koro pcake:ichigo,choco,kiri pgoods:boushi,pon pkanpai:kanpai,cooler lplate:curry,omu,napo
+    psujik:0,1,2,3,4,5,6,7,8,9 psujio:0,1,2,3,4,5,6,7,8,9
     `,
     // 季節
     `
