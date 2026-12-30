@@ -1401,6 +1401,7 @@
   "片目": "One eye painted",
   "和室に合う大きな座卓と、神棚が増えました。床には、1畳ずつ互い違いに敷いた畳が増えました": "New large low table and kamidana shrine for Japanese rooms. New floor: full-size tatami mats in a staggered layout",
   "和風の小物が増えました。金魚鉢、団扇、扇子、西瓜、季節のくだものです": "New Japanese items: goldfish bowl, fans, watermelon and seasonal fruit",
+  "グラスに注いであるのに、栓をしたままだったシャンパンを直しました": "Fixed the champagne, which still had its cork in even though the glasses were already poured",
   "お祝いの物が増えました。パーティーの飾り、風船、ケーキ、クラッカー、シャンパンと、お正月のおせち、しめ飾り、だるま、招き猫です": "New party items: garlands, balloons, cakes, crackers and champagne, plus osechi, shimekazari, daruma and a lucky cat for New Year",
   "包丁のマグネット": "Magnetic knife strip",
   "ボード": "Board",
