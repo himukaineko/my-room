@@ -103,7 +103,7 @@ function clothesRack(k) {
   for (const s of [-1, 1]) { k.rod([s * X, 0.012, 0], [s * X, H - c, 0], r, k.c); k.rod([s * X, 0.012, -0.205], [s * X, 0.012, 0.205], r, k.c); for (const z of [-0.205, 0.205]) k.ball(0.0125, s * X, 0.0125, z, k.c); k.tube([[0, 0.99, 1], [0.13, 0.9, 1], [0.29, 0.71, 1], [0.6, 0.4, 1], [0.9, 0.13, 1], [1, 0, 1]].map(([a]) => { const t = a * 1.5708; return [s * (X - c + Math.cos(t) * c), H - c + Math.sin(t) * c, 0].map(v => +v.toFixed(4)); }), r, k.c); }
   k.rod([-X + c, H, 0], [X - c, H, 0], r, k.c); k.rod([-X, RAIL + 0.0045, 0], [X, RAIL + 0.0045, 0], 0.0095, k.c); // 上の枠と、服をかける棒
   for (const z of [-0.13, 0.13]) k.rod([-X, 0.186, z], [X, 0.186, z], 0.0075, k.c); for (const s of [-1, 1]) k.rod([s * X, 0.186, -0.13], [s * X, 0.186, 0.13], 0.0075, k.c); k.box(0.92, 0.02, 0.32, 0, 0.1935, 0, k.c2, 0.005); // 下の棚板
-  if (!set.length) { [-0.24, -0.17, 0.02, 0.24].forEach((x, i) => hanger(k.sub(x, RAIL - 0.0665, 0, 0, (rnd(i + 5) - 0.5) * 0.5), wood)); return; }
+  if (!set.length) { [-0.24, -0.17, 0.02, 0.24].forEach((x, i) => k.worn?.some(w => Math.abs(w - x) < 0.07) || hanger(k.sub(x, RAIL - 0.0665, 0, 0, (rnd(i + 5) - 0.5) * 0.5), wood)); return; }
   const step = 0.8 / set.length; set.forEach(([n, col, m], i) => wear(k, 0.4 - step * (i + 0.5) + (rnd(i + 2) - 0.5) * 0.012, n, col, i, (rnd(i + 31) - 0.5) * 0.16, wood, m));
 }
 

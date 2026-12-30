@@ -194,7 +194,7 @@ function studio(gl) {
 // リアルモードの壁と床 [種類, 名前, 色]
 const REAL_WALLS = [['concrete', 'コンクリート', '#bcbbb7'], ['plaster', 'しっくい', '#e8e4dc'], ['brick', 'レンガ', '#b8806a'], ['board', '板張り', '#9a6a45'], ['matte', 'ペイント', '#dcd8d0'], ['marble', '大理石', '#efedea'], ['siding', 'ペンキの板壁', '#e9e4d8'], ['floral', '花がら壁紙', '#b98a86'], ['stripe', 'しま壁紙', '#c9b48c'], ['wagara', '和柄壁紙', '#b9a883']];
 const REAL_WALL_COLORS = ['#bcbbb7', '#e8e4dc', '#6d6c6b', '#b8806a', '#9a6a45', '#7d8878', '#71808f', '#c9b39c'];
-const REAL_FLOORS = [['concrete', 'モルタル', '#b2b2b0'], ['plank', 'フローリング', '#b98a5e'], ['herring', 'ヘリンボーン', '#8a5d3e'], ['slab', '大理石タイル', '#efece6'], ['tatami', 'たたみ', '#c3bd86'], ['carpet', 'カーペット', '#b7afa4']];
+const REAL_FLOORS = [['concrete', 'モルタル', '#b2b2b0'], ['plank', 'フローリング', '#b98a5e'], ['herring', 'ヘリンボーン', '#8a5d3e'], ['slab', '大理石タイル', '#efece6'], ['tatami', 'たたみ', '#c3bd86'], ['tatami1', '1畳のたたみ', '#c3bd86'], ['carpet', 'カーペット', '#b7afa4']];
 const REAL_FLOOR_COLORS = ['#b2b2b0', '#d9d5cd', '#565554', '#b98a5e', '#8a5d3e', '#4c342a', '#dbbd95', '#efece6'];
 function surface(m, c, side, y = 0) {
   if (imgOf(m)) { // 手持ちの画像

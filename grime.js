@@ -99,11 +99,13 @@ const Soil = (() => {
     if (soil) ['n', 'e', 's', 'w'].forEach((n, i) => { const W = i % 2 ? d : w, g = walls[n]; lay(faceOf(g, W, H), skin(n, wallAt, soil, W, H, p, i * 1.37), g); });
     if (soilf) { const g = new THREE.PlaneGeometry(w, d); g.rotateX(-Math.PI / 2); g.translate(0, 0.0012, 0); lay(g, skin('floor', flatAt, soilf, w, d, p, 0.6), house); }
   }
+  // 仕切り壁の1面(kabe.js)。絵は1枚を使い回し、面ごとに横へずらす
+  function panel(g, room, H, shift) { if (!room.soil) return; const geo = faceOf(g, 5, H), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) + shift); lay(geo, skin('kabe', wallAt, room.soil, 5, H, room.soilp ?? SOIL_P, 2.9), g); }
   // 天井は、下地の明るさで見せているので、その明るさに合わせて重ねる
   function overhead(room, plane) {
     for (const m of [...plane.children]) { plane.remove(m); m.geometry.dispose(); m.material.dispose(); } if (!room.soil) return;
     const { w, d } = room; lay(new THREE.PlaneGeometry(w, d).translate(0, 0, 0.0012), skin('ceil', flatAt, room.soil, w, d, (room.soilp ?? SOIL_P) * 0.85, 2.2), plane); plane.children[0].material.envMapIntensity = 0;
   }
   const seen = {}, swatch = (floor, kind, base) => cached(seen, [floor, kind, base].join(), () => { const c = document.createElement('canvas'); c.width = 156; c.height = 124; const x = c.getContext('2d'); x.fillStyle = base; x.fillRect(0, 0, 156, 124); if (kind) x.drawImage(paintTo(floor ? flatAt : wallAt, kind, 1.9, 1.5, 0.75, floor ? 0.6 : 1.37, 100), 0, 0, 156, 124); return c.toDataURL('image/jpeg', 0.85); });
-  return { dress, overhead, swatch, set rough(v) { rough = v; }, get waiting() { return jobs.size; } };
+  return { dress, panel, overhead, swatch, set rough(v) { rough = v; }, get waiting() { return jobs.size; } };
 })();

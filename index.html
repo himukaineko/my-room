@@ -185,8 +185,8 @@ body:not(.side) #roomset .soil.tiles{flex:0 1 auto}#roomset #soilset input{width
 .albumrow{display:flex;align-items:center;gap:10px}.strip{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}.strip button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}.strip button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.strip img{display:block;width:100%;height:100%;object-fit:cover}.drop{flex:none;padding:0 4px;font-size:13px;color:#b3203a}
 #roomset .tex{flex:1 1 100%;max-width:560px;background:none}
 #photonote{margin:6px 0 0;color:var(--soft)}
-#poswrap,#hangwrap,#openwrap{display:flex;align-items:center;gap:10px;min-height:40px}
-#poswrap input,#hangwrap input,#openwrap input{flex:1;accent-color:var(--ink)}
+#poswrap,#hangwrap,#spanwrap,#openwrap{display:flex;align-items:center;gap:10px;min-height:40px}
+#poswrap input,#hangwrap input,#spanwrap input,#openwrap input{flex:1;accent-color:var(--ink)}
 #album{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}
 #album button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}
 #album button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
@@ -324,6 +324,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
     </div>
     <div class="colors" id="colors"><div id="swatches"></div><label class="any"><input type="color" id="anycolor">好きな色</label><div id="used" role="group" aria-label="部屋で使っている色"><span>部屋の色</span><div id="usedlist"></div></div></div>
     <label id="hangwrap" hidden>吊るす高さ<input type="range" id="hang" step="0.05"></label>
+    <label id="spanwrap" hidden>長さ<input type="range" id="span" min="0.5" max="7" step="0.25"></label>
     <label id="openwrap" hidden>開けぐあい<input type="range" id="open" min="0" max="1" step="0.05"></label>
   </div>
   <input type="file" id="texfile" accept="image/*" aria-label="素材にする画像のファイル" hidden>
@@ -362,15 +363,21 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
       <h3>次にあげる分（まだ公開していません）</h3>
       <ul>
-        <li><i>新しい</i>和風の家具と小物が増えました。神棚、金魚鉢、団扇、扇子、西瓜、季節のくだものです</li>
+        <li><i>新しい</i>天井までの仕切り壁が増えました。窓やドアを付けると、裏からも見えます。壁どうしは、つなげると一体になります</li>
+        <li><i>新しい</i>和風の小物が増えました。金魚鉢、団扇、扇子、西瓜、季節のくだものです</li>
         <li><i>新しい</i>足元のベンチと、大小のトランクが増えました。ベッドがあれば、足元に置かれます</li>
         <li><i>新しい</i>グランドピアノと椅子、メトロノーム、楽譜、譜面台、大きな花のランプが増えました</li>
         <li><i>新しい</i>暮らしの小物が増えました。フルーツと、脱ぎ散らかした服です</li>
-        <li><i>新しい</i>ワンプレートごはんが増えました。カレーライス、オムライス、ナポリタンです</li>
-        <li><i>新しい</i>お祝いの物が増えました。パーティーの飾り、風船、ケーキ、クラッカー、シャンパンと、お正月のおせち、しめ飾り、だるま、招き猫です</li>
+        <li><i>新しい</i>箱が増えました。段ボール箱とプレゼント箱です。猫を中に入れられます。猫のポーズに「ひょっこり」も入りました</li>
+        <li><i>新しい</i>キッチンの上に付ける吊戸棚が増えました。壁のない天井にも付きます。種類で、換気扇にもできます</li>
+        <li><i>新しい</i>壁のコートかけと、壁に立てかけるはしご、かけられる服と帽子が増えました。服を近くに動かすと、そのままかかります。カーディガン、ドレス、トートバッグもかけられます。洋服ラックは「服なし」にすると、好きな服をかけられます</li>
+        <li><i>新しい</i>クローゼットの折れ戸と、ウォークインクローゼットのドアが増えました。開けぐあいを変えると、中の服が見えます。仕切り壁に付けると、向こうの部屋へ通じます</li>
       </ul>
       <h3>2026年12月30日</h3>
       <ul>
+        <li><i>新しい</i>お祝いの物が増えました。パーティーの飾り、風船、ケーキ、クラッカー、シャンパンと、お正月のおせち、しめ飾り、だるま、招き猫です</li>
+        <li><i>新しい</i>和室に合う大きな座卓と、神棚が増えました。床には、1畳ずつ互い違いに敷いた畳が増えました</li>
+        <li><i>新しい</i>ワンプレートごはんが増えました。カレーライス、オムライス、ナポリタンです</li>
         <li><i>新しい</i>住所が anoko-room.com に変わりました。前の住所を開くと、部屋を持って引っこしできます</li>
         <li><i>新しい</i>グリーティングカードが増えました。飛び出す花束、飛び出すおうち、リボンとドライフラワーの3種類です</li>
         <li><i>新しい</i>置いた物の数が「アイテム 20/300」のように出ます。300個になると、しまうまで足せません</li>
@@ -509,13 +516,13 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="released.js?v=17c8a00d"></script>
+<script src="released.js?v=f16a9b4b"></script>
 <script src="drafts.js?v=9bfd65a2"></script>
-<script src="lang-en.js?v=ab36dace"></script>
-<script src="lang-ko.js?v=cc033d73"></script>
+<script src="lang-en.js?v=9eda60d7"></script>
+<script src="lang-ko.js?v=2a62f82b"></script>
 <script src="lang.js?v=dc92418c"></script>
-<script src="furniture.js?v=7d7bf6cb"></script>
-<script src="materials.js?v=d8d3c127"></script>
+<script src="furniture.js?v=a795aa3b"></script>
+<script src="materials.js?v=4660e815"></script>
 <script src="modern.js?v=d23fb187"></script>
 <script src="view.js?v=3d2ef16f"></script>
 <script src="outlook.js?v=37469be1"></script>
@@ -541,7 +548,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="season.js?v=69c7d822"></script>
 <script src="sheep.js?v=204cb57a"></script>
 <script src="bar.js?v=46e2f6aa"></script>
-<script src="rack.js?v=e7991ce0"></script>
+<script src="rack.js?v=9f7b78a6"></script>
 <script src="cook.js?v=905a2fad"></script>
 <script src="fridge.js?v=cfdd4266"></script>
 <script src="real.js?v=6c5b1b4a"></script>
@@ -550,19 +557,25 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="salon.js?v=d07a8b59"></script>
 <script src="boudoir.js?v=af90bba3"></script>
 <script src="komono.js?v=2cc2eb50"></script>
-<script src="kurashi.js?v=75141e32"></script>
+<script src="kurashi.js?v=bb24a6d2"></script>
 <script src="gohan.js?v=670b667d"></script>
-<script src="oiwai.js?v=c9d889d3"></script>
+<script src="oiwai.js?v=f8e3dd69"></script>
+<script src="hako.js?v=f68fccc0"></script>
 <script src="card.js?v=858b2823"></script>
 <script src="oomono.js?v=eab8e9d7"></script>
-<script src="grime.js?v=44db9a82"></script>
+<script src="grime.js?v=d6ddf4ac"></script>
 <script src="dim.js?v=b8e012dc"></script>
 <script src="dim2.js?v=df0704d4"></script>
 <script src="dim3.js?v=30e31d8b"></script>
 <script src="dim4.js?v=4704607f"></script>
 <script src="nimotsu.js?v=d1f55c54"></script>
-<script src="wafu.js?v=1a5a42e7"></script>
+<script src="tatami.js?v=27f7e04b"></script>
+<script src="wafu.js?v=bb9cee70"></script>
 <script src="loft.js?v=95b94435"></script>
+<script src="tsuri.js?v=6d287be9"></script>
+<script src="kake.js?v=49a52404"></script>
+<script src="closet.js?v=dc38ad3b"></script>
+<script src="kabe.js?v=b126f19b"></script>
 <script src="dado.js?v=adbefcab"></script>
 <script src="pendant.js?v=885eb246"></script>
 <script src="hidden.js?v=0fa27c30"></script>
@@ -571,16 +584,16 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="doors.js?v=ae00e421"></script>
 <script src="sound.js?v=913f8bfb"></script>
 <script src="ambient.js?v=24911060"></script>
-<script src="export.js?v=7018df43"></script>
+<script src="export.js?v=df02ded7"></script>
 <script>hideDrafts()</script>
-<script src="order.js?v=61820512"></script>
-<script src="tastes.js?v=a416bc7b"></script>
-<script src="stick.js?v=004727fe"></script>
-<script src="find.js?v=b3600a04"></script>
+<script src="order.js?v=5a84a39e"></script>
+<script src="tastes.js?v=8821a450"></script>
+<script src="stick.js?v=e775d09e"></script>
+<script src="find.js?v=590bddc0"></script>
 <script src="gift.js?v=494c88f7"></script>
 <script src="note.js?v=e9cdfe15"></script>
 <script src="update.js?v=3c25f9a8"></script>
-<script src="game.js?v=a8206b7f"></script>
+<script src="game.js?v=20494870"></script>
 <script>
 // 訪問数を数えるのは、公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {

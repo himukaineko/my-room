@@ -217,7 +217,7 @@ for (const [t, d] of Object.entries(CATALOG)) { d.m = FIRST_KIND[t] || (d.pal ==
 // 部屋の内装
 const WALLPAPERS = [['plain', '無地'], ['stripe', 'ストライプ'], ['dot', '水玉'], ['check', 'チェック'], ['panel', '腰壁']];
 const WALL_COLORS = ['#f5e3c8', '#f3f1ec', '#bcd8d2', '#f0b8ac', '#a9c4e0', '#c9b8e0', '#f0cf7e', '#5b5a78'];
-const FLOORS = [['wood', 'フローリング'], ['dark', '濃い木'], ['tatami', 'たたみ'], ['tile', 'タイル'], ['carpet', 'カーペット']];
+const FLOORS = [['wood', 'フローリング'], ['dark', '濃い木'], ['tatami', 'たたみ'], ['tatami1', '1畳のたたみ'], ['tile', 'タイル'], ['carpet', 'カーペット']];
 
 function canvasTexture(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;

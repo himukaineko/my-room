@@ -33,6 +33,11 @@ const FORM_TASTES = {
   bcounter: { modern: 'hosoi dosshiri', retro: 'dosshiri' },
   jdai: { japan: 'kaku maru', country: 'maru' },
   kunit: { modern: 'tobira miseru hoso', country: 'country' },
+  ktsuri: { modern: 'tobira miseru hoso fan', country: 'country chosoi fan' },
+  kkake: { modern: 'ki tetsu', country: 'ki', retro: 'tetsu' },
+  lfuku: { modern: 'coat jacket riders denim knit dress bou', country: 'knit dress bou', retro: 'bou coat', basic: 'knit denim' },
+  kclo: { modern: 'muji hoso', country: 'louver kamachi', romance: 'kamachi', basic: 'hoso muji' },
+  kwic: { modern: 'hiki hiraki', romance: 'hiraki', country: 'hiraki', basic: 'hiraki' },
   krange: { modern: 'shikaku', retro: 'retro' },
   ktoast: { modern: 'oven', retro: 'pop oven' },
   kkettle: { modern: 'denki', country: 'yakan', retro: 'yakan' },
@@ -56,6 +61,7 @@ const FORM_TASTES = {
   lnugi: { modern: 'suit casual', basic: 'casual' },
   kwater: { modern: 'slim bottle', basic: 'bottle' },
   jkamid: { japan: 'issha sansha hako', modern: 'hako' },
+  jzataku: { japan: 'kyaku nuri ita', modern: 'ita' },
   jtsui: { japan: 'kumiko matsu' },
   jkingyo: { japan: 'nami maru suiren', retro: 'maru' },
   juchiwa: { japan: 'kingyo asagao hanabi muji' }, // 柄(pats)の名前
@@ -125,6 +131,7 @@ const FORM_TASTES = {
   nosechi: { japan: 'hiraku futa' },
   nshime: { japan: 'wa hana' },
   ndaruma: { japan: 'ryoume katame' },
+  lbox: { basic: 'danbo gift', romance: 'gift' },
   nneko: { japan: 'migi hidari', retro: 'migi hidari' },
   tbasket: { country: 'chira sukkiri' },
 };

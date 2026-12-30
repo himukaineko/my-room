@@ -251,8 +251,43 @@ const kudamono = k => {
 
 // ---------- 一覧 ----------
 const PAT_U = { kingyo: ['金魚'], asagao: ['朝顔'], hanabi: ['花火'], muji: ['無地'] }, PAT_S = { sakura: ['桜'], nami: ['波'], muji: ['無地'] };
+// ---------- 座卓 ----------
+// 畳に座って使う、客間の大きなテーブル。天板は、角を丸めた形か、耳(木の皮のきわ)を残した一枚板
+const ZATAKU = { w: 1.5, d: 0.9, h: 0.35 };
+const zaBoard = (key, w, d, t, e, rim) => cached(geoCache, 'wafuza' + [key, w, d, t].join(), () => { // rim(角度のかわりに 0〜1 で外まわりを1周) で形を決める
+  const s = new THREE.Shape(rim(w / 2 - e, d / 2 - e).map(p => new THREE.Vector2(...p)));
+  return meterUV(new THREE.ExtrudeGeometry(s, { depth: t - e * 2, bevelEnabled: true, bevelSize: e, bevelThickness: e, bevelSegments: 4 }).rotateX(-Math.PI / 2).translate(0, e, 0));
+});
+const zaRound = r => (a, b) => [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]].flatMap(([x, y, q]) => Array.from({ length: 9 }, (_, i) => { const t = (q + i / 8) * Math.PI / 2; return [x * (a - r) + Math.cos(t) * r, y * (b - r) + Math.sin(t) * r]; }));
+const zaMimi = (a, b) => { const n = 60, edge = (x, s) => s * (b - 0.02 + 0.022 * Math.sin(x * 3.1 + s) + 0.011 * Math.sin(x * 8.3 + s * 2.4) + 0.004 * Math.sin(x * 21 + s)), end = (y, s) => s * (a - 0.004 + 0.004 * Math.sin(y * 9 + s)); // 長い辺だけ、うねる
+  return [...Array.from({ length: n }, (_, i) => { const x = a - 2 * a * i / (n - 1); return [i ? i === n - 1 ? end(b, -1) : x : end(b, 1), edge(x, 1)]; }), ...Array.from({ length: n }, (_, i) => { const x = -a + 2 * a * i / (n - 1); return [i ? i === n - 1 ? end(-b, 1) : x : end(-b, -1), edge(x, -1)]; })]; };
+// 曲がり脚。上から [高さ, 太さの半分, 外へのふくらみ] をなめらかにつなぐ。外は、机の角のほう
+const zaLeg = () => cached(geoCache, 'wafuzaleg', () => {
+  const K = [[0, 0.036, 0.022], [0.018, 0.04, 0.025], [0.045, 0.031, 0.013], [0.09, 0.027, -0.004], [0.15, 0.034, 0.002], [0.21, 0.046, 0.013], [0.26, 0.05, 0.01], [0.318, 0.05, 0]], n = 24, N = 40, P = [], I = [];
+  const at = y => { let i = 0; while (i < K.length - 2 && y > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], t = ramp(0, 1, (y - a[0]) / (b[0] - a[0])); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  for (let j = 0; j <= n; j++) { const y = 0.318 * j / n, [s, o] = at(y); for (let i = 0; i < N; i++) { const t = i / N * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), f = v => Math.sign(v) * Math.abs(v) ** 0.42; P.push(f(c) * s + o, y, -f(q) * s + o); } }
+  for (let j = 0; j < n; j++) for (let i = 0; i < N; i++) { const a = j * N + i, b = j * N + (i + 1) % N; I.push(a, b, b + N, a, b + N, a + N); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, P[i * 3 + 1], (i % N) / N * 0.3); return g;
+});
+// 幕板。下のふちが、両はしで下がる
+const zaApron = len => cached(geoCache, 'wafuzamaku' + len, () => { const a = len / 2, s = new THREE.Shape(); s.moveTo(-a, 0.075); s.lineTo(-a, -0.012); s.bezierCurveTo(-a + 0.05, -0.012, -a + 0.055, 0.022, -a + 0.13, 0.022); s.lineTo(a - 0.13, 0.022); s.bezierCurveTo(a - 0.055, 0.022, a - 0.05, -0.012, a, -0.012); s.lineTo(a, 0.075); s.closePath(); return meterUV(new THREE.ExtrudeGeometry(s, { depth: 0.018, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 2, curveSegments: 16 }).translate(0, 0, -0.009)); });
+const zataku = k => {
+  const { w, d, h } = ZATAKU, p = k.pose;
+  if (p === 'ita') { // 一枚板。厚い板に、板の脚を2枚
+    k.add(zaBoard('ita', w, d, 0.055, 0.007, zaMimi), paint(k.c), 0, h - 0.055, 0); for (const s of [-1, 1]) { k.box(0.055, h - 0.055, 0.56, s * 0.46, 0, 0, k.c2, 0.006); k.box(0.075, 0.03, 0.62, s * 0.46, 0, 0, k.c2, 0.006); } k.box(0.92, 0.07, 0.03, 0, 0.13, 0, k.c2, 0.004); return;
+  }
+  if (p === 'nuri') { // 漆塗り。天板のふちに、金の線を2本
+    k.add(zaBoard('nuri', w, d, 0.034, 0.006, zaRound(0.03)), paint(k.c), 0, h - 0.034, 0); k.box(w - 0.09, 0.05, d - 0.09, 0, h - 0.083, 0, k.c, 0.004); k.box(w - 0.085, 0.004, d - 0.085, 0, h - 0.084, 0, k.c2, 0.001);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) { k.box(0.075, h - 0.08, 0.075, x * (w / 2 - 0.0875), 0, z * (d / 2 - 0.0875), k.c, 0.01); k.box(0.078, 0.012, 0.078, x * (w / 2 - 0.0875), 0.012, z * (d / 2 - 0.0875), k.c2, 0.002); }
+    for (const [m, t] of [[0.05, 0.009], [0.069, 0.004]]) { const X = w / 2 - m, Z = d / 2 - m; for (const s of [-1, 1]) { k.box(X * 2 + t, 0.0022, t, 0, h - 0.0008, s * Z, k.c2, 0.0002).castShadow = false; k.box(t, 0.0022, Z * 2 - t, s * X, h - 0.0008, 0, k.c2, 0.0002).castShadow = false; } } return;
+  }
+  k.add(zaBoard('kyaku', w, d, 0.03, 0.01, zaRound(0.045)), paint(k.c), 0, h - 0.03, 0); k.add(zaBoard('dan', w - 0.045, d - 0.045, 0.016, 0.005, zaRound(0.03)), paint(shade(k.c, -0.04)), 0, h - 0.045, 0);
+  const X = w / 2 - 0.115, Z = d / 2 - 0.115; for (const [x, z, r] of [[1, 1, 0], [1, -1, 1], [-1, -1, 2], [-1, 1, 3]]) k.add(zaLeg(), paint(k.c2), x * X, 0, z * Z).rotation.y = r * Math.PI / 2;
+  for (const s of [-1, 1]) { k.add(zaApron(X * 2 - 0.08), paint(k.c2), 0, 0.232, s * (Z + 0.018)); k.add(zaApron(Z * 2 - 0.08), paint(k.c2), s * (X + 0.018), 0.232, 0).rotation.y = Math.PI / 2; }
+};
 joinCatalog({
   jkamid: { tinted: true, group: 'wall', name: '神棚', wall: true, w: 0.98, h: 0.56, d: 0.33, y: 1.875, m: 'wood', rc: '#d9b685', two: ['お宮', '棚板', M('wood', '#c99a68'), WOOD], forms: { issha: ['一社'], sansha: ['三社'], hako: ['箱型'] }, build: kamidana },
+  jzataku: { tinted: true, group: 'desk', name: '座卓', w: ZATAKU.w, d: ZATAKU.d, h: ZATAKU.h, top: ZATAKU.h, m: 'wood', rc: '#7d4a2c', two: ['天板', 'あし', M('wood', '#6b3d24'), WOOD], forms: { kyaku: ['曲がり脚'], nuri: ['漆塗り'], ita: ['一枚板'] }, build: zataku },
   jtsui: { tinted: true, group: 'small', name: '和の衝立', split: true, w: TSUI.w, d: 0.39, h: 1.21, m: 'wood', rc: '#5e3a26', two: ['枠', '組子', HINOKI, WOOD], forms: { kumiko: ['麻の葉'], matsu: ['松の絵'] }, build: tsuitate },
   jkingyo: { tinted: true, plainColor: true, group: 'small', name: '金魚鉢', small: true, w: 0.27, d: 0.27, h: 0.215, hit: true, m: 'gloss', rc: '#d9452c', two: ['金魚', 'ふち', M('gloss', '#3f82b8'), FABRIC], forms: { nami: ['波のふち'], maru: ['まる'], suiren: ['睡蓮鉢'] }, build: goldfish },
   juchiwa: { plainColor: true, turns: true, group: 'small', name: '団扇', small: true, w: 0.26, d: 0.35, h: 0.022, hit: true, m: 'matte', rc: UCHIWA, two: ['紙', '持ち手', BAMBOO, WOOD], forms: { oku: ['置く'], tate: ['立てる'] }, pats: PAT_U, build: uchiwa },
@@ -263,6 +298,7 @@ joinCatalog({
 { const like = (t, o) => ({ ...CATALOG[t], ...o, ...(o.rc ? { pal: [o.rc, ...(CATALOG[t].m === 'wood' ? WOOD : FABRIC)] } : {}) });
   FORMS.jkamid = { issha: CATALOG.jkamid, sansha: CATALOG.jkamid, hako: like('jkamid', { w: 0.68, h: 0.45, d: 0.21, rc: '#a87848', two: ['お宮', '棚板', M('wood', '#8a6248'), WOOD] }) };
   FORMS.jtsui = { kumiko: CATALOG.jtsui, matsu: like('jtsui', { rc: '#2c2624', two: ['枠', '金地', M('matte', '#dcb961'), ['#dcb961', '#e9e2cf', '#b9bcbf', '#8f3a30']] }) };
+  FORMS.jzataku = { kyaku: CATALOG.jzataku, nuri: { ...CATALOG.jzataku, m: 'gloss', rc: '#1f1715', pal: ['#1f1715', '#6b1f1c', '#4a3024', '#7a4527', '#2f4c63'], two: ['漆', '金の線', M('metal', '#c9a24f'), ['#c9a24f', '#b9bcbf', '#8f3a30', '#2c2624']] }, ita: like('jzataku', { rc: '#b98a5c', two: ['天板', 'あし', M('wood', '#5b3a28'), WOOD] }) };
   FORMS.jkingyo = { nami: CATALOG.jkingyo, maru: like('jkingyo', { h: 0.21, two: ['金魚', 'ふち', M('gloss', '#bfe0e4'), FABRIC] }), suiren: like('jkingyo', { w: 0.4, d: 0.4, h: 0.21, two: ['金魚', '鉢', M('gloss', '#4b5f63'), FABRIC] }) };
   FORMS.juchiwa = { oku: CATALOG.juchiwa, tate: { ...CATALOG.juchiwa, w: 0.26, d: 0.1, h: 0.36 } };
   FORMS.jsensu = { oku: CATALOG.jsensu, kazaru: { ...CATALOG.jsensu, w: 0.42, d: 0.12, h: 0.255 }, toji: { ...CATALOG.jsensu, w: 0.1, d: 0.25, h: 0.02 } };

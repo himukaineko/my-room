@@ -15,7 +15,7 @@ const RELEASED = {
     `
     desk:kawaii,real low:kawaii,real round:kawaii,real kotatsu:kawaii,real chair:kawaii,real stool:kawaii,real mdesk mchair mshell mdining mcoffee mside
     ctable cchair cbench jchabu jdesk rtable rstool jdai:maru,kaku bcounter:dosshiri,hosoi bstool:maru,se hdress:neko,furiru hseat:isu,stool,furiru
-    hround:taka,hikui hside:hikidashi,maru gchair:hiraku,tatamu,taoreta gdesk bkuruma:futsu,taoreta
+    hround:taka,hikui hside:hikidashi,maru gchair:hiraku,tatamu,taoreta gdesk bkuruma:futsu,taoreta jzataku:kyaku,nuri,ita
     `,
     // 収納
     `
@@ -46,10 +46,11 @@ const RELEASED = {
     shoem:kawa,sneaker shoef:pumps,sandal,boots lgenko:taba,kaki,chira lcard:hana,ie,ribon lbeer:kan,glass,tsubure,chira kdry:hoshi,kago kdan:tsumi,ake,tatami
     lcup:men,fukuro,kara kdrip:set,mug lasa:you,wa lpan:atsu,fuwa,berry lyomi jtsui:kumiko,matsu
     dmaki:kago,dogu gkoushi:haba1,haba05,haba15,hashira gkoushido:shimaru,aku gzen gpaper dbin:kusuri,isshou,taoreta dkan:itto,baketsu dtsui bten bwagon
+    pgarland:hata,iwai,wakka,fusa pfusen:taba,hoshi,koro pcake:ichigo,choco,kiri pgoods:boushi,pon pkanpai:kanpai,cooler lplate:curry,omu,napo
     `,
     // 季節
     `
-    xtree xgift nkagami nkado hhina kkoi ttana tsukimi hghost hpump jhitsuji:toki,ki
+    xtree xgift nkagami nkado hhina kkoi ttana tsukimi hghost hpump jhitsuji:toki,ki nosechi:hiraku,futa nshime:wa,hana ndaruma:ryoume,katame nneko:migi,hidari
     `,
     // ラグ
     `
@@ -62,7 +63,7 @@ const RELEASED = {
     pposter:live,sea,leaf,moon jfuda:anzen,reifu,neko jfuin hmirror:kabe,sugata hwin:naga,koshi hdoor:kata,ryo hframe:bara,niwa,haku
     ktool:rail,board,magnet ktaoru:bar,ki,ring,hook,line,muji,check,nashi mdoor mglassdoor cdoor jfusuma rdoor
     gpipes:yoko,tate gbars:tetsu,ki gcrack:hibi,hagare,shimi dsen ddoor:tetsu,kugi dita dkagami dtokei dkumo:hidari,migi,maru
-    dkusari:tareru,wataru tkabe:tetsu,kawa tbed:tejou,kawa
+    dkusari:tareru,wataru tkabe:tetsu,kawa tbed:tejou,kawa jkamid:issha,sansha,hako
     `,
   ].join(' '),
   素材: 'wood leather fabric boucle knit velvet concrete marble metal matte shabby rattan gingham stripe floral wagara gloss rust furuki shimi', // リアルの「素材」の欄
@@ -71,8 +72,8 @@ const RELEASED = {
   部屋の設定: 'floor wall low ceil view light size soil', // 「部屋の設定」の中のボタン
   リアルの壁: 'concrete plaster brick board matte marble siding floral stripe wagara',
   シンプルの壁: 'plain stripe dot check panel',
-  リアルの床: 'concrete plank herring slab tatami carpet',
-  シンプルの床: 'wood dark tatami tile carpet',
+  リアルの床: 'concrete plank herring slab tatami tatami1 carpet',
+  シンプルの床: 'wood dark tatami tatami1 tile carpet',
   リアルの天井: 'white board wa concrete wall',
   シンプルの天井: 'white board wa wall',
   下の壁: 'frame slat',
@@ -83,6 +84,6 @@ const RELEASED = {
   猫の毛: 'kiji cha saba mike hachi black white gray siam sabi',
   中身の色: 'mono natural blue green antique pink colorful', // 棚の本など
   // 物を足すのではなく、もう公開している物を変えるときは、コードの中で isOut('変更', '名前') と書いて分けておき、公開するときに名前をここに書く
-  // まだ出していない変更: なし(2026-12-30 の時点)
+  // まだ出していない変更: 服をかける(コートかけと服を出すときに、いっしょに書く)
   変更: '部屋のバックアップ リアルの部屋への入口 かざり棚のまとめ 火の家具の引っ越し シンプルの呼び名 和の朝ごはんの作り込み 果物の明るさ 置いた物の数',
 };

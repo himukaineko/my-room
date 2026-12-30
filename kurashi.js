@@ -244,5 +244,5 @@ joinCatalog({
   FORMS.ktaoru = { bar: CATALOG.ktaoru, ki: like('ktaoru', { h: 0.45, pins: [[-0.17, 0.209], [0.17, 0.209]], m: 'wood', rc: '#b98a58' }), ring: like('ktaoru', { w: 0.19, h: 0.36, pins: [[-0.015, 0.15], [0.015, 0.15]], m: 'metal', rc: '#c8a45a' }), hook: like('ktaoru', { w: 0.4, h: 0.4, pins: [[-0.19, 0.17], [0.19, 0.17]], m: 'wood', rc: '#a97b4f' }) };
   FORMS.lasa = { you: CATALOG.lasa, wa: like('lasa', { h: 0.085 }) };
 }
-Object.assign(KOMONO, { S, dish, bowl, tray, lettuce, tomato, fork, syrup, strawberry, berry, mint }); // gohan.js と oiwai.js でも使う道具
+Object.assign(KOMONO, { S, cartonArt, dish, bowl, tray, lettuce, tomato, fork, syrup, strawberry, berry, mint }); // gohan.js と oiwai.js でも使う道具
 }
