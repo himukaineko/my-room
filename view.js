@@ -105,7 +105,7 @@ function hangView(g, name, time, [x0, x1, y0, y1], n, i, depth) {
 }
 const vistaNear = (g, name, rect, n, i, depth, fit) => vistaFlat(g, name, '', rect, n, i, depth, fit);
 function vistaFlat(g, name, time, [x0, x1, y0, y1], n, i, depth, fit) { // fit は、手前の葉や花の大きさと位置(vista.js)
-  const near = CUTOUT[name], e = near ? 0.1 : 0.02, w = x1 - x0 + e * 2, h = y1 - y0 + e * 2, geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, wide = Math.min(1, w / h * 1.3), high = Math.min(1, h / w * 1.3);
+  const near = CUTOUT[name], e = near ? y1 - y0 > 2.4 ? 0.02 : 0.1 : 0.02, w = x1 - x0 + e * 2, h = y1 - y0 + e * 2, geo = new THREE.PlaneGeometry(w, h), uv = geo.attributes.uv, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, long = w / h > 1.6, wide = long ? w / h : Math.min(1, w / h * 1.3), high = long ? 1 : Math.min(1, h / w * 1.3);
   for (let v = 0; v < uv.count; v++) {
     let a = uv.getX(v), b = uv.getY(v); if (fit) { a = 0.5 + (a - 0.5 - fit.x / w) / fit.z; b = 0.5 + (b - 0.5 - fit.y / h) / fit.z; }
     if (near) uv.setXY(v, (i + n) % 2 ? wide * (1 - a) : 1 - wide * (1 - a), 1 - high * (1 - b)); // となりの窓とは左右を逆にする

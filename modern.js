@@ -110,6 +110,7 @@ function treeLeaves(key, tips, n, size, spread) {
 const pot = (k, r, h) => { k.lathe([[0.01, 0], [r * 0.82, 0.002], [r * 0.95, h * 0.3], [r, h * 0.75], [r * 0.93, h], [r * 0.86, h * 0.985], [r * 0.84, h * 0.86]], k.c, 0, 0, 0); k.cyl(r * 0.86, r * 0.86, 0.01, 0, h * 0.86, 0, '#5a4034'); };
 
 const CHAR = '#3b3b3e', BLK = '#1d1d1f';
+const BLIND = isOut('変更', 'ブラインドの上げ下げ'); // アイアンの窓のブラインド(すだれ)
 const MODERN = {
   mbed: { group: 'rest', name: 'ローベッド', w: 1.6, d: 2.1, h: 0.75, top: 0.48, m: 'fabric', rc: CHAR, two: ['ふとん', 'フレーム', WALNUT, WOOD], build: k => {
     k.box(1.5, 0.1, 1.98, 0, 0, 0.02, shade(k.c2, -0.12), 0.01); k.box(1.6, 0.075, 2.1, 0, 0.1, 0, k.c2, 0.008); k.box(1.6, 0.6, 0.045, 0, 0.13, -1.027, k.c2, 0.008);
@@ -181,7 +182,7 @@ const MODERN = {
   mrug: { group: 'rug', name: 'ラインのラグ', rug: true, w: 2.25, d: 1.75, h: 0.02, m: 'carpet', rc: '#5a6350', two: ['地の色', 'ライン', M('carpet', '#c5ad7c'), ['#e0b45a', '#f4efe6', '#3f3a45']], build: k => { k.box(2.25, 0.012, 1.75, 0, 0, 0, k.c, 0.005); const l = (w, d, x, z) => k.box(w, 0.0022, d, x, 0.0112, z, k.c2, 0.001); for (const s of [-1, 1]) [0.12, 0.17, 0.22, 0.34].forEach((e, i) => l(i === 3 ? 0.035 : 0.012, 1.74, s * (1.125 - e), 0)); } },
   mshag: { group: 'rug', name: 'もこもこラグ', rug: true, w: 2, d: 1.5, h: 0.035, m: 'boucle', rc: '#efe9dd', build: k => { k.puff(2, 0.035, 1.5, 0, 0, 0, k.c, { r: 0.017, dep: 0, soft: 0.004 }); } },
 
-  mwindow: { group: 'wall', name: 'アイアンの窓', wall: true, hole: 0.02, w: 1.5, h: 1.25, d: 0.08, y: 1.5, m: 'matte', rc: '#19191b', two: ['わく', 'すだれ', M('wood', '#5b3a28'), WOOD], build: k => ironWindow(k, 1.5, 1.25, 2, 1) },
+  mwindow: { group: 'wall', name: 'アイアンの窓', wall: true, ...(BLIND ? { slide: 1, ajar: true, sheer: true } : {}), hole: 0.02, w: 1.5, h: 1.25, d: 0.08, y: 1.5, m: 'matte', rc: '#19191b', two: ['わく', 'すだれ', M('wood', '#5b3a28'), WOOD], build: k => ironWindow(k, 1.5, 1.25, 2, 1) },
   mtall: { group: 'wall', name: '格子の窓', wall: true, hole: 0.02, w: 1, h: 2, d: 0.08, y: 1.25, m: 'matte', rc: '#19191b', build: k => ironWindow(k, 1, 2, 2, 4) },
   mart: { photo: true, group: 'wall', name: 'モノクロの絵', wall: true, w: 1.1, h: 0.7, d: 0.04, y: 1.5, m: 'matte', rc: '#19191b', build: k => framed(k, 1.1, 0.7, 'shapes', 0.07) },
   mline: { photo: true, group: 'wall', name: '葉っぱの線画', wall: true, w: 0.5, h: 0.7, d: 0.04, y: 1.5, m: 'wood', rc: '#c99a68', build: k => framed(k, 0.5, 0.7, 'line', 0.05) },
@@ -196,7 +197,20 @@ function ironWindow(k, w, h, nx, ny, haze) {
   if (haze) hazePane(k, w, h); else if (REAL) outdoors(k, w, h); else k.add(skyPane(w, h), SKY, 0, 0, 0.012);
   const z = REAL ? -0.03 : 0.03, t = 0.1; for (const s of [-1, 1]) { k.box(w, 0.04, t, 0, s * (h / 2 - 0.02) - 0.02, z, k.c, 0.004); k.box(0.04, h, t, s * (w / 2 - 0.02), -h / 2, z, k.c, 0.004); }
   for (let i = 1; i < nx; i++) k.box(0.03, h - 0.06, 0.045, -w / 2 + w * i / nx, -h / 2 + 0.03, z, k.c, 0.003); for (let i = 1; i < ny; i++) k.box(w - 0.06, 0.03, 0.045, 0, -h / 2 + h * i / ny - 0.015, z, k.c, 0.003);
-  if (k.c2) { for (let i = 0; i < 6; i++) k.box(w + 0.02, 0.017, 0.03, 0, h / 2 - 0.045 - i * 0.0195 + 0.02, 0.035 + (i % 2) * 0.003, i % 2 ? k.c2 : shade(k.c2, -0.06), 0.005); k.box(w + 0.02, 0.03, 0.05, 0, h / 2 - 0.005, 0.03, k.c2, 0.004); }
+  if (k.c2 && BLIND) blind(k, w, h); else if (k.c2) { for (let i = 0; i < 6; i++) k.box(w + 0.02, 0.017, 0.03, 0, h / 2 - 0.045 - i * 0.0195 + 0.02, 0.035 + (i % 2) * 0.003, i % 2 ? k.c2 : shade(k.c2, -0.06), 0.005); k.box(w + 0.02, 0.03, 0.05, 0, h / 2 - 0.005, 0.03, k.c2, 0.004); }
+}
+// 上げ下げできる木のブラインド。open が 1 で上まで上がる(前からの形と同じ)。下げきった 0.1 から 0 までは、羽根が回って閉じる
+function blind(k, w, h) {
+  const g = k.sub(0, 0, 0); g.g.userData.lone = true; // 仕切り壁でも1枚だけ
+  const o = k.open ?? 1, W = w + 0.02, top = h / 2 - 0.005, dark = shade(k.c2, -0.06), z = o < 1 && !REAL ? 0.104 : 0.035; // シンプルは、窓の桟より手前に下げる
+  g.box(W, 0.03, 0.05, 0, top, z - 0.005, k.c2, 0.004);
+  if (o >= 1) { for (let i = 0; i < 6; i++) g.box(W, 0.017, 0.03, 0, h / 2 - 0.025 - i * 0.0195, z + (i % 2) * 0.003, i % 2 ? k.c2 : dark, 0.005); return; }
+  const full = h - 0.02, down = Math.min(1, (1 - o) / 0.9), left = Math.round(6 * (1 - down)), pile = left * 0.0195 + 0.022, foot = top - 0.1 - (full - 0.1) * down; // foot: いちばん下
+  g.box(W, 0.02, 0.034, 0, foot, z, k.c2, 0.004); for (let i = 0; i < left; i++) g.box(W, 0.017, 0.03, 0, foot + 0.022 + i * 0.0195, z + (i % 2) * 0.003, i % 2 ? k.c2 : dark, 0.005);
+  const a = 0.35 + 0.95 * (1 - Math.min(1, o / 0.1)), y0 = foot + pile, n = Math.max(1, Math.round((top - y0) / 0.038)), p = (top - y0) / n;
+  const alt = shade(k.c2, REAL ? -0.06 : -0.018); for (let i = 0; i < n; i++) g.sub(0, y0 + p * (i + 0.5), z, a).box(W, 0.0035, 0.042, 0, -0.00175, 0, i % 2 ? k.c2 : alt, 0.001);
+  for (const s of [-1, 1]) for (const q of [-1, 1]) g.rod([s * w * 0.32, foot + 0.01, z + q * 0.0215], [s * w * 0.32, top, z + q * 0.0215], 0.0012, dark);
+  const x = w / 2 - 0.07, e = h / 2 - 0.2 - h * 0.4 * down; g.rod([x, e, z + 0.027], [x, top + 0.01, z + 0.022], 0.0015, dark); g.lathe([[0.002, 0], [0.008, 0.004], [0.009, 0.014], [0.003, 0.032]], k.c2, x, e - 0.03, z + 0.027); // 引くひも
 }
 // かわいいモードでも使えるように色を足して、カタログに合流させる
 function joinCatalog(list, taste) { for (const [t, d] of Object.entries(list)) { d.taste = taste; d.pal = [d.rc, ...(d.m === 'wood' ? WOOD : FABRIC)]; CATALOG[t] = d; } }

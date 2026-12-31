@@ -9,7 +9,7 @@ const RELEASED = {
     `
     bed:kawaii,real dbed:kawaii,real sofa:kawaii,real armchair:kawaii,real bean floorcushion:kawaii,real mbed msofa mboucle mlounge cbed csofa crocker
     jfuton:futsu,senbei jzaisu jzabu rsofa rball hbed:hitori,futari hcanopy:hitori,futari hsofa:futari,hitori oloft:nani,desk,chill
-    gpbed:futon,mat,hone dsofa:kawa,nuno danro:marble,renga,yoko bdai
+    gpbed:futon,mat,hone dsofa:kawa,nuno danro:marble,renga,yoko bdai oshita
     `,
     // 机・椅子
     `
@@ -19,9 +19,9 @@ const RELEASED = {
     `,
     // 収納
     `
-    shelf:kawaii,real lowshelf:kawaii,real chest:kawaii,real wardrobe:kawaii,real fridge:kawaii,kannon,nidoa,america kitchen msideboard mrack ccupboard
+    shelf:kawaii,real lowshelf:kawaii,real chest:kawaii,real wardrobe:kawaii,real fridge:kawaii,kannon,nidoa,america kitchen msideboard mrack:kawaii,real,kara ccupboard
     cchest ckitchen jtansu jlow jkaidan rrecord rfridge dopen hrack:iroiro,shirt,mens,dress,nashi kunit:tobira,miseru,hoso,country hchest:hikui,hosoi
-    glocker:shimaru,aku gcrate dtansu:shimaru,hiraku
+    glocker:shimaru,aku gcrate dtansu:shimaru,hiraku ktsuri:tobira,miseru,hoso,country,chosoi,fan
     `,
     // 照明
     `
@@ -64,7 +64,8 @@ const RELEASED = {
     pposter:live,sea,leaf,moon jfuda:anzen,reifu,neko jfuin hmirror:kabe,sugata hwin:naga,koshi hdoor:kata,ryo hframe:bara,niwa,haku
     ktool:rail,board,magnet ktaoru:bar,ki,ring,hook,line,muji,check,nashi mdoor mglassdoor cdoor jfusuma rdoor
     gpipes:yoko,tate gbars:tetsu,ki gcrack:hibi,hagare,shimi dsen ddoor:tetsu,kugi dita dkagami dtokei dkumo:hidari,migi,maru
-    dkusari:tareru,wataru tkabe:tetsu,kawa tbed:tejou,kawa jkamid:issha,sansha,hako
+    dkusari:tareru,wataru tkabe:tetsu,kawa tbed:tejou,kawa jkamid:issha,sansha,hako kkabe kclo:muji,louver,kamachi,hoso kwic:hiraki,hiki
+    josi:futsu,ten,han kita:ita,ude,ashi,mimi
     `,
   ].join(' '),
   素材: 'wood leather fabric boucle knit velvet concrete marble metal matte shabby rattan gingham stripe floral wagara gloss rust furuki shimi', // リアルの「素材」の欄
@@ -86,5 +87,5 @@ const RELEASED = {
   中身の色: 'mono natural blue green antique pink colorful', // 棚の本など
   // 物を足すのではなく、もう公開している物を変えるときは、コードの中で isOut('変更', '名前') と書いて分けておき、公開するときに名前をここに書く
   // まだ出していない変更: 服をかける(コートかけと服を出すときに、いっしょに書く)
-  変更: '部屋のバックアップ リアルの部屋への入口 かざり棚のまとめ 火の家具の引っ越し シンプルの呼び名 和の朝ごはんの作り込み 果物の明るさ 置いた物の数 シャンパンの栓',
+  変更: '部屋のバックアップ リアルの部屋への入口 かざり棚のまとめ 火の家具の引っ越し シンプルの呼び名 和の朝ごはんの作り込み 果物の明るさ 置いた物の数 シャンパンの栓 部屋ごとの床 部屋ごとの壁 照らす明かりの選び方 すりガラス ブラインドの上げ下げ',
 };

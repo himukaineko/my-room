@@ -1,4 +1,4 @@
-// クローゼットのドア。折れ戸(kclo)と、中がちらっと見えるウォークインクローゼットのドア(kwic)
+// クローゼットのドア。折れ戸(kclo)と、中がちらっと見えるウォークインクローゼットのドア(kwic)と、ふすまの押入れ(josi)
 // 部屋の壁に付けたときは、壁の向こうに中身を作る(deep)。仕切り壁に付けたときは中身を作らず、向こうの部屋がそのまま見える
 // 向こうがわの中身は、壁より上や横からのぞいても見えないように、部屋の箱を通らない光を描かない(OKU)
 const OKU = new THREE.Vector2(99, 99); // 部屋の広さの半分。game.js が入れる
@@ -23,7 +23,7 @@ const shell = (k, X, y0, y1, zb) => {
 };
 // 家具の一覧にある小物を、中に置く
 const lay = (k, t, pose, x, y, z, ry, c) => { const d = FORMS[t]?.[pose] || CATALOG[t]; if (!d) return; const g = k.sub(x, y, z, 0, ry); g.pose = pose; g.c = REAL ? { m: d.m, c: c || d.rc } : c || d.rc; g.c2 = d.two?.[2]; g.c3 = d.three?.[1]; g.fc = undefined; d.build(g); };
-const pile = (k, x, y, z, cols, ry = 0) => cols.forEach((c, i) => { const T = 0.017, q = clothShape('okufold', () => { const [C, P] = foldedCloth(0.25, 0.3, T, 3); return thicken(C, P, T * 0.94); }), g = k.sub(x, y + i * T * 3.1, z, 0, ry + (rnd(i + x * 9) - 0.5) * 0.07), m = paint(k.f(M(i % 2 ? 'knit' : 'fabric', c), i)); g.add(q[0], m, 0, 0, 0); if (q[1]) g.add(q[1], m, 0, 0, 0); });
+const pile = (k, x, y, z, cols, ry = 0) => cols.forEach((c, i) => { const T = 0.017, q = clothShape('okufold', () => { const [C, P] = foldedCloth(0.25, 0.3, T, 3), o = thicken(C, P, T * 0.94), N = o[0].attributes.normal, m = C.at.length; for (let j = 0; j <= C.ny; j++) for (let i = 0; i <= C.nx; i++) { const e = i === 0 ? -1 : i === C.nx ? 1 : 0, f = j === 0 ? -1 : j === C.ny ? 1 : 0, a = C.id[i + j * C.N]; if (e || f) for (const b of [a, a + m]) { const x = N.getX(b) + e * 0.3, y = N.getY(b), z = N.getZ(b) + f * 0.3, l = Math.hypot(x, y, z); N.setXYZ(b, x / l, y / l, z / l); } } return o; }), g = k.sub(x, y + i * T * 3.1, z, 0, ry + (rnd(i + x * 9) - 0.5) * 0.07), m = paint(k.f(M(i % 2 ? 'knit' : 'fabric', c), i)); g.add(q[0], m, 0, 0, 0); if (q[1]) g.add(q[1], m, 0, 0, 0); });
 const crate = (k, w, h, d, x, y, z, c) => { k.box(w, h - 0.045, d, x, y, z, c, 0.006); k.box(w + 0.012, 0.045, d + 0.012, x, y + h - 0.045, z, shade(c, 0.03), 0.006); k.box(0.075, 0.042, 0.004, x, y + h * 0.42, z + d / 2 + 0.001, M('matte', '#f6f2e8'), 0.001); };
 const WOODEN = M('wood', '#b98a58');
 // 棒と、そこにかけた服。x0 から x1 まで
@@ -109,14 +109,64 @@ const walkDoor = k => {
   for (const q of [0.22, lh / 2, lh - 0.22]) d.cyl(0.0065, 0.0065, 0.09, 0, y + q - 0.045, -0.002, k.c3);
   if (!k.through) oku(d.g, 0.02);
 };
+// ---------- ふすまの押入れ ----------
+const NAKA = M('wood', '#cfa877'), BENI = M('wood', '#dcc199'), HARI = M('matte', '#ded4c0'), SHIKI = M('fabric', '#f1ebdf'), CASE = M('gloss', '#dde3e4'), CHABAKO = M('wood', '#b9926a'), TETSU = M('metal', '#5b5650');
+// たたんだふとん。1枚の長いふとんを n 段に折った形で、折り目のまるみが手前に見える
+const foldFuton = (k, w, d, T, n, x, y, z, col, seed = 0) => {
+  const NV = 34, L = d / 2 - T * 0.55, P = T * 0.95, arc = Math.PI * P / 2, r = T * 0.75;
+  const mid = s => { for (let i = 0; i < n; i++) { const f = i % 2 ? -1 : 1, yc = T / 2 + i * P; if (s <= 2 * L || i === n - 1) return [f * (s - L), yc, 0, f]; s -= 2 * L; if (s <= arc) { const a = s / arc * Math.PI; return [f * (L + Math.sin(a) * P / 2), yc + (1 - Math.cos(a)) * P / 2, f * Math.sin(a), f * Math.cos(a)]; } s -= arc; } };
+  const way = c => { let q = c * (n * 2 - 1), i = Math.min(n * 2 - 2, Math.floor(q)); q -= i; return Math.ceil(i / 2) * 2 * L + Math.floor(i / 2) * arc + q * (i % 2 ? arc : 2 * L); }, along = u => { const q = u * 2, t = q < 1 ? q : 2 - q; return way(Math.max(0, Math.min(1, (t - 0.03) / 0.94))); }; // 折り目の所を細かく分ける
+  const g = sheet(['okufuton', w, d, T, n, seed].join(), (u, v) => {
+    const side = Math.min(v, 1 - v) * NV, e0 = side < 7 ? r * (1 - Math.cos(side / 7 * Math.PI / 2)) : r + (side - 7) / (NV / 2 - 7) * (w / 2 - r), e = side < 7 ? Math.sin(side / 7 * Math.PI / 2) : 1, X = (v < 0.5 ? -1 : 1) * (w / 2 - e0);
+    const q = u * 2, up = q < 1, cap = 0.03, t = up ? q : 2 - q, c = Math.max(0, Math.min(1, (t - cap) / (1 - cap * 2))), end = t < cap ? (cap - t) / cap : t > 1 - cap ? (t - 1 + cap) / cap : 0, [cz, cy, nz, ny] = mid(way(c));
+    const puff = 1 + 0.07 * Math.sin(X * 11 + seed + cy * 30) * Math.sin(c * n * 9 + seed), h = T / 2 * e * Math.cos(end * Math.PI / 2) * puff * (up ? 1 : -1), out = (t < 0.5 ? -1 : 1) * Math.sin(end * Math.PI / 2) * T / 2 * e;
+    return [X + Math.sin(cy * 40 + seed) * 0.006, cy + ny * h, cz - nz * -h + ny * out];
+  }, n * 52, NV, 1, w); if (!g.userData.nuno) { g.userData.nuno = true; const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, along(uv.getY(i)) + (uv.getY(i) > 0.5 ? 0.37 : 0)); } return k.add(g, paint(col), x, y, z);
+};
+const caseBox = (k, w, h, d, x, y, z) => { k.box(w, h - 0.008, d, x, y, z, CASE, 0.012); k.box(w - 0.03, h - 0.04, 0.014, x, y + 0.014, z + d / 2 + 0.004, shade(CASE, 0.03), 0.01); k.box(0.12, 0.018, 0.014, x, y + h * 0.62, z + d / 2 + 0.013, shade(CASE, -0.12), 0.005); };
+const teaBox = (k, w, h, d, x, y, z) => { k.box(w, h - 0.05, d, x, y, z, CHABAKO, 0.004); k.box(w + 0.014, 0.05, d + 0.014, x, y + h - 0.05, z, shade(CHABAKO, 0.03), 0.004); for (const s of [-1, 1]) k.box(0.03, h - 0.05, 0.003, x + s * (w / 2 - 0.015), y, z + d / 2 + 0.001, TETSU, 0.001); k.box(0.09, 0.05, 0.004, x, y + h * 0.45, z + d / 2 + 0.002, M('matte', '#f2ead8'), 0.001); };
+const inOshi = (k, w, b, kind) => {
+  const g = k.sub(0, 0, 0), X = w / 2 - 0.02, y0 = b + 0.02, zb = -0.92, slim = kind === 'han', roof = kind === 'ten' ? 1.84 : 1.9, zc = (zb - 0.118) / 2, D = -0.118 - zb, y1 = y0 + 0.76; g.fc = k.fc; shell(g, X, y0, b + (kind === 'ten' ? 2.37 : 1.93), zb);
+  g.box(X * 2, 0.024, D - 0.01, 0, y1, zc - 0.004, BENI, 0.001); g.box(X * 2, 0.075, 0.045, 0, y1 - 0.05, -0.155, NAKA, 0.003); // 中段と、手前のかまち
+  for (const s of [-1, 1]) g.box(0.03, 0.03, D - 0.05, s * (X - 0.015), y1 - 0.03, zc, NAKA, 0.002);
+  const top = y1 + 0.025, fw = slim ? 0.8 : 0.88, fx = slim ? 0 : -X + fw / 2 + 0.035, fz = zc - 0.015, nui = k.f(M('wagara', '#2c3f63'), 0);
+  foldFuton(g, fw, 0.66, 0.066, 3, fx, top, fz, SHIKI, 1); foldFuton(g, fw - 0.02, 0.65, 0.066, 3, fx + 0.006, top + 0.19, fz, shade(SHIKI, -0.04), 4);
+  foldFuton(g, fw - 0.03, 0.64, 0.105, 2, fx - 0.004, top + 0.38, fz, nui, 7);
+  g.puff(0.44, 0.1, 0.29, fx - 0.12, top + 0.585, fz + 0.08, SHIKI, { r: 0.048, dep: 0.02, soft: 0.01, pow: 0.3 });
+  if (!slim) { teaBox(g, 0.5, 0.34, 0.5, X - 0.3, top, fz); crate(g, 0.42, 0.22, 0.36, X - 0.3, top + 0.345, fz, M('fabric', '#a9b0a4')); }
+  // 下の段: 衣装ケース、茶箱、座布団
+  const cx = slim ? -X + 0.24 : -X + 0.25; for (let i = 0; i < 3; i++) caseBox(g, 0.42, 0.21, 0.64, cx, y0 + i * 0.21, zc);
+  const zx = slim ? X - 0.21 : cx + 0.51, zw = slim ? 0.36 : 0.52; if (slim) teaBox(g, 0.36, 0.34, 0.46, zx, y0, zc + 0.04); for (let i = 0; i < (slim ? 2 : 5); i++) g.puff(zw - i % 2 * 0.012, 0.08, slim ? 0.42 : 0.52, zx + (i % 2 - 0.5) * 0.012, y0 + (slim ? 0.345 : 0) + i * 0.07, zc + 0.04, k.f(M('wagara', ['#7d2a32', '#51674f', '#7d2a32', '#b8893c', '#51674f'][i]), i + 1), { r: 0.038, dep: 0.012, soft: 0.006, pow: 0.3 });
+  if (!slim) teaBox(g, 0.5, 0.42, 0.5, X - 0.3, y0, zc);
+  if (kind === 'ten') { g.box(X * 2, 0.03, D, 0, b + 1.83, zc, BENI, 0.001); const u = b + 1.86; teaBox(g, 0.52, 0.3, 0.42, -X + 0.31, u, zc + 0.08); crate(g, 0.44, 0.2, 0.4, -X + 0.84, u, zc + 0.08, M('fabric', '#cdbfa6')); crate(g, 0.4, 0.13, 0.36, -X + 0.83, u + 0.205, zc + 0.08, M('fabric', '#8f9a92')); crate(g, 0.44, 0.24, 0.4, X - 0.3, u, zc + 0.08, M('fabric', '#c4a58f')); }
+  oku(g.g, REAL ? 0.16 : 0.13);
+};
+const HIKI = M('metal', '#a98a4e');
+// ふすまの1枚。まん中が x、下が y。hx: 引き手の横の位置
+const fusuma = (g, w, h, x, y, z, c, c2, c3, hx, hy, r = 0.034) => {
+  const T = 0.02, e = 0.02; g.box(w - 0.01, h - 0.01, T - 0.006, x, y + 0.005, z, c, 0.001); for (const s of [-1, 1]) { g.box(e, h, T, x + s * (w - e) / 2, y, z, c2, 0.003); g.box(w - e, e + 0.002, T, x, s > 0 ? y + h - e - 0.002 : y, z, c2, 0.003); }
+  for (const d of [1, -1]) { const q = g.sub(x + hx, hy, z + d * (T / 2 - 0.003), 0, d > 0 ? 0 : Math.PI); q.disc(r, 0.005, 0, 0, 0, c2); q.disc(r * 0.76, 0.0062, 0, 0, 0, c3); q.disc(r * 0.6, 0.0066, 0, 0, 0, shade(c3, -0.12)); }
+};
+const oshiire = k => {
+  const kind = k.pose || 'futsu', def = FORMS.josi[kind] || CATALOG.josi, { w, h } = def, b = -h / 2, o = k.open ?? def.slide, up = def.slide2 && k.open2 || 0, IW = w - 0.092, y = b + 0.0245, ten = kind === 'ten', lh = (ten ? 1.8 : h - 0.056) - 0.026;
+  casing(k, w, h, 0.0215, HINOKI); if (ten) k.box(w - 0.06, 0.06, 0.137, 0, b + 1.8, -0.0525, HINOKI, 0.003); if (!k.through && (o > 0 || up > 0)) inOshi(k, w, b, kind);
+  const g = k.sub(0, 0, 0); g.g.userData.lone = true;
+  if (kind === 'han') { const a = o * 1.75, d = g.sub(-IW / 2 + 0.002, 0, -0.012, 0, -a); fusuma(d, IW - 0.006, lh, IW / 2 - 0.002, y, -0.011, k.c, k.c2, k.c3, IW / 2 - 0.075, b + 0.86); return; } // 半間は、手前へ開く1枚
+  const pair = (y, lh, hy, r, o) => { const pw = IW / 2 + 0.014; for (const s of [1, -1]) fusuma(g, pw, lh, s > 0 ? IW / 2 - pw / 2 : -IW / 2 + pw / 2 + o * (IW - pw), y, s > 0 ? -0.024 : -0.074, k.c, k.c2, k.c3, s * (pw / 2 - 0.075), hy, r); };
+  pair(y, lh, b + 0.86, 0.034, o); if (ten) pair(b + 1.862, h - 0.056 - 1.864, b + 2.05, 0.025, up); // 天袋は、下と別に開ける
+};
 // 一覧の絵。まわりに少し壁を付ける
-const framedIcon = build => k => { k.pose ||= build === foldDoor ? 'muji' : 'hiraki'; if (k.pose === 'hiraki') k.open = 0.85; build(k); const { w, h } = FORMS[build === foldDoor ? 'kclo' : 'kwic'][k.pose]; OKU.set(w / 2 - 0.15, 0); const c = M('matte', '#ddd6ca'), e = build === foldDoor ? 0.1 : 0.42; for (const s of [-1, 1]) k.box(e, h + 0.3, 0.11, s * (w / 2 - 0.03 + e / 2), -h / 2, -0.06, c, 0.002); k.box(w + e * 2 - 0.06, 0.33, 0.11, 0, h / 2 - 0.03, -0.06, c, 0.002); };
+const framedIcon = (t, build) => k => { k.pose ||= Object.keys(FORMS[t])[0]; if (k.pose === 'hiraki') k.open = 0.85; build(k); const { w, h } = FORMS[t][k.pose]; OKU.set(w / 2 - 0.15, 0); const c = M('matte', '#ddd6ca'), e = t === 'kwic' ? 0.42 : 0.1; for (const s of [-1, 1]) k.box(e, h + 0.3, 0.11, s * (w / 2 - 0.03 + e / 2), -h / 2, -0.06, c, 0.002); k.box(w + e * 2 - 0.06, 0.33, 0.11, 0, h / 2 - 0.03, -0.06, c, 0.002); };
 const base = { group: 'wall', wall: true, onFloor: true, deep: true, haze: true, h: 2.1, d: 0.1, y: 1.05, fill: '中の服', three: ['取っ手', KNOB, ['#3f3a45', '#c9ced6', '#e0b45a']] };
 joinCatalog({
-  kclo: { ...base, name: 'クローゼットの折れ戸', hole: 0.03, slide: 0.7, w: 1.6, m: 'matte', rc: '#f1ede4', two: ['戸', 'わく', M('matte', '#f1ede4'), WOOD], forms: { muji: ['すっきり'], louver: ['ルーバー'], kamachi: ['かまち'], hoso: ['小さめ'] }, build: foldDoor, icon: framedIcon(foldDoor) },
-  kwic: { ...base, name: 'ウォークインクローゼットのドア', hole: 0.02, slide: 0.5, w: 0.95, m: 'matte', rc: '#f1ede4', two: ['ドア', 'わく', M('matte', '#f1ede4'), WOOD], forms: { hiraki: ['開き戸'], hiki: ['すりガラスの引き戸'] }, build: walkDoor, icon: framedIcon(walkDoor) },
+  kclo: { ...base, name: 'クローゼットの折れ戸', hole: 0.03, slide: 0.7, w: 1.6, m: 'matte', rc: '#f1ede4', two: ['戸', 'わく', M('matte', '#f1ede4'), WOOD], forms: { muji: ['すっきり'], louver: ['ルーバー'], kamachi: ['かまち'], hoso: ['小さめ'] }, build: foldDoor, icon: framedIcon('kclo', foldDoor) },
+  kwic: { ...base, name: 'ウォークインクローゼットのドア', hole: 0.02, slide: 0.5, w: 0.95, m: 'matte', rc: '#f1ede4', two: ['ドア', 'わく', M('matte', '#f1ede4'), WOOD], forms: { hiraki: ['開き戸'], hiki: ['すりガラスの引き戸'] }, build: walkDoor, icon: framedIcon('kwic', walkDoor) },
 }, 'modern');
+joinCatalog({
+  josi: { ...base, name: 'ふすまの押入れ', hole: 0.02, slide: 0.75, w: 1.75, h: 1.9, y: 0.95, fill: 'ふとんの色', m: 'matte', rc: '#efe7d6', two: ['紙', 'ふち', KURO, WOOD], three: ['引き手', HIKI, ['#3f3a45', '#c9ced6', '#e0b45a']], forms: { futsu: ['ふつう'], ten: ['天袋つき'], han: ['半間'] }, build: oshiire, icon: framedIcon('josi', oshiire) },
+}, 'japan');
 const like = (t, o) => ({ ...CATALOG[t], ...o, ...(o.rc ? { pal: [o.rc, ...(o.m === 'wood' ? WOOD : FABRIC)] } : {}) });
 FORMS.kclo = { muji: CATALOG.kclo, louver: like('kclo', { m: 'wood', rc: '#b98a5e', two: ['戸', 'わく', M('wood', '#b98a5e'), WOOD] }), kamachi: like('kclo', {}), hoso: like('kclo', { w: 0.9, m: 'wood', rc: '#d2b086', two: ['戸', 'わく', M('wood', '#d2b086'), WOOD] }) };
 FORMS.kwic = { hiraki: CATALOG.kwic, hiki: like('kwic', { w: 1.6, slide: 0.6, m: 'matte', rc: '#2a2a2c', two: ['ドア', 'わく', M('matte', '#2a2a2c'), WOOD] }) };
+FORMS.josi = { futsu: CATALOG.josi, ten: like('josi', { slide2: '天袋の開けぐあい', h: 2.35, y: 1.175, m: 'wagara', rc: '#b8a988' }), han: like('josi', { w: 0.95, slide: 0.6, m: 'wagara', rc: '#2c3f63' }) };
 }

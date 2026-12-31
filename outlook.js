@@ -45,14 +45,19 @@ function deepView(name, time) {
   const key = name + '-' + time, U = deepMat.uniforms; if (deepWant === key) return deepMat; deepWant = key;
   if (!U.count.value) { U.top.value.set(AIR[time].sky[0]); U.low.value.set(AIR[time].sky[1]); U.glow.value = DEEP_GLOW[name][time]; }
   const files = DEEP[name].map((_, i) => key + '-' + i), mask = name + '-mask';
-  Promise.all([deepLoad(mask), ...files.map(f => deepLoad(f, true))]).then(([m, ...pics]) => {
+  Promise.all([deepLoad(mask), ...files.map(f => deepLoad(f, true))]).then(all => {
     if (deepWant !== key) return;
-    pics.forEach((t, i) => { U['l' + i].value = t; }); if (!pics[3]) U.l3.value = pics[2]; U.cut.value = m; U.count.value = pics.length; deepShown = key; U.plane.value = DEEP_PLANE[name] || 0; U.glow.value = DEEP_GLOW[name][time];
-    DEEP[name].forEach((k, i) => U.move.value[i].set(...k)); onDeep(true);
+    deepSet(name, time, all); onDeep(true);
     for (const [f, p] of deepPic) if (f !== mask && !files.includes(f)) { deepPic.delete(f); p.then(t => t.dispose(), () => {}); } // 使わない時間帯の絵は手放す
   }, () => { [mask, ...files].forEach(f => deepPic.delete(f)); if (deepWant === key) { deepWant = ''; deepBad.add(name); onDeep(false); } }); // 読み込めないときは、今までの描いた絵に戻す
   return deepMat;
 }
+function deepSet(name, time, [m, ...pics]) {
+  const U = deepMat.uniforms; pics.forEach((t, i) => { U['l' + i].value = t; }); if (!pics[3]) U.l3.value = pics[2]; U.cut.value = m; U.count.value = pics.length; deepShown = name + '-' + time; U.plane.value = DEEP_PLANE[name] || 0; U.glow.value = DEEP_GLOW[name][time];
+  DEEP[name].forEach((k, i) => U.move.value[i].set(...k));
+}
+// ほかの部屋の小さな絵を撮る前に、窓の外の絵だけ先に読んでおく
+const deepReady = (name, time) => Promise.all([deepLoad(name + '-mask'), ...DEEP[name].map((_, i) => deepLoad(name + '-' + time + '-' + i, true))]);
 function hangDeep(g, name, time, [x0, x1, y0, y1], n, depth) {
   const e = 0.02, geo = new THREE.PlaneGeometry(x1 - x0 + e * 2, y1 - y0 + e * 2).translate((x0 + x1) / 2, (y0 + y1) / 2, -depth - 0.006);
   vistaAttr(geo, 'turn', [n % 2 ? -1 : 1]); vistaAttr(geo, 'mid', vistaWins('nesw'[n]).slice(0, 2)); vistaAttr(geo, 'area', [4.5, 0.65, 9, 3.25]);

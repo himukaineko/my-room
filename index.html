@@ -116,6 +116,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 #soundsets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:2px 0 6px}#soundsets .chip{padding:0 4px;font-size:15px}#soundsets .wait{opacity:.6}
 #soundlist{display:flex;flex-wrap:wrap;gap:6px 14px;padding:2px 0 4px}#soundlist div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#soundlist b{width:20px;font-size:14px;color:var(--soft)}#soundlist .chip{min-height:38px;padding:0 11px;font-size:14px}#soundlist .wait{opacity:.6}#soundmix:not(:empty){border-top:2px solid var(--tint);margin-top:8px;padding-top:4px}
 #soundopen.on{background:var(--accent);color:var(--on-accent);margin:4px 0;min-height:36px}
+#beamask{border:0;border-radius:24px;padding:24px 22px 20px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 24px));font-size:16px;line-height:1.7}#beamask::backdrop{background:rgb(20 12 16/.35)}#beamask p{margin:0}#beamask span{display:block;text-wrap:pretty;word-break:auto-phrase}#beamask div{display:flex;gap:10px;margin-top:18px}#beamask button{flex:1;min-height:48px;border-radius:16px;background:var(--tint);font-size:16px}#beamask #beamyes{background:var(--accent);color:var(--on-accent)}
 #shot{border:0;border-radius:24px;padding:16px;background:var(--paper);color:var(--ink);max-width:calc(100vw - 24px);text-align:center}#shot::backdrop{background:rgb(20 12 16/.6)}
 #shotpic{display:block;max-width:min(860px,calc(100vw - 56px));max-height:calc(100dvh - 170px);border-radius:12px;margin:auto}
 :is(#give,#bak){border:0;border-radius:24px;padding:22px 22px 18px;background:var(--paper);color:var(--ink);width:min(400px,calc(100vw - 24px));font-size:15px;line-height:1.7}:is(#give,#bak)::backdrop{background:rgb(20 12 16/.6)}:is(#give,#bak) h2{margin:0 0 6px;font-size:18px}:is(#give,#bak) p{margin:0}#giveown{display:flex;gap:10px;align-items:flex-start;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:var(--tint);cursor:pointer}#giveown[hidden]{display:none}#giveown input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}#giveown small{display:block;font-size:13px;color:var(--soft)}#givenote{min-height:1.7em;margin:8px 0!important;font-size:14px;color:var(--soft)}:is(#give,#bak) .row{display:flex;justify-content:center;gap:8px}:is(#give,#bak) button{padding:0 22px;background:var(--tint)}#givego{background:var(--accent)!important;color:var(--on-accent);font-weight:700}:is(#give,#bak) button:disabled{opacity:.5}
@@ -160,6 +161,7 @@ input[type=color]{width:40px;height:32px;padding:0;border:0;background:none;curs
 @media(max-width:640px){#roomkinds{padding:8px 10px 0;gap:0;justify-content:space-between}#roomkinds button{padding:0 min(9px,var(--gap,1.6vw))}#roomset .size{flex:1 0 100%;flex-wrap:nowrap}#roomset .size h2{display:none}#roomset .step{flex:1;justify-content:space-between;padding-left:10px}#roomset .step button{width:38px}#roomset .step output{min-width:46px}#roomset .size .chip{flex:1 1 auto;padding:0 6px;font-size:13px}#roomset{padding-left:14px;padding-right:14px}body:not(.side) #roomset[data-part=low]:has(#lowset:not([hidden])){height:216px}#roomset #lowset{flex:1 0 100%;flex-wrap:nowrap}#roomset #lowset input{flex:1;width:auto}#roomset .colors{flex:1 0 100%;flex-wrap:nowrap;gap:3px}#roomset .colors h2,#roomset .any b{display:none}#roomset .colors>div{flex-wrap:nowrap;gap:3px}#roomset .colors button{flex:none;--s:min(34px,(100vw - 74px)/9 - 3px);width:calc(var(--s));height:calc(var(--s));min-height:0;padding:0}#roomset .any input{width:36px}}
 #roomset section{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 #roomset :is(#glowset,#lowset) input{width:min(240px,29vw);min-height:40px;accent-color:var(--ink)}.art svg{display:block;width:100%;height:100%}:is(#glownum,#lownum){min-width:46px;font-variant-numeric:tabular-nums}#glowback:disabled{visibility:hidden}
+#roomset #kabeset{flex:1 0 100%}#kabecut{display:flex;flex-wrap:wrap;gap:4px}#kabecut .chip{min-height:36px;padding:0 12px;font-size:13px}@media(min-height:561px){body:not(.side) #roomset[data-part=wall]:has(>#kabeset:not([hidden])):has(>#yukaset){height:226px}}@media(max-width:640px) and (min-height:561px){body:not(.side) #roomset[data-part=wall]:has(>#kabeset:not([hidden])):has(>#yukaset){height:258px}#roomset #kabeset h2{flex:1 0 100%;margin-bottom:-2px}#kabecut .chip{min-height:34px;padding:0 11px}}
 #roomset h2{font-size:14px;margin:0 6px 0 0;color:var(--soft)}
 body:not(.side) #roomset .soil.tiles{flex:0 1 auto}#roomset #soilset input{width:min(240px,29vw);min-height:40px;accent-color:var(--ink)}#soilnum{min-width:46px;font-variant-numeric:tabular-nums}@media(max-width:640px){body:not(.side) #roomset[data-part=soil]{height:250px}body:not(.side) #roomset .soil.tiles{flex:1 0 100%}#roomset .soilh{flex:1 0 100%;margin-bottom:-4px}}
 .chip{padding:0 14px;background:var(--tint)}
@@ -172,7 +174,7 @@ body:not(.side) #roomset .soil.tiles{flex:0 1 auto}#roomset #soilset input{width
 #kinds img{display:block;margin:0 auto 2px}
 #kinds button:hover{background:var(--tint)}
 #kinds button[aria-pressed=true]{background:var(--tint);font-weight:700;box-shadow:inset 0 0 0 2px var(--ink)}
-:is(#forms,#pats){display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}:is(#forms,#pats)[hidden]{display:none}:is(#forms,#pats) .chip{min-height:36px;padding:0 12px;font-size:13px}
+:is(#forms,#pats,#beam){display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px}:is(#forms,#pats,#beam)[hidden]{display:none}:is(#forms,#pats,#beam) .chip{min-height:36px;padding:0 12px;font-size:13px}
 #catcard section{display:flex;align-items:center;gap:8px;margin-top:4px}
 #catcard h3{flex:none;width:3.2em;margin:0;font-size:13px;color:var(--soft)}
 #catcard section>div{display:flex;flex-wrap:wrap;gap:4px}
@@ -189,10 +191,10 @@ body:not(.side) #roomset .soil.tiles{flex:0 1 auto}#roomset #soilset input{width
 .albumrow{display:flex;align-items:center;gap:10px}.strip{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}.strip button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}.strip button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.strip img{display:block;width:100%;height:100%;object-fit:cover}.drop{flex:none;padding:0 4px;font-size:13px;color:#b3203a}
 #roomset .tex{flex:1 1 100%;max-width:560px;background:none}
 #photonote{margin:6px 0 0;color:var(--soft)}
-#poswrap,#hangwrap,#spanwrap,#openwrap{display:flex;align-items:center;gap:10px;min-height:40px}
+#poswrap,#hangwrap,#spanwrap,#openwrap,#open2wrap{display:flex;align-items:center;gap:10px;min-height:40px}
 #itawrap label{display:flex;align-items:center;gap:10px;min-height:40px}#itawrap span{min-width:3.2em}#itawrap input{flex:1;min-width:0;accent-color:var(--ink)}#itawrap output,#vinewrap output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
 #growwrap,#vinewrap{display:flex;align-items:center;gap:10px;min-height:40px}#growwrap output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
-#growwrap input,#poswrap input,#hangwrap input,#spanwrap input,#openwrap input,#vinewrap input{flex:1;accent-color:var(--ink)}
+#growwrap input,#poswrap input,#hangwrap input,#spanwrap input,#openwrap input,#open2wrap input,#vinewrap input{flex:1;accent-color:var(--ink)}
 #album{flex:1;display:flex;gap:6px;overflow-x:auto;padding:4px;margin:2px -4px 0;scrollbar-width:thin}
 #album button{flex:0 0 48px;height:48px;border-radius:10px;overflow:hidden;background:var(--tint)}
 #album button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
@@ -312,6 +314,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <div id="card" role="group" aria-label="選んだ家具" hidden>
     <header><strong id="cardname"></strong><button id="lamp"></button><button id="outside">外の景色</button><button id="turn">回す</button><button id="copy">コピー</button><button id="del">しまう</button><button id="more" aria-expanded="false" aria-controls="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg><span>デザイン</span></button><button id="cardclose" aria-label="とじる"><span>一覧へ</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
     <div id="forms" role="group" aria-label="置き方" hidden></div>
+    <div id="beam" role="group" aria-label="明かりの届き方" hidden></div>
     <div id="pats" role="group" aria-label="柄" hidden></div>
     <div id="parts" role="group" aria-label="変える部分"></div>
     <div id="photo" role="group" aria-label="写真" hidden>
@@ -335,6 +338,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
     <label id="vinewrap" hidden>つるの長さ<input type="range" id="vine" step="0.05"><output></output></label>
     <label id="growwrap" hidden>大きさ<input type="range" id="grow" step="0.25"><output></output></label>
     <label id="openwrap" hidden>開けぐあい<input type="range" id="open" min="0" max="1" step="0.05"></label>
+    <label id="open2wrap" hidden>天袋の開けぐあい<input type="range" id="open2" min="0" max="1" step="0.05"></label>
   </div>
   <input type="file" id="texfile" accept="image/*" aria-label="素材にする画像のファイル" hidden>
 </main>
@@ -372,27 +376,33 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
       <!-- 新しい日の h3 と ul を上に足す。いちばん上のほかは、自動で折りたたまれる。i は「新しい」、i.fix は「直した」 -->
       <h3>次にあげる分（まだ公開していません）</h3>
       <ul>
-        <li><i>新しい</i>天井までの仕切り壁が増えました。窓やドアを付けると、裏からも見えます。壁どうしは、つなげると一体になります</li>
-        <li><i>新しい</i>仕切り壁で分けた所ごとに、床と壁を変えられます。仕切り壁は、表と裏で別の壁になります。「部屋の設定」の見取り図か、部屋の床を押して選びます</li>
         <li><i>新しい</i>床と壁にタイルが増えました。角タイル、六角、市松の3種類で、2色の組み合わせも選べます</li>
         <li><i>新しい</i>和風の小物が増えました。金魚鉢、団扇、扇子、西瓜、季節のくだものです</li>
         <li><i>新しい</i>足元のベンチと、大小のトランクが増えました。ベッドがあれば、足元に置かれます</li>
         <li><i>新しい</i>グランドピアノと椅子、メトロノーム、楽譜、譜面台、大きな花のランプが増えました</li>
-        <li><i>新しい</i>暮らしの小物が増えました。フルーツと、脱ぎ散らかした服です</li>
+        <li><i>新しい</i>暮らしの小物が増えました。フルーツ、脱ぎ散らかした服、脱ぎっぱなしの靴です</li>
         <li><i>新しい</i>箱が増えました。段ボール箱とプレゼント箱です。猫を中に入れられます。猫のポーズに「ひょっこり」も入りました</li>
-        <li><i>新しい</i>キッチンの上に付ける吊戸棚と、換気扇が増えました。壁のない天井にも付きます。棚の下には、薄い換気扇も付けられます</li>
         <li><i>新しい</i>壁のコートかけと、壁に立てかけるはしご、かけられる服と帽子が増えました。服を近くに動かすと、そのままかかります。カーディガン、ドレス、トートバッグもかけられます。洋服ラックは「服なし」にすると、好きな服をかけられます</li>
-        <li><i>新しい</i>クローゼットの折れ戸と、ウォークインクローゼットのドアが増えました。開けぐあいを変えると、中の服が見えます。仕切り壁に付けると、向こうの部屋へ通じます</li>
         <li><i>新しい</i>机まわりの物が増えました。手帳と文房具、ペン立て、画材、ペンタブ、液タブと、色を選べるペンライトです</li>
-        <li><i>新しい</i>壁や家具の横に付けられるカウンター板が増えました。長さ、奥行き、高さを変えられます。上に小物を置けて、いすも入ります。部屋の角でくっつけると、1枚につながります</li>
-        <li><i>新しい</i>アイアンラックに種類が増えました。雑貨つきと、好きな物をのせられる「棚だけ」です。棚を選んでから小物を足すと、その棚に置かれます</li>
         <li><i>新しい</i>座椅子に、布張りの種類が増えました</li>
         <li><i>新しい</i>マガジンラックと、ベッドサイドテーブルが増えました。ベッドサイドテーブルは、ベッドがあれば横に置かれます</li>
         <li><i>新しい</i>「お風呂・トイレ」のタブができました。お風呂、猫足のバスタブ、シャワー、シャワーブース、トイレがあります。お湯の色も変えられます</li>
         <li><i>新しい</i>洗面台が3つと、大きな鏡があります。造り付けの洗面台は、並べると2人用になります</li>
-        <li><i>新しい</i>窓のガラスを、すりガラスに変えられます。窓を選んで「すりガラス」を押すと、外の明るさと色だけが見えます</li>
         <li><i>新しい</i>お風呂やトイレに合う小さな窓が増えました。上が手前にたおれる窓と、ガラスの羽根が回るルーバー窓です</li>
-        <li><i>新しい</i>ロフトベッドの下にぴったり入るベッドが増えました。入れると2段ベッドになり、一緒に動かせます。1つだけでも使えます</li>
+        <li><i>新しい</i>床から天井まである大きな窓が増えました。長さを変えられて、並べたり重ねたりすると、切れ目のない1枚の窓につながります</li>
+        <li><i>新しい</i>アーチの窓が増えました。上が丸い窓で、腰の高さと、床までの大きな物があります。格子は4種類から選べます</li>
+        <li><i>新しい</i>洗濯機が増えました。ドラム式と縦型があります</li>
+      </ul>
+      <h3>2026年12月31日</h3>
+      <ul>
+        <li><i>新しい</i>天井までの仕切り壁が増えました。窓やドアも付けられます。仕切った所ごとに、床と壁を変えられます</li>
+        <li><i>新しい</i>仕切り壁の見せ方を、「部屋の設定」の「壁」で選べます。「手前だけ低くする」にすると、手前に来た壁が自動で低くなります</li>
+        <li><i>新しい</i>クローゼットの折れ戸、ウォークインクローゼットのドア、ふすまの押入れが増えました。開けると、中の服やふとんが見えます</li>
+        <li><i>新しい</i>キッチンの吊戸棚と換気扇、壁や家具に付けるカウンター板が増えました。板をキッチンの裏に付けると、カウンターになります</li>
+        <li><i>新しい</i>ロフトベッドの下に入るベッドと、アイアンラックの新しい種類が増えました。ベッドを入れると2段ベッドに、ラックは棚に好きな物を置けます</li>
+        <li><i>新しい</i>窓のガラスを、すりガラスに変えられます。アイアンの窓は、すだれを上げ下げできます</li>
+        <li><i>新しい</i>明かりごとに「部屋を照らす」か「光って見えるだけ」かを選べます。部屋を照らす明かりは、12個まで増やせます</li>
+        <li><i class="fix">直した</i>引っこしで移した部屋の絵が、「保存した部屋」に出ないことがあったのを直しました</li>
       </ul>
       <h3>2026年12月30日</h3>
       <ul>
@@ -487,6 +497,10 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
   <p id="givenote" role="status"></p>
   <div class="row"><button id="givego">書き出す</button><button id="giveclose">とじる</button></div>
 </dialog>
+<dialog id="beamask" aria-labelledby="beamtext">
+  <p id="beamtext"><span>これ以上ライトを置くと、処理が重くなることがあります。</span><span>光って見えるだけのライトに変更しますか？</span></p>
+  <div><button id="beamno">いいえ</button><button id="beamyes">はい</button></div>
+</dialog>
 <dialog id="bak" aria-labelledby="baktitle">
   <div id="bakpic" aria-hidden="true"></div>
   <div id="bakbody">
@@ -522,6 +536,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
     <div id="walltex" class="tex wall" role="group" aria-label="壁の画像" hidden></div>
     <section class="colors wall" id="wallcolors"><h2>色</h2><div id="wallcs" role="group" aria-label="壁の色"></div><label class="any"><input type="color" id="wallany"><b>好きな色</b></label></section>
     <section class="colors wall two" id="wallcolors2" hidden><h2>2色目</h2><div id="wallcs2" role="group" aria-label="壁の2色目"></div><label class="any"><input type="color" id="wallany2"><b>好きな色</b></label></section>
+    <section class="wall" id="kabeset" hidden><h2>仕切り壁</h2><div id="kabecut" role="group" aria-label="仕切り壁の見せ方"></div></section>
     <div id="lows" class="tiles low" role="group" aria-label="下の壁の種類"></div>
     <section class="colors low" id="lowcolors"><h2>色</h2><div id="lowcs" role="group" aria-label="下の壁の色"></div><label class="any"><input type="color" id="lowany"><b>好きな色</b></label></section>
     <section class="colors low two" id="lowcolors2" hidden><h2>2色目</h2><div id="lowcs2" role="group" aria-label="下の壁の2色目"></div><label class="any"><input type="color" id="lowany2"><b>好きな色</b></label></section>
@@ -544,16 +559,16 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 </div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>if(!window.THREE)document.getElementById('loading').textContent='3Dの部品を読み込めませんでした。ネットにつないで、開き直してください。'</script>
-<script src="released.js?v=12a13167"></script>
+<script src="released.js?v=061e339b"></script>
 <script src="drafts.js?v=9bfd65a2"></script>
-<script src="lang-en.js?v=bba437cd"></script>
-<script src="lang-ko.js?v=9df5dc4d"></script>
+<script src="lang-en.js?v=cd34fad1"></script>
+<script src="lang-ko.js?v=27e56084"></script>
 <script src="lang.js?v=dc92418c"></script>
 <script src="furniture.js?v=03321b06"></script>
 <script src="materials.js?v=e489b9ee"></script>
-<script src="modern.js?v=d23fb187"></script>
-<script src="view.js?v=3d2ef16f"></script>
-<script src="outlook.js?v=37469be1"></script>
+<script src="modern.js?v=e633d636"></script>
+<script src="view.js?v=af835ac5"></script>
+<script src="outlook.js?v=986f2ef9"></script>
 <script src="vista.js?v=d80c04db"></script>
 <script src="photo.js?v=fc001011"></script>
 <script src="country.js?v=5e8d09f7"></script>
@@ -584,7 +599,7 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="romance.js?v=24eb1faa"></script>
 <script src="salon.js?v=d07a8b59"></script>
 <script src="boudoir.js?v=af90bba3"></script>
-<script src="komono.js?v=2cc2eb50"></script>
+<script src="komono.js?v=85eda80b"></script>
 <script src="kurashi.js?v=bb24a6d2"></script>
 <script src="gohan.js?v=670b667d"></script>
 <script src="oiwai.js?v=a8f62239"></script>
@@ -607,13 +622,17 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="nidan.js?v=8a65be3d"></script>
 <script src="tsuri.js?v=4f9edded"></script>
 <script src="kake.js?v=49a52404"></script>
-<script src="closet.js?v=dc38ad3b"></script>
+<script src="closet.js?v=1d986311"></script>
 <script src="ita.js?v=fc209fa2"></script>
 <script src="soba.js?v=a8990b21"></script>
 <script src="bath.js?v=19d34b35"></script>
 <script src="senmen.js?v=890b166d"></script>
 <script src="suri.js?v=f2b330cf"></script>
-<script src="kabe.js?v=34fb2cca"></script>
+<script src="arch.js?v=0d0c25f5"></script>
+<script src="taka.js?v=6de64b2a"></script>
+<script src="sentaku.js?v=47098c8a"></script>
+<script src="kabe.js?v=13d96850"></script>
+<script src="akari.js?v=020a152c"></script>
 <script src="yuka.js?v=97257c0a"></script>
 <script src="dado.js?v=bf6e9c5d"></script>
 <script src="pendant.js?v=885eb246"></script>
@@ -625,14 +644,14 @@ body:not(.viewing) .tools :is(#looks,#times,#redo,#preview,#soundopen,#install),
 <script src="ambient.js?v=24911060"></script>
 <script src="export.js?v=df02ded7"></script>
 <script>hideDrafts()</script>
-<script src="order.js?v=d60c2a45"></script>
-<script src="tastes.js?v=58f59caa"></script>
+<script src="order.js?v=28d5cee4"></script>
+<script src="tastes.js?v=cd55f5bc"></script>
 <script src="stick.js?v=57264447"></script>
-<script src="find.js?v=2c5f1a15"></script>
+<script src="find.js?v=e19a7b5a"></script>
 <script src="gift.js?v=727d7d2d"></script>
 <script src="note.js?v=e9cdfe15"></script>
 <script src="update.js?v=3c25f9a8"></script>
-<script src="game.js?v=7ac32354"></script>
+<script src="game.js?v=fc554315"></script>
 <script>
 // 訪問数を数えるのは、公開しているページだけ。手元、claude.ai、書き出した部屋では数えない
 (() => {
